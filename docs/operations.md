@@ -220,11 +220,21 @@ offline keep unsynced local changes and push them on the next sync.
 
 ```sh
 docker compose stop sumlife
-# replace the volume contents with the backup (path from: docker volume inspect sumlife-data)
 VOL=$(docker volume inspect -f '{{ .Mountpoint }}' sumlife_sumlife-data)
-sudo rm -rf "$VOL"/* && sudo unzip pb_backup.zip -d "$VOL" && sudo chown -R 1000:1000 "$VOL"
+BACKUP=./pb_backup.zip   # a downloaded backup, or one in the volume: "$VOL/backups/<name>.zip"
+# copy the backup out of the volume first, then clear everything except backups/
+RESTORE=$(mktemp -d)/restore.zip && sudo cp "$BACKUP" "$RESTORE"
+sudo find "$VOL" -mindepth 1 -maxdepth 1 ! -name backups -exec rm -rf {} +
+sudo unzip -o "$RESTORE" -d "$VOL" && sudo chown -R 1000:1000 "$VOL"
 docker compose start sumlife
 ```
+
+**Never wipe the whole volume** (`rm -rf "$VOL"/*`): without S3, the auto backups live in
+`$VOL/backups` (see [Backups](#backups)). Wiping the volume deletes all of them, and it deletes
+the backup you are restoring before `unzip` can read it. The steps above copy the chosen ZIP out
+of the volume first. They then remove only the live data (`data.db*`, `auxiliary.db*`,
+`storage/`, …) and keep `backups/`. A PocketBase backup ZIP never contains `backups/`, so the
+other backups stay as they were. This is the same thing the dashboard restore does.
 
 The container runs as uid 1000, so the restored files must belong to it. After a restore, check
 `/api/health`, sign in to the app and confirm recent entries are present.

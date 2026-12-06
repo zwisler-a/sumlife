@@ -1242,3 +1242,22 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: the workflow itself is only checked statically here; the first real run happens on
   the next push to GitHub. The released multi-arch image is rebuilt from the same commit, not the
   exact single-arch image the e2e tested.
+
+## Integrator fix pass — manual restore deletes backups (INT-RESTORE-WIPE)
+- Status: done
+- Fixes:
+  - The "By hand" restore in `docs/operations.md` ran `sudo rm -rf "$VOL"/*` before `unzip`.
+    Without S3 the auto backups live in `$VOL/backups`, so the step deleted all of them. Restoring
+    from one of those backups also deleted the chosen ZIP before `unzip` could read it.
+  - The block now copies the chosen backup (`BACKUP=...`) out of the volume into a `mktemp`
+    directory first. It deletes every top-level entry except `backups/` and unzips the copy with
+    `-o`. This matches the dashboard restore, which also keeps `backups/`. A bold warning explains
+    why the whole volume must never be wiped. No ADR: this is a fix to the docs procedure, not an
+    architecture decision.
+  - Tests: `server/tests/restore-procedure.test.ts` pulls the shell block out of the doc and runs
+    it with bash against a fake volume (docker and sudo stubbed), restoring from an on-volume
+    backup and from a downloaded one. It checks that the data is restored, that stale
+    `data.db-wal`/storage files are gone and that both on-volume backups survive. It also checks
+    that the block has no `rm -rf "$VOL"/*` and that the warning is present. Fails against the old
+    block.
+- Known gaps: the block is tested on a fake directory, not on a real Docker volume.
