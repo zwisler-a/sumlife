@@ -1,0 +1,18 @@
+# Architecture Decision Records
+
+New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pending-<task>-<slug>.md`; the integrator numbers it at merge and adds it here.
+
+| ADR | Title | Status | Task |
+| --- | --- | --- | --- |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions as ADRs | Accepted | PLAN |
+| [0002](0002-pwa-instead-of-native-apps.md) | Ship a PWA instead of native app-store apps | Accepted | PLAN |
+| [0003](0003-self-hosted-pocketbase-single-image.md) | Self-hosted PocketBase in a single Docker image | Accepted | PLAN |
+| [0004](0004-local-first-sync.md) | Local-first data with Dexie and last-write-wins sync | Accepted | PLAN |
+| [0005](0005-gemini-free-tier-for-ai-logging.md) | Gemini API free tier for photo and text logging | Accepted | PLAN |
+| [0006](0006-health-connect-via-capacitor-shell.md) | Read Health Connect through a Capacitor Android shell | Accepted | PLAN |
+| [0007](0007-email-password-auth-with-invites.md) | Email/password accounts with invite codes, fully isolated | Accepted | PLAN |
+| [0008](0008-german-only-ui.md) | German-only user interface | Accepted | PLAN |
+| [0009](0009-food-data-sources.md) | Open Food Facts + USDA with agent-translated names | Accepted | PLAN |
+| [0010](0010-network-access-out-of-scope.md) | Network access, VPN and HTTPS out of scope | Accepted | PLAN |
+| [0011](0011-stack-react-typescript.md) | React, TypeScript, Vite, Tailwind | Accepted | PLAN |
+| [0012](0012-ci-github-actions-deployment-deferred.md) | GitHub Actions CI; deployment deferred | Accepted | PLAN |
