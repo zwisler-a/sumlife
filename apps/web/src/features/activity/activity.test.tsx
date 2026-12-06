@@ -142,10 +142,14 @@ describe('Heute: activity-adjusted target (INT-4)', () => {
       await seedEaten(today, 1500);
       await seedActivity(today, 640);
       renderAt(<TodayPage />);
+      // Wait for the activity data first: with 'off', 500 kcal remaining is also what Heute
+      // shows before activity_days has loaded, so waiting on the number alone resolves early
+      // and would not prove that 'off' ignores the active kcal.
+      const card = await screen.findByTestId('activity-card');
+      expect(within(card).getByText(/640/)).toBeInTheDocument();
       await waitFor(() =>
         expect(screen.getByTestId('kcal-remaining')).toHaveTextContent(remaining),
       );
-      expect(screen.getByTestId('activity-card')).toBeInTheDocument();
       if (label) {
         expect(screen.getByTestId('activity-bonus')).toHaveTextContent(label);
         expect(screen.getByTestId('kcal-eaten')).toHaveTextContent(

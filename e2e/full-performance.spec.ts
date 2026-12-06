@@ -27,7 +27,8 @@ function gz(file: URL): number {
   return gzipSync(readFileSync(file)).length;
 }
 
-test.describe('performance budget', () => {
+// @perf: measured in the isolated 'perf' project (playwright.config.ts, ADR-0034)
+test.describe('performance budget', { tag: '@perf' }, () => {
   test('JS and CSS bundles stay within budget; the barcode decoder is not in it', () => {
     test.skip(!!externalBaseUrl || !existsSync(dist), 'needs the local build (apps/web/dist)');
     const html = readFileSync(new URL('index.html', dist), 'utf8');

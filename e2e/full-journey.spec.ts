@@ -286,6 +286,23 @@ async function journey(page: Page, label: string) {
   await expect(page.getByTestId('weight-card').getByTestId('weight-current')).toHaveText('72,5 kg');
 
   // ---- export (JSON download from Konto & Daten)
+  // The export is built on the server: wait until the weight saved just now has synced,
+  // otherwise the export can run before the push and miss it.
+  await expect
+    .poll(
+      async () => {
+        const res = await api<ListResult<{ weight_kg: number; deleted?: boolean }>>(
+          '/api/collections/weight_entries/records?perPage=50',
+          { token },
+        );
+        return res.body.items
+          .filter((r) => !r.deleted)
+          .map((r) => r.weight_kg)
+          .sort();
+      },
+      { timeout: 20_000 },
+    )
+    .toEqual([72.1, 72.5]);
   await nav(page).getByRole('link', { name: 'Einstellungen' }).click();
   await page.getByRole('link', { name: /Konto & Daten/ }).click();
   const downloadPromise = page.waitForEvent('download');

@@ -37,3 +37,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0031](0031-activity-adjusted-target.md) | Raise only the kcal target by active calories, per day, computed on the client | Accepted | T15 |
 | [0032](0032-release-3-features.md) | Release 3 features — training days, recipe URL import, voice, CSV weights, share links | Accepted | T16 |
 | [0033](0033-release-hardening.md) | Release hardening: test suites, invite scoping, label-in-name rows | Accepted | T17 |
+| [0034](0034-isolated-perf-tests.md) | Run latency budgets in an isolated Playwright project; wait for loaded data in tests | Accepted | INT-4 |

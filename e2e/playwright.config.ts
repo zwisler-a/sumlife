@@ -18,7 +18,18 @@ export default defineConfig({
     timezoneId: 'Europe/Berlin',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, grepInvert: /@perf/ },
+    // Latency/load budgets (tag @perf) run after all other tests, one at a time, so parallel
+    // workers do not skew the timings (ADR-0034).
+    {
+      name: 'perf',
+      use: { ...devices['Desktop Chrome'] },
+      grep: /@perf/,
+      dependencies: ['chromium'],
+      workers: 1,
+    },
+  ],
   webServer: externalBaseUrl
     ? undefined
     : [

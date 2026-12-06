@@ -673,3 +673,20 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - The main JS chunk is one 870 kB (raw) file; route-level code splitting is an option if the
     budget is ever exceeded.
   - actionlint is not part of CI (only run locally via Docker).
+
+## Integrator fix pass — test reliability (INT-4)
+- Status: done
+- Fixes:
+  - `apps/web/src/features/activity/activity.test.tsx`, case "setting off": waits for the activity
+    card (`findByTestId`, shows 640 kcal) before checking 500 kcal remaining. Before, the wait
+    could resolve on the pre-load 500 and `getByTestId('activity-card')` failed (3 of 9 runs).
+    The test also proves that "aus" ignores the active kcal now: with `off: 1` in
+    `ACTIVITY_ADJUST_FACTORS` it fails. It passed 10 of 10 isolated runs.
+  - E2E latency/load budgets (`full-performance.spec.ts`, food-search p95 in `foods.spec.ts`) are
+    tagged `@perf` and run in a separate Playwright project `perf` after all other tests, on
+    1 worker. Under full parallel load p95 reached 322 to 382 ms; isolated it is 77 to 118 ms.
+    The budgets are unchanged.
+  - `e2e/full-journey.spec.ts`: polls the server until both weights (72.1, 72.5) have synced
+    before the server-side JSON export (the phone run sometimes exported too early).
+  - ADR: ADR-0034 (`0034-isolated-perf-tests.md`).
+  - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (165 e2e).

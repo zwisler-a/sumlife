@@ -177,7 +177,8 @@ test.describe('food search', () => {
     expect((await search(user.token, 'milchreis')).body.some((f) => f.id === id)).toBe(false);
   });
 
-  test('p95 latency < 300 ms on the full seed', async () => {
+  // @perf: measured in the isolated 'perf' project (playwright.config.ts, ADR-0034)
+  test('p95 latency < 300 ms on the full seed', { tag: '@perf' }, async () => {
     const user = await createUser();
     const queries = [
       'apfel',
