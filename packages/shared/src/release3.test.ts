@@ -132,6 +132,40 @@ describe('training and rest days', () => {
     expect(summary.days[1]!.target!.kcal).toBe(2000);
   });
 
+  it('weekly summary adds the activity bonus on top of day-type and versioned targets (INT-4)', () => {
+    // general target changes mid-week (Thu), training target only on Mon, bonus on Mon + Fri
+    const list = [
+      target('2026-01-01', 2000),
+      target('2026-03-05', 1800),
+      target('2026-01-01', 2600, 'training'),
+    ];
+    const entry = (date: string, kcal: number) => ({
+      date,
+      name: 'A',
+      food: '',
+      recipe: '',
+      nutrients: { ...emptyNutrients(), kcal },
+    });
+    const bonus: Record<string, number> = { '2026-03-02': 300, '2026-03-06': 200 };
+    const summary = weeklySummary({
+      date: '2026-03-02',
+      entries: [entry('2026-03-02', 2900), entry('2026-03-03', 2000), entry('2026-03-06', 2000)],
+      targets: list,
+      dayType: (d) => (d === '2026-03-02' ? 'training' : 'rest'),
+      activityBonus: (d) => bonus[d] ?? 0,
+      today: '2026-03-08',
+    });
+    expect(summary.days.map((d) => d.target!.kcal)).toEqual([
+      2900, 2000, 2000, 1800, 2000, 1800, 1800,
+    ]);
+    // macros stay unchanged by the bonus
+    expect(summary.days[0]!.target!.protein_g).toBe(list[2]!.protein_g);
+    // average over the three logged days: (2900 + 2000 + 2000) / 3
+    expect(summary.avgTargetKcal).toBe(2300);
+    // the over-target focus rule sees the raised target (2900 ≤ 2900 × 1.1)
+    expect(summary.focus.kind).not.toBe('kcal_over');
+  });
+
   it('profile schema defaults the new fields for older records', () => {
     const base = {
       id: 'p'.repeat(15),

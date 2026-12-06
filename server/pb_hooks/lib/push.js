@@ -192,15 +192,22 @@ function loggedMealsOn(app, owner, date) {
   return meals;
 }
 
-/** Numbers for the Monday summary of the week before `mondayDate` (local dates). */
-function weeklyStats(app, owner, mondayDate) {
+/**
+ * Numbers for the Monday summary of the week before `mondayDate` (local dates in `tz`).
+ * The target is the average of the per-day targets of the logged days, computed like Heute and
+ * Fortschritt (ADR-0038): the version valid on each day, training/rest-day targets (NUT-9) and
+ * the activity bonus (INT-4).
+ */
+function weeklyStats(app, owner, mondayDate, tz) {
   const schedule = lib('pushSchedule');
+  const share = lib('share');
   const week = schedule.previousWeek(mondayDate);
+  const params = { o: owner, from: week.from, to: week.to };
   const entries = findAll(
     app,
     'log_entries',
     'owner = {:o} && date >= {:from} && date <= {:to} && deleted = false',
-    { o: owner, from: week.from, to: week.to },
+    params,
   );
   const kcalByDate = {};
   for (const e of entries) {
@@ -212,23 +219,7 @@ function weeklyStats(app, owner, mondayDate) {
   let total = 0;
   for (const d of dates) total += kcalByDate[d];
 
-  let targetKcal = 0;
-  const targets = app.findRecordsByFilter(
-    'targets',
-    'owner = {:o} && valid_from <= {:to} && deleted = false',
-    '-valid_from,-modified_at',
-    20,
-    0,
-    { o: owner, to: week.to },
-  );
-  const general = targets.filter((t) => {
-    const type = t.getString('day_type');
-    return type === '' || type === 'all';
-  });
-  const pick = general[0] || targets[0];
-  if (pick) targetKcal = pick.getFloat('kcal');
-
-  let showNumbers = true;
+  let profile = null;
   try {
     const profiles = app.findRecordsByFilter(
       'profiles',
@@ -238,12 +229,49 @@ function weeklyStats(app, owner, mondayDate) {
       0,
       { o: owner },
     );
-    if (profiles.length > 0) {
-      showNumbers = profiles[0].getBool('show_calories') && !profiles[0].getBool('no_numbers');
-    }
+    if (profiles.length > 0) profile = plain(profiles[0]);
   } catch {
     // keep defaults
   }
+  const showNumbers = profile ? !!profile.show_calories && !profile.no_numbers : true;
+
+  let targetKcal = 0;
+  if (dates.length > 0) {
+    const clock = schedule.makeClock();
+    const zone = tz || 'UTC';
+    // workout instants pre-filtered with a two-day margin for any time zone offset
+    const fromMs = Date.parse(week.from + 'T00:00:00Z') - 2 * 86400000;
+    const toMs = Date.parse(week.to + 'T00:00:00Z') + 3 * 86400000;
+    const workoutDates = {};
+    if (profile && profile.training_days) {
+      const workouts = findAll(
+        app,
+        'workouts',
+        'owner = {:o} && deleted = false && start >= {:fromMs} && start <= {:toMs}',
+        { o: owner, fromMs: fromMs, toMs: toMs },
+      );
+      for (const w of workouts) workoutDates[clock(zone, w.getFloat('start')).date] = true;
+    }
+    const targetsByDate = share.dayTargetsKcal({
+      dates: dates,
+      targets: findAll(
+        app,
+        'targets',
+        'owner = {:o} && valid_from <= {:to} && deleted = false',
+        params,
+      ).map(plain),
+      profile: profile,
+      workoutDates: workoutDates,
+      activityDays: findAll(
+        app,
+        'activity_days',
+        'owner = {:o} && date >= {:from} && date <= {:to} && deleted = false',
+        params,
+      ).map(plain),
+    });
+    targetKcal = share.averageTargetKcal(dates, targetsByDate);
+  }
+
   return {
     daysLogged: dates.length,
     days: 7,
@@ -344,7 +372,7 @@ function runSchedule(app, nowMs, owner) {
     for (const item of claimed) {
       const payload =
         item.kind === 'weekly'
-          ? messages.weeklySummary(weeklyStats(app, owner, item.date))
+          ? messages.weeklySummary(weeklyStats(app, owner, item.date, tz))
           : messages.mealReminder(item.meal);
       const result = sendToSubscription(app, sub, payload, vapid, nowMs);
       if (result.gone) {

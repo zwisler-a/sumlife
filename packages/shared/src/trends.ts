@@ -13,6 +13,7 @@
 import { addDays, dateRange, startOfWeek, toLocalDate } from './dates';
 import { macroEnergySplit, sumNutrients } from './nutrition';
 import { targetForDay, type TrainingDayType } from './dayType';
+import { adjustTargetForActivity } from './activity';
 import type { NutrientSet } from './types';
 
 const DAY_MS = 86_400_000;
@@ -278,6 +279,11 @@ export function weeklySummary(input: {
   today?: string;
   /** T16 (NUT-9): day type per date when training/rest-day targets are on. */
   dayType?: (date: string) => TrainingDayType | null;
+  /**
+   * INT-4: extra kcal for the date's target from activity (see `activityBonusKcal`), so
+   * Fortschritt compares against the same target as Heute. Macro targets stay unchanged.
+   */
+  activityBonus?: (date: string) => number;
 }): WeeklySummary {
   const today = input.today ?? toLocalDate();
   const weekStart = startOfWeek(input.date);
@@ -288,7 +294,10 @@ export function weeklySummary(input: {
 
   const days: DaySummary[] = dates.map((date) => {
     const dayEntries = inWeek.filter((e) => e.date === date);
-    const target = targetForDay(input.targets, date, input.dayType?.(date) ?? null);
+    const target = adjustTargetForActivity(
+      targetForDay(input.targets, date, input.dayType?.(date) ?? null),
+      input.activityBonus?.(date) ?? 0,
+    );
     return {
       date,
       logged: dayEntries.length > 0,

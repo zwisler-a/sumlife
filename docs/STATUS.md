@@ -569,7 +569,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     realtime change from server, Fortschritt row).
 - ADR: ADR-0031 (`0031-activity-adjusted-target.md`: kcal-only bonus, not stored, source choice).
 - Integrator: merged into main cleanly (no conflicts); `pnpm verify` passes (118 e2e).
-- Known gaps: Fortschritt weekly averages/chart still compare against the unadjusted target;
+- Known gaps: ~~Fortschritt weekly averages/chart still compare against the unadjusted target~~
+  (fixed in the integrator pass "per-day targets in weekly views", ADR-0038);
   no manual activity entry UI (not required by the spec).
 
 ## T16 — Release 3 features
@@ -749,3 +750,23 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: USDA and AI meal foods still have no flags (ADR-0028). Recipes saved earlier show
   no flags until their ingredients are re-added. Real Gemini allergen reading unverified (no key).
 - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (171 e2e).
+
+## Integrator fix pass — per-day targets in weekly views (INT-4 / NUT-9)
+- Status: done
+- Fixes:
+  - Fortschritt: `weeklySummary()` (shared) takes an optional `activityBonus(date)`;
+    `useWeeklySummary` passes the activity bonus from `activity_days` + `activity_adjust`, so the
+    weekly average target, the chart's target markers and the focus rules match Heute.
+  - "Deine Woche" push: `weeklyStats()` averages the per-day targets of the logged days — target
+    version valid on each day, training/rest-day target when training days are on (workout dates
+    in the subscription's time zone, overrides), plus the activity bonus with the preferred
+    source. New JSVM mirrors in `lib/share.js`: `activityBonusKcal`, `activityByDate`,
+    `dayTargetsKcal`, `averageTargetKcal`.
+  - Tests: shared `release3.test.ts` (bonus on top of day-type and versioned targets, macros
+    unchanged, average, focus), web `insights.test.tsx` (Ziel 2.150 kcal with 100 % activity),
+    server `release3.test.ts` (bonus/source rules, versions, day types, missing targets), e2e
+    `push.spec.ts` (training day by a workout after midnight Berlin, mid-week target change,
+    50 % bonus → "Ziel 2.383").
+  - ADR: ADR-0038 (`0038-one-day-target-rule-for-weekly-views.md`).
+- Known gaps: the share report (ACC-10) still shows per-day targets without the activity bonus.
+- `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (172 e2e).

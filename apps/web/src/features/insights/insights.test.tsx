@@ -150,6 +150,49 @@ describe('ProgressPage', () => {
     );
   });
 
+  it('compares the week against the activity-adjusted targets, like Heute (INT-4)', async () => {
+    await seedWeek();
+    const session = sessionManager().get()!;
+    await session.repo('profiles').put({
+      birth_year: 1990,
+      sex: 'female',
+      height_cm: 170,
+      activity: 'light',
+      goal: 'maintain',
+      pace_kg_week: 0,
+      show_calories: true,
+      no_numbers: false,
+      activity_adjust: 'full',
+      macro_mode: 'grams',
+      sources: null,
+      onboarded: true,
+      target_weight_kg: 0,
+      water_goal_ml: 0,
+      diet_prefs: null,
+      training_days: false,
+      day_type_overrides: null,
+    });
+    for (const [date, active_kcal] of [
+      [WEEK, 700],
+      [addDays(WEEK, 1), 350],
+    ] as const) {
+      await session.repo('activity_days').put({
+        date,
+        active_kcal,
+        total_kcal: 2500,
+        steps: 9000,
+        source: 'health_connect',
+        external_id: `hc:day:${date}`,
+      });
+    }
+    renderAt(`/fortschritt?woche=${WEEK}`);
+    // average target: 2000 + (700 + 350) / 7 = 2150
+    const kcal = await screen.findByTestId('summary-kcal');
+    await expect
+      .poll(() => kcal.textContent)
+      .toContain('Ziel 2.150 kcal · 193 kcal pro Tag unter dem Ziel');
+  });
+
   it('navigates between weeks and back to the current week', async () => {
     await seedWeek();
     const user = userEvent.setup();

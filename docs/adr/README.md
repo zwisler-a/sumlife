@@ -41,3 +41,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0035](0035-show-total-kcal.md) | Show total kcal on Heute and Fortschritt; 0 means "not reported" | Accepted | INT-3 |
 | [0036](0036-optional-google-sign-in.md) | Optional Google sign-in, configured by environment variables, with invite rules | Accepted | INT-ACC1 |
 | [0037](0037-flags-on-own-foods-and-recipes.md) | Let users set allergen/diet flags on own foods; derive recipe flags from ingredients | Accepted | INT-NUT7 |
+| [0038](0038-one-day-target-rule-for-weekly-views.md) | Use Heute's per-day target (versions, day types, activity bonus) in Fortschritt and the Monday push | Accepted | INT-INT4-NUT9 |

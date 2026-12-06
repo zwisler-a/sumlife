@@ -122,6 +122,85 @@ function dayTypeFor(date, profile, workoutDates) {
   return workoutDates[date] ? 'training' : 'rest';
 }
 
+/** Same rule as activityBonusKcal() in @sumlife/shared: active kcal × 0 / 0.5 / 1, rounded. */
+const ACTIVITY_FACTORS = { off: 0, half: 0.5, full: 1 };
+function activityBonusKcal(activeKcal, adjust) {
+  const kcal = typeof activeKcal === 'number' && isFinite(activeKcal) ? activeKcal : 0;
+  if (kcal <= 0) return 0;
+  const factor = ACTIVITY_FACTORS[adjust === 'half' || adjust === 'full' ? adjust : 'off'];
+  return Math.round(kcal * factor);
+}
+
+/**
+ * Same rule as activityByDate() in @sumlife/shared: one activity day per date, the preferred
+ * source (profiles.sources.activity) wins, otherwise the newest. Returns { date: day }.
+ */
+function activityByDate(days, preferredSource) {
+  const out = {};
+  for (const day of days || []) {
+    if (!day || day.deleted) continue;
+    const current = out[day.date];
+    if (!current) {
+      out[day.date] = day;
+      continue;
+    }
+    if (preferredSource) {
+      const a = day.source === preferredSource;
+      const b = current.source === preferredSource;
+      if (a !== b) {
+        if (a) out[day.date] = day;
+        continue;
+      }
+    }
+    if (num(day.modified_at) > num(current.modified_at)) out[day.date] = day;
+  }
+  return out;
+}
+
+/**
+ * The kcal target of each date as Heute shows it (INT-4, NUT-9): the target version valid on the
+ * date, of the date's day type when training days are on (fallback: general), plus the activity
+ * bonus per profiles.activity_adjust. input: { dates, targets, profile, workoutDates
+ * ({ date: true }), activityDays }. Returns { date: kcal | null } (null = no target).
+ */
+function dayTargetsKcal(input) {
+  const targets = (input.targets || []).filter((t) => t && !t.deleted);
+  const profile = input.profile && !input.profile.deleted ? input.profile : null;
+  const adjust = profile ? profile.activity_adjust : 'off';
+  const sources = (profile && profile.sources) || {};
+  const activity = activityByDate(input.activityDays, sources.activity);
+  const out = {};
+  for (const date of input.dates) {
+    const dayType = dayTypeFor(date, profile, input.workoutDates || {});
+    const target =
+      (dayType !== 'all' && targetForDate(targets, date, dayType)) ||
+      targetForDate(targets, date, 'all');
+    if (!target) {
+      out[date] = null;
+      continue;
+    }
+    const day = activity[date];
+    out[date] = num(target.kcal) + activityBonusKcal(day ? num(day.active_kcal) : 0, adjust);
+  }
+  return out;
+}
+
+/**
+ * Average target over `dates` (logged days) that have one, as weeklySummary() in @sumlife/shared
+ * does; 0 without any target.
+ */
+function averageTargetKcal(dates, targetsByDate) {
+  let sum = 0;
+  let count = 0;
+  for (const d of dates) {
+    const kcal = targetsByDate[d];
+    if (kcal === null || kcal === undefined) continue;
+    sum += kcal;
+    count++;
+  }
+  return count > 0 ? sum / count : 0;
+}
+
 function targetValues(t) {
   return {
     kcal: num(t.kcal),
@@ -302,6 +381,10 @@ module.exports = {
   shareUrl,
   targetForDate,
   dayTypeFor,
+  activityBonusKcal,
+  activityByDate,
+  dayTargetsKcal,
+  averageTargetKcal,
   buildReport,
   reportForLink,
 };

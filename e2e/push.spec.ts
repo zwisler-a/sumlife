@@ -359,6 +359,115 @@ test.describe('Web Push with a mock push service', () => {
       ]);
   });
 
+  test('"Deine Woche" compares against the per-day targets Heute shows (NUT-9, INT-4)', async () => {
+    const user = await createUser({ name: 'Ziel Zora' });
+    const sub = fakeSubscription(service);
+    await subscribe(user, sub);
+    await create(user, 'profiles', {
+      birth_year: 1990,
+      sex: 'female',
+      height_cm: 170,
+      activity: 'light',
+      goal: 'maintain',
+      pace_kg_week: 0,
+      show_calories: true,
+      no_numbers: false,
+      activity_adjust: 'half',
+      macro_mode: 'grams',
+      sources: null,
+      onboarded: true,
+      target_weight_kg: 0,
+      water_goal_ml: 0,
+      diet_prefs: null,
+      training_days: true,
+      day_type_overrides: null,
+    });
+    const target = (valid_from: string, kcal: number, day_type: string) =>
+      create(user, 'targets', {
+        valid_from,
+        kcal,
+        protein_g: 120,
+        carbs_g: 230,
+        fat_g: 67,
+        fibre_g: 30,
+        day_type,
+      });
+    await target('2026-01-01', 2000, 'all');
+    await target('2026-11-05', 2200, 'all'); // changed on Thursday of the summarised week
+    await target('2026-01-01', 2600, 'training');
+    // workout at 00:30 Berlin on Monday (still Sunday in UTC) → Monday is a training day
+    const start = Date.parse('2026-11-01T23:30:00Z');
+    await create(user, 'workouts', {
+      start,
+      end: start + 45 * 60_000,
+      type: 'running',
+      kcal: 300,
+      distance_m: 5000,
+      source: 'health_connect',
+      external_id: 'hc:run-push-week',
+    });
+    for (const [date, active_kcal] of [
+      ['2026-11-02', 400],
+      ['2026-11-06', 300],
+    ] as const) {
+      await create(user, 'activity_days', {
+        date,
+        active_kcal,
+        total_kcal: 2500,
+        steps: 9000,
+        source: 'health_connect',
+        external_id: `hc:day:${date}`,
+      });
+    }
+    for (const [date, kcal] of [
+      ['2026-11-02', 2400],
+      ['2026-11-03', 2000],
+      ['2026-11-06', 2350],
+    ] as const) {
+      await create(user, 'log_entries', {
+        date,
+        meal: 'lunch',
+        logged_at: Date.parse(`${date}T12:00:00+01:00`),
+        food: '',
+        recipe: '',
+        name: 'Essen',
+        quantity: 1,
+        unit: 'serving',
+        grams: 500,
+        nutrients: {
+          kcal,
+          kj: Math.round(kcal * 4.184),
+          protein_g: 80,
+          carbs_g: 200,
+          sugar_g: 10,
+          fat_g: 70,
+          sat_fat_g: 20,
+          fibre_g: 25,
+          salt_g: 5,
+        },
+        input_method: 'search',
+      });
+    }
+    const monday = await api<RunReport>('/api/sumlife/admin/push/run', {
+      token: await superuserToken(),
+      body: { now: berlinInstant('2026-11-09', '08:05'), owner: user.id },
+    });
+    const id = (await subscriptionRow(sub.endpoint))!.id;
+    expect(monday.body.sent).toContainEqual({ subscription: id, key: 'weekly' });
+    // Mon training 2600 + 200 (50 % of 400), Tue general 2000, Fri general 2200 + 150
+    // → Ø target (2800 + 2000 + 2350) / 3 = 2383; Ø eaten (2400 + 2000 + 2350) / 3 = 2250
+    await expect
+      .poll(() => payloadsFor(service, sub).filter((p) => p.tag === 'weekly-summary'))
+      .toEqual([
+        {
+          title: 'Deine Woche',
+          body: 'Ø 2.250 kcal pro Tag (Ziel 2.383). An 3 von 7 Tagen erfasst.',
+          url: '/fortschritt',
+          tag: 'weekly-summary',
+        },
+      ]);
+  });
+
   test('subscriptions the push service reports as gone are removed', async () => {
     const user = await createUser({ name: 'Weg Wanda' });
     const gone = await startMockPushService();

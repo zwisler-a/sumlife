@@ -19,6 +19,10 @@ type ShareLib = {
     weights: Row[];
     targets: Row[];
   };
+  activityBonusKcal: (activeKcal: unknown, adjust: unknown) => number;
+  activityByDate: (days: Row[], preferred?: string) => Record<string, Row>;
+  dayTargetsKcal: (input: Row) => Record<string, number | null>;
+  averageTargetKcal: (dates: string[], byDate: Record<string, number | null>) => number;
   TOKEN_LENGTH: number;
   TOKEN_ALPHABET: string;
 };
@@ -167,6 +171,80 @@ describe('share links', () => {
       'all',
     );
     expect(share.dayTypeFor('2026-03-01', { training_days: true }, {})).toBe('rest');
+  });
+});
+
+describe('per-day targets for the weekly push (INT-4, NUT-9)', () => {
+  const t = (valid_from: string, kcal: number, day_type = 'all', extra: Row = {}) => ({
+    valid_from,
+    kcal,
+    day_type,
+    deleted: false,
+    modified_at: 1,
+    ...extra,
+  });
+  const targets = [
+    t('2026-01-01', 2000),
+    t('2026-03-05', 1800), // general target changes on Thursday
+    t('2026-01-01', 2600, 'training'),
+    t('2026-01-01', 1700, 'rest'),
+    t('2026-01-01', 9999, 'all', { deleted: true, modified_at: 5 }),
+  ];
+  const dates = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06'];
+
+  it('activity bonus and source choice match @sumlife/shared', () => {
+    expect(share.activityBonusKcal(333, 'half')).toBe(167);
+    expect(share.activityBonusKcal(333, 'full')).toBe(333);
+    expect(share.activityBonusKcal(333, '')).toBe(0);
+    expect(share.activityBonusKcal(-5, 'full')).toBe(0);
+    const days = [
+      { date: 'd', source: 'manual', active_kcal: 1, modified_at: 9 },
+      { date: 'd', source: 'health_connect', active_kcal: 2, modified_at: 1 },
+      { date: 'd', source: 'health_connect', active_kcal: 3, modified_at: 2 },
+      { date: 'd', source: 'garmin', active_kcal: 4, modified_at: 99, deleted: true },
+    ];
+    expect(share.activityByDate(days)['d']!.active_kcal).toBe(1);
+    expect(share.activityByDate(days, 'health_connect')['d']!.active_kcal).toBe(3);
+  });
+
+  it('uses the version valid on each day, the general target when training days are off', () => {
+    const byDate = share.dayTargetsKcal({ dates, targets, profile: null, workoutDates: {} });
+    expect(dates.map((d) => byDate[d])).toEqual([2000, 2000, 2000, 1800, 1800]);
+    expect(share.averageTargetKcal(dates, byDate)).toBe(1920);
+  });
+
+  it('uses training/rest targets and adds the activity bonus like Heute', () => {
+    const byDate = share.dayTargetsKcal({
+      dates,
+      targets,
+      profile: {
+        training_days: true,
+        day_type_overrides: { '2026-03-04': 'training' },
+        activity_adjust: 'half',
+        sources: { activity: 'health_connect' },
+      },
+      workoutDates: { '2026-03-02': true },
+      activityDays: [
+        { date: '2026-03-02', source: 'health_connect', active_kcal: 600, modified_at: 1 },
+        { date: '2026-03-02', source: 'manual', active_kcal: 2000, modified_at: 2 },
+        { date: '2026-03-05', source: 'health_connect', active_kcal: 201, modified_at: 1 },
+      ],
+    });
+    // Mon training (workout) + 300, Tue rest, Wed training (override), Thu rest + 101, Fri rest
+    expect(dates.map((d) => byDate[d])).toEqual([2900, 1700, 2600, 1801, 1700]);
+    expect(share.averageTargetKcal(['2026-03-02', '2026-03-03'], byDate)).toBe(2300);
+  });
+
+  it('days without any target are left out of the average', () => {
+    const byDate = share.dayTargetsKcal({
+      dates: ['2025-12-31', '2026-01-01'],
+      targets,
+      profile: { activity_adjust: 'full' },
+      activityDays: [{ date: '2025-12-31', active_kcal: 500, source: 'manual' }],
+    });
+    expect(byDate).toEqual({ '2025-12-31': null, '2026-01-01': 2000 });
+    expect(share.averageTargetKcal(['2025-12-31', '2026-01-01'], byDate)).toBe(2000);
+    expect(share.averageTargetKcal(['2025-12-31'], byDate)).toBe(0);
   });
 });
 
