@@ -142,7 +142,7 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     request building, validation, retry/backoff, rate limit, base64, matching, fixtures, eval
     script against a fake Gemini) + live smoke test skipped without key; `e2e/ai.spec.ts` (18 route
     tests: mock mode for all endpoints incl. malformed output and 429, plus the live code path
-    against a fake Gemini server with its own PocketBase on port base+7).
+    against a fake Gemini server with its own PocketBase on port base+8).
 - Notes for later tasks:
   - T11: handle `data.code` (`rate_limited`, `local_rate_limit`, `invalid_output`, `unavailable`,
     `image_too_large`, …), downscale to 1600 px before upload, show progress (worst case ~90 s).

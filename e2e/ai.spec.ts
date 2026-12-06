@@ -326,7 +326,7 @@ test.describe('AI routes (live code path against a fake Gemini server)', () => {
   // one PocketBase + fake server shared by the tests below
   test.describe.configure({ mode: 'serial' });
 
-  const port = portBase + 7;
+  const port = portBase + 8; // base+7 is used by startIsolatedPocketBase (auth.spec)
   const base = `http://127.0.0.1:${port}`;
   const root = new URL('..', import.meta.url).pathname;
   const bin = join(root, 'server', 'bin', 'pocketbase');
