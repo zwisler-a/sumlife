@@ -32,7 +32,13 @@ const ALLERGEN_KEYS = [
 const DIET_FLAG_KEYS = ['vegan', 'vegetarisch', 'glutenfrei', 'laktosefrei', 'bio'];
 const DEFAULT_MODEL = 'gemini-3.6-flash';
 const DEFAULT_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
-const TIMEOUT_SECONDS = 30;
+/**
+ * Gemini 3.x models think before answering (default "medium"), which can exceed 30 s for a meal
+ * description. "low" keeps answers fast and is supported by both 3.6 and 3.8 Flash ("minimal" is
+ * not available on 3.8). Override with GEMINI_THINKING_LEVEL (ADR-0072).
+ */
+const DEFAULT_THINKING_LEVEL = 'low';
+const TIMEOUT_SECONDS = 60;
 /** Transport attempts for 429 / 5xx / network errors (1 try + 2 retries). */
 const MAX_ATTEMPTS = 3;
 /** Extra attempts when the model answers with JSON that fails validation. */
@@ -267,7 +273,7 @@ const LABEL_RESPONSE_SCHEMA = {
  * Builds the generateContent body. kind: 'photo' | 'label' | 'text'.
  * input: { text } for text, { imageBase64, mimeType } for photo/label.
  */
-function buildGenerateRequest(kind, input) {
+function buildGenerateRequest(kind, input, thinkingLevel) {
   const parts = [];
   if (kind === 'text') {
     parts.push({ text: buildTextPrompt(input.text) });
@@ -284,7 +290,9 @@ function buildGenerateRequest(kind, input) {
       responseMimeType: 'application/json',
       responseSchema: kind === 'label' ? LABEL_RESPONSE_SCHEMA : FOODS_RESPONSE_SCHEMA,
       temperature: kind === 'label' ? 0 : 0.2,
-      maxOutputTokens: 4096,
+      // Thinking tokens count against this limit.
+      maxOutputTokens: 8192,
+      thinkingConfig: { thinkingLevel: thinkingLevel || DEFAULT_THINKING_LEVEL },
     },
   };
 }
@@ -297,7 +305,7 @@ function buildHttpRequest(kind, input, options) {
     url: base + '/models/' + encodeURIComponent(model) + ':generateContent',
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': options.apiKey },
-    body: JSON.stringify(buildGenerateRequest(kind, input)),
+    body: JSON.stringify(buildGenerateRequest(kind, input, options && options.thinkingLevel)),
     timeout: TIMEOUT_SECONDS,
   };
 }
@@ -1225,6 +1233,7 @@ function handleAiRequest(e, kind) {
     deps = {
       apiKey: $os.getenv('GEMINI_API_KEY'),
       model: $os.getenv('GEMINI_MODEL') || DEFAULT_MODEL,
+      thinkingLevel: $os.getenv('GEMINI_THINKING_LEVEL') || DEFAULT_THINKING_LEVEL,
       apiBase: $os.getenv('GEMINI_API_BASE') || DEFAULT_API_BASE,
       send: function (req) {
         return $http.send(req);
@@ -1274,6 +1283,7 @@ module.exports = {
   ALLERGEN_KEYS,
   DIET_FLAG_KEYS,
   DEFAULT_MODEL,
+  DEFAULT_THINKING_LEVEL,
   DEFAULT_API_BASE,
   TIMEOUT_SECONDS,
   MAX_ATTEMPTS,

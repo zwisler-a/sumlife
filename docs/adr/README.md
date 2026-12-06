@@ -75,3 +75,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0069](0069-wide-font-in-200-percent-text-tests.md) | Test 200 % text with a wide font; header row wraps, long words break, flex text children get min-w-0 | Accepted | INT-CI-FONT-REFLOW |
 | [0070](0070-no-meal-categories-no-water-tracking.md) | No meal categories and no water tracking: one chronological day, Vorlagen from a selection, reminders at chosen times | Accepted | POST-BUILD |
 | [0071](0071-gemini-default-model-3-6-flash.md) | Default to gemini-3.6-flash (2.5-flash retired) and log Google's error message | Accepted | POST-BUILD |
+| [0072](0072-gemini-thinking-level-low.md) | Send thinkingLevel low, 60 s timeout, 8192 output tokens for Gemini 3.x | Accepted | POST-BUILD |

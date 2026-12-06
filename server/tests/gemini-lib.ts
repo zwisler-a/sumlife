@@ -40,6 +40,7 @@ export type Deps = {
   apiKey: string;
   model?: string;
   apiBase?: string;
+  thinkingLevel?: string;
   retryBaseMs?: number;
   send: (req: HttpRequest) => HttpResponse;
   sleep: (ms: number) => void;
@@ -53,6 +54,7 @@ export type GeminiLib = {
   ALLERGEN_KEYS: string[];
   DIET_FLAG_KEYS: string[];
   DEFAULT_MODEL: string;
+  DEFAULT_THINKING_LEVEL: string;
   TIMEOUT_SECONDS: number;
   MAX_ATTEMPTS: number;
   AI_ERRORS: Record<string, { status: number; message: string }>;
@@ -64,7 +66,7 @@ export type GeminiLib = {
   buildPhotoPrompt(): string;
   buildTextPrompt(text: unknown): string;
   buildLabelPrompt(): string;
-  buildGenerateRequest(kind: string, input: Input): Json;
+  buildGenerateRequest(kind: string, input: Input, thinkingLevel?: string): Json;
   buildHttpRequest(kind: Kind, input: Input, options: Partial<Deps>): HttpRequest;
   extractCandidateText(res: unknown): { ok: true; text: string } | { ok: false; code: string };
   parseModelJson(text: string): unknown;

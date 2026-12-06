@@ -87,7 +87,7 @@ describe('generateContent request', () => {
     expect(() => gemini.buildGenerateRequest('video', {})).toThrow();
   });
 
-  it('HTTP request: model in URL, key only in a header, 30 s timeout', () => {
+  it('HTTP request: model in URL, key only in a header, 60 s timeout', () => {
     const req = gemini.buildHttpRequest('text', { text: 'Apfel' }, { apiKey: 'secret-key' });
     expect(req.url).toBe(
       `https://generativelanguage.googleapis.com/v1beta/models/${gemini.DEFAULT_MODEL}:generateContent`,
@@ -95,7 +95,17 @@ describe('generateContent request', () => {
     expect(req.url).not.toContain('secret-key');
     expect(req.headers['x-goog-api-key']).toBe('secret-key');
     expect(req.method).toBe('POST');
-    expect(req.timeout).toBe(30);
+    expect(req.timeout).toBe(60);
+    const sent = JSON.parse(req.body);
+    // Gemini 3.x thinks at "medium" by default, which timed out in production (ADR-0072).
+    expect(sent.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'low' });
+    expect(sent.generationConfig.maxOutputTokens).toBe(8192);
+    const high = gemini.buildHttpRequest(
+      'text',
+      { text: 'x' },
+      { apiKey: 'k', thinkingLevel: 'high' },
+    );
+    expect(JSON.parse(high.body).generationConfig.thinkingConfig.thinkingLevel).toBe('high');
     expect(JSON.parse(req.body).contents[0].parts[0].text).toContain('Apfel');
     const custom = gemini.buildHttpRequest(
       'text',
