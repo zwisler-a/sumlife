@@ -8,7 +8,10 @@ services:
     container_name: sumlife
     restart: unless-stopped
     ports:
-      - '8090:8090' # put HTTPS/VPN in front (ADR-0010)
+      # Loopback only: the HTTPS reverse proxy on the host reaches it at 127.0.0.1:8090 and
+      # nothing else can (plain HTTP, the /_/ dashboard and the first-start pbinstall link).
+      # Behind a VPN instead, use the VPN address, e.g. '10.0.0.1:8090:8090' (ADR-0010, ADR-0063).
+      - '127.0.0.1:8090:8090'
     env_file: .env
     environment:
       TZ: Europe/Berlin

@@ -43,7 +43,8 @@ in the dashboard: `/_/` → Settings → Application → "User IP proxy headers"
 (Caddy, Traefik and nginx with `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`;
 `CF-Connecting-IP` behind Cloudflare). Leave "Use leftmost IP" off unless the proxy strips
 client-supplied `X-Forwarded-For` headers, otherwise clients can spoof their IP. Only trust the
-header when port 8090 is reachable exclusively through the proxy (bind it to `127.0.0.1`).
+header when port 8090 is reachable exclusively through the proxy (the example compose file binds
+it to `127.0.0.1`, ADR-0063).
 The limits themselves are under Settings → Application → "Rate limiting".
 
 If Sumlife is only reachable through a VPN (ADR-0010), keep port 8090 bound to the VPN interface
@@ -64,7 +65,10 @@ HTTPS certificates).
 
 3. Check health: `curl -fsS http://127.0.0.1:8090/api/health` → `{"code":200,...}`.
 4. Put HTTPS (reverse proxy) or a VPN in front of port 8090 (ADR-0010). The PWA, service worker
-   and camera access need HTTPS on phones (localhost is exempt).
+   and camera access need HTTPS on phones (localhost is exempt). The example publishes 8090 on
+   `127.0.0.1` only (ADR-0063), so plain HTTP, the `/_/` dashboard and the `pbinstall` link that
+   the first start prints to the logs are not reachable from outside. Behind a VPN, change it to
+   the VPN address; only publish on all interfaces if a firewall blocks 8090 from the internet.
 
 Migrations in `/pb/pb_migrations` run automatically on every start; the generic food catalog is
 seeded by a migration on the first start (takes a few seconds).

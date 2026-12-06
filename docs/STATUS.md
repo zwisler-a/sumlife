@@ -1298,3 +1298,17 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     that both docs name the real assets. The wiring and docs tests fail against the old files.
 - Known gaps: the workflow itself is not run here (no Actions runner); only the script and the
   YAML wiring are tested.
+
+## Integrator fix pass — compose example exposure (INT-COMPOSE-EXPOSURE)
+- Status: done
+- Summary:
+  - `docker-compose.example.yml` published `'8090:8090'` on all host interfaces: plain-HTTP auth,
+    the `/_/` dashboard and the first-start `pbinstall` link were reachable from outside on a VPS
+    with an open firewall. It now publishes `'127.0.0.1:8090:8090'` (the documented Caddy target),
+    with a comment to use the VPN address for VPN-only setups. `docs/operations.md` explains the
+    binding in "First start" and the rate-limit section. ADR-0063.
+  - Tests: `server/tests/compose-example.test.ts` checks the published ports (loopback only, no
+    port without host IP), that the doc's proxy target matches, and with Docker runs
+    `docker compose config` to confirm `host_ip: 127.0.0.1`. The port tests fail against the old
+    file.
+- Known gaps: none.
