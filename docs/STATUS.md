@@ -615,8 +615,12 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     updated; T15's tests may need the same after merge).
   - e2e PocketBase sets `RECIPE_IMPORT_ALLOW_PRIVATE=1`; `recipe-import.spec.ts` skips in
     `DOCKER_E2E` mode (the container cannot reach the test page server).
-- ADRs: `docs/adr/pending-T16-release-3-features.md` (day-type storage and rules, recipe import
+- ADR: ADR-0032 (`0032-release-3-features.md`: day-type storage and rules, recipe import
   split and fetch safety, voice, CSV rules, share links/report).
+- Integrator: merged into main after T15; conflicts in routes, settings links, Heute imports,
+  i18n index and shared index resolved by keeping both sides (Heute: activity adjustment wraps the
+  day-type-aware `useTargetForDate`). Added `training_days`/`day_type_overrides` to the T15
+  activity test fixture. `pnpm verify` passes (126 e2e).
 - Known gaps: the Monday push summary (T13) still uses the general target; the Ziele page history
   (T02) lists training/rest versions without a label; share links need a connection to create or
   revoke; hostnames resolving to private IPs are not blocked by the recipe import (no resolver in

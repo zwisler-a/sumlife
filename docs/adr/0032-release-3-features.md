@@ -1,4 +1,4 @@
-# ADR-NNNN: Release 3 features — training days, recipe URL import, voice, CSV weights, share links
+# ADR-0032: Release 3 features — training days, recipe URL import, voice, CSV weights, share links
 
 - Status: Accepted
 - Date: 2026-12-06

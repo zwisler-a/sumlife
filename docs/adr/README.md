@@ -35,3 +35,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0029](0029-android-shell-health-connect.md) | Android shell loads the remote server; Health Connect import via own Kotlin plugin | Accepted | T14 |
 | [0030](0030-web-push.md) | Send Web Push from the PocketBase JSVM with a plain-JS VAPID/RFC 8291 implementation | Accepted | T13 |
 | [0031](0031-activity-adjusted-target.md) | Raise only the kcal target by active calories, per day, computed on the client | Accepted | T15 |
+| [0032](0032-release-3-features.md) | Release 3 features — training days, recipe URL import, voice, CSV weights, share links | Accepted | T16 |
