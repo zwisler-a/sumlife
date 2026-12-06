@@ -361,6 +361,123 @@ describe('two devices', () => {
   });
 });
 
+describe('stale cursor (tombstones purged while away, ADR-0047)', () => {
+  /** A deleted-then-purged record: soft delete as another device would, then the purge job. */
+  function deleteAndPurge(server: FakeServer, id: string) {
+    server.write('log_entries', { id, deleted: true, modified_at: 1_765_000_000_500 });
+    server.table('log_entries').delete(id);
+  }
+
+  it('after more than the purge window, does a full pull and drops clean rows the server lost', async () => {
+    const server = new FakeServer();
+    const gone = server.write('log_entries', remoteLogEntry(USER, { name: 'weg' }));
+    const kept = server.write('log_entries', remoteLogEntry(USER, { name: 'bleibt' }));
+    const b = device(server, { realtime: false, start: false });
+    await b.engine.syncNow();
+    expect(await row(b, gone.id)).toBeDefined();
+    // never-pushed local row and a cached catalog food must survive the reconciliation
+    b.online = false;
+    const local = await b.repo('log_entries').put(logEntryInput({ name: 'lokal' }));
+    await b.db
+      .records('foods')
+      .put({ id: 'catalogfood0001', owner: '', dirty: 0, on_server: 1 } as never);
+    await b.db.meta.put({
+      key: 'cursor:foods',
+      value: (await b.db.meta.get('cursor:log_entries'))!.value,
+    });
+
+    deleteAndPurge(server, gone.id);
+    b.clock.now += 40 * DAY;
+    b.remote.calls = [];
+    b.online = true;
+    await b.engine.syncNow();
+
+    expect(await row(b, gone.id)).toBeUndefined();
+    expect(await row(b, kept.id)).toBeDefined();
+    expect(server.get('log_entries', local.id)?.name).toBe('lokal');
+    expect(await b.db.records('foods').get('catalogfood0001')).toBeDefined();
+    expect(b.remote.calls).toContain('list:log_entries:'); // full pull from the start
+    expect(b.remote.calls).not.toContain(`create:log_entries:${gone.id}`);
+    expect(server.get('log_entries', gone.id)).toBeUndefined();
+    const totals = (await b.repo('log_entries').query()).map((r) => r.name).sort();
+    expect(totals).toEqual(['bleibt', 'lokal']);
+  });
+
+  it('pulls incrementally inside the purge window and after a full resync', async () => {
+    const server = new FakeServer();
+    server.write('log_entries', remoteLogEntry(USER));
+    const b = device(server, { realtime: false, start: false });
+    await b.engine.syncNow();
+    const cursor = (await b.db.meta.get('cursor:log_entries'))!.value;
+    b.remote.calls = [];
+    b.clock.now += 28 * DAY; // quiet collection: cursor is old, but the last pull is recent enough
+    await b.engine.syncNow();
+    expect(b.remote.calls).toContain(`list:log_entries:${cursor}`);
+    expect(b.remote.calls).not.toContain('list:log_entries:');
+
+    b.clock.now += 31 * DAY;
+    b.remote.calls = [];
+    await b.engine.syncNow();
+    expect(b.remote.calls).toContain('list:log_entries:'); // one full resync
+    b.remote.calls = [];
+    b.clock.now += DAY;
+    await b.engine.syncNow();
+    expect(b.remote.calls).toContain(`list:log_entries:${cursor}`); // then incremental again
+  });
+
+  it('does a full pull once when a cursor exists without a pull timestamp (older app version)', async () => {
+    const server = new FakeServer();
+    const kept = server.write('log_entries', remoteLogEntry(USER));
+    const b = device(server, { realtime: false, start: false });
+    // state left by an app version without `pulledAt`: a cursor and a row purged on the server
+    const gone = fromRemote(server.write('log_entries', remoteLogEntry(USER)) as never);
+    server.table('log_entries').delete(String(gone.id));
+    await b.db.records('log_entries').put(gone as never);
+    await b.db.meta.put({ key: 'cursor:log_entries', value: kept.updated });
+    await b.engine.syncNow();
+    expect(b.remote.calls).toContain('list:log_entries:');
+    expect(await row(b, String(gone.id))).toBeUndefined();
+    expect(await row(b, kept.id)).toBeDefined();
+    expect((await b.db.meta.get('pulledAt:log_entries'))?.value).toBe(String(b.clock.now));
+    b.remote.calls = [];
+    await b.engine.syncNow();
+    expect(b.remote.calls).not.toContain('list:log_entries:');
+  });
+
+  it('a pending edit older than the purge window does not re-create a purged record', async () => {
+    const server = new FakeServer();
+    const gone = server.write('log_entries', remoteLogEntry(USER));
+    const b = device(server, { realtime: false, start: false });
+    await b.engine.syncNow();
+    b.online = false;
+    b.clock.now += 1000;
+    await b.repo('log_entries').update(gone.id, { quantity: 999 });
+    deleteAndPurge(server, gone.id);
+    b.clock.now += 40 * DAY;
+    b.online = true;
+    await b.engine.syncNow();
+    expect(server.get('log_entries', gone.id)).toBeUndefined();
+    expect(b.remote.calls).not.toContain(`create:log_entries:${gone.id}`);
+    expect(await row(b, gone.id)).toBeUndefined();
+    expect(b.engine.getStatus().error).toBeNull();
+  });
+
+  it('a pending edit inside the purge window still wins over the older purged deletion', async () => {
+    const server = new FakeServer();
+    const entry = server.write('log_entries', remoteLogEntry(USER));
+    const b = device(server, { realtime: false, start: false });
+    await b.engine.syncNow();
+    deleteAndPurge(server, entry.id);
+    b.clock.now += 40 * DAY;
+    b.online = false;
+    await b.repo('log_entries').update(entry.id, { quantity: 7 }); // edited now, after the delete
+    b.online = true;
+    await b.engine.syncNow();
+    expect(server.get('log_entries', entry.id)?.quantity).toBe(7);
+    expect(await row(b, entry.id)).toMatchObject({ dirty: 0, quantity: 7 });
+  });
+});
+
 describe('offline', () => {
   it('keeps writes pending while offline and pushes them on the online event', async () => {
     const server = new FakeServer();

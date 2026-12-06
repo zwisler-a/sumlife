@@ -170,7 +170,8 @@ describe('Heute: activity-adjusted target (INT-4)', () => {
     await seedActivity(today, 640);
     renderAt(<TodayPage />);
     await screen.findByTestId('activity-card');
-    expect(screen.getByTestId('kcal-remaining')).toHaveTextContent('500');
+    // the diary entries load in their own live query, possibly after the activity card
+    await waitFor(() => expect(screen.getByTestId('kcal-remaining')).toHaveTextContent('500'));
     expect(screen.queryByTestId('activity-bonus')).toBeNull();
   });
 

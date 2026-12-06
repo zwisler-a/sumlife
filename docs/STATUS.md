@@ -888,3 +888,29 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     first page and for keyset pages, always page 1).
   - ADR: ADR-0046 (`0046-keyset-pagination-for-pull.md`); `docs/architecture.md` Pull line updated.
 - Known gaps: none.
+
+## Integrator fix pass — soft deletes / purge vs. stale cursor
+- Status: done
+- Fixes:
+  - A device that had not pulled for more than the 30-day purge window never saw purged
+    tombstones (deleted entries stayed live and counted toward totals), and an edit of such a
+    record got 404 on update and re-created it on the server. The engine now stores
+    `pulledAt:<collection>` (start of the last complete pull); when it is older than
+    `PURGE_AFTER_DAYS − 1` days (or missing while a cursor exists) the pull starts from `''` and,
+    once complete, drops the user's rows that were clean and `on_server` when it started (snapshot,
+    so rows another tab pushes meanwhile are safe) and that the server no longer returns. The push
+    runs that reconciliation first. On 404 for an `on_server` row, the record is re-created only
+    when the local change is inside the purge window; an older change is dropped locally
+    (`apps/web/src/data/engine.ts`).
+  - Tests: `apps/web/src/data/engine.test.ts` "stale cursor" block (40-day gap → full pull,
+    purged record removed, never-pushed row and cached catalog food kept, no re-create; quiet
+    collection inside the window stays incremental and returns to incremental after one full
+    resync; legacy cursor without timestamp → one full pull; old pending edit to a purged record
+    is not re-created; recent edit still wins via LWW).
+  - Test races fixed that the extra IndexedDB work exposed (no assertion weakened):
+    `activity.test.tsx` "unset setting" now waits for the diary total like its sibling tests;
+    `healthConnect.test.tsx` "grants permissions" waits for the profile before clicking (the page
+    applies default sources only once the profile is loaded).
+  - ADR: ADR-0047 (`0047-full-resync-after-purge-window.md`); `docs/architecture.md` Pull line
+    updated.
+- Known gaps: none.

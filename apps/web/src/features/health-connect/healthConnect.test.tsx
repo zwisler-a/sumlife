@@ -373,6 +373,7 @@ describe('HealthConnectPage', () => {
     installFakeShell({ status: { permissions: [] } });
     const profile = await putProfile(null);
     renderWithRouter(<HealthConnectPage />);
+    await screen.findByTestId('source-weight'); // the grant only applies defaults once the profile is loaded
     await userEvent.click(await screen.findByRole('button', { name: 'Berechtigungen erteilen' }));
     await waitFor(async () =>
       expect((await session().repo('profiles').get(profile.id))?.sources).toEqual({

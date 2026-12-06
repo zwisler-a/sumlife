@@ -28,7 +28,8 @@ function toPbDate(date) {
 /**
  * Permanently deletes soft-deleted records (`deleted = true`) whose server `updated`
  * timestamp is older than `olderThanDays` days. Returns the number of removed records
- * per collection.
+ * per collection. Clients that did not pull during the whole window reconcile with a full
+ * pull instead of seeing the tombstone (ADR-0047).
  */
 function purgeDeleted(app, olderThanDays) {
   const cutoff = toPbDate(new Date(Date.now() - olderThanDays * 86400000));

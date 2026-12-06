@@ -1,5 +1,11 @@
 import { liveQuery, type Subscription } from 'dexie';
-import { canMarkPushed, isPurgeable, maxCursor, resolveIncoming } from '@sumlife/shared';
+import {
+  PURGE_AFTER_DAYS,
+  canMarkPushed,
+  isPurgeable,
+  maxCursor,
+  resolveIncoming,
+} from '@sumlife/shared';
 import { t } from '../i18n';
 import type { SumlifeDb } from './db';
 import type { RemoteError } from './remote';
@@ -39,6 +45,14 @@ export type SyncEngineOptions = {
 
 const SERVER_ONLY_FIELDS = ['collectionId', 'collectionName', 'expand'] as const;
 const MAX_RETRY_MS = 60_000;
+const DAY_MS = 86_400_000;
+/**
+ * A collection whose last complete pull started longer ago than this does a full pull and drops
+ * clean local rows the server no longer has (ADR-0047): tombstones it never saw may have been
+ * purged. One day below the server's purge age absorbs clock skew between device and server.
+ */
+export const FULL_RESYNC_AFTER_MS = (PURGE_AFTER_DAYS - 1) * DAY_MS;
+const PULLED_AT_WRITE_MS = 3_600_000;
 
 /** Local row for a server record (clean, known to the server). */
 export function fromRemote<C extends SyncedCollection>(record: RemoteRecord): LocalRecord<C> {
@@ -92,6 +106,8 @@ export class SyncEngine {
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
   private retryDelay = 1000;
   private realtimeTimers = new Map<SyncedCollection, ReturnType<typeof setTimeout>>();
+  /** Start of the last complete pull per collection in this run (mirrors `pulledAt:` meta). */
+  private pulledAt = new Map<SyncedCollection, number>();
   private unsubscribeRealtime: (() => void) | undefined;
   private subscribing = false;
   private pendingSubscription: Subscription | undefined;
@@ -320,6 +336,9 @@ export class SyncEngine {
   private async pushAll(): Promise<void> {
     let failure: string | null = null;
     for (const collection of this.collections) {
+      // Away longer than the purge window: reconcile with the server first (ADR-0047), so clean
+      // rows whose deletion was purged are gone before anything is pushed.
+      if (await this.needsFullResync(collection)) await this.pullCollection(collection);
       const rows = await this.db.records(collection).where('dirty').equals(1).toArray();
       for (const row of rows) {
         if (this.stopped) return;
@@ -339,17 +358,25 @@ export class SyncEngine {
     else this.errors.delete('push');
   }
 
+  /**
+   * Sends one dirty row. Resolves to `null` when the server no longer has a record it once
+   * confirmed and the local change is older than the purge window: the record was soft-deleted
+   * and purged, and that deletion may be newer than the local change, so it must not come back.
+   */
   private async send(
     collection: SyncedCollection,
     row: LocalRecord<SyncedCollection>,
-  ): Promise<RemoteRecord> {
+  ): Promise<RemoteRecord | null> {
     const body = toRequestBody(row as unknown as Record<string, unknown>);
     if (row.on_server) {
       try {
         return await this.remote.update(collection, row.id, body);
       } catch (error) {
-        // purged on the server or never arrived → create it again with the same id
         if (toRemoteError(error).kind !== 'not_found') throw error;
+        // Purged on the server (deleted ≥ PURGE_AFTER_DAYS ago). A local change made inside the
+        // purge window is newer than that deletion → LWW keeps it and re-creates the record
+        // with the same id. An older change may predate the deletion → the deletion wins.
+        if (row.modified_at < this.now() - PURGE_AFTER_DAYS * DAY_MS) return null;
         return this.remote.create(collection, body);
       }
     }
@@ -366,7 +393,7 @@ export class SyncEngine {
     collection: SyncedCollection,
     row: LocalRecord<SyncedCollection>,
   ): Promise<void> {
-    let server: RemoteRecord;
+    let server: RemoteRecord | null;
     try {
       server = await this.send(collection, row);
     } catch (error) {
@@ -377,7 +404,10 @@ export class SyncEngine {
     const table = this.db.records(collection);
     await this.db.transaction('rw', table, async () => {
       const current = await table.get(row.id);
-      if (canMarkPushed(current, row)) {
+      if (server === null) {
+        // purged on the server: drop the local copy unless it was edited again meanwhile
+        if (canMarkPushed(current, row)) await table.delete(row.id);
+      } else if (canMarkPushed(current, row)) {
         await table.put(fromRemote(server));
       } else if (current && !current.on_server) {
         // edited again while the request was in flight: keep it dirty for the next push
@@ -392,10 +422,46 @@ export class SyncEngine {
     return `cursor:${collection}`;
   }
 
+  private pulledAtKey(collection: SyncedCollection): string {
+    return `pulledAt:${collection}`;
+  }
+
+  /**
+   * Cursor for the next pull: the stored one, or '' (full pull) when the last complete pull
+   * started more than FULL_RESYNC_AFTER_MS ago or is unknown (ADR-0047).
+   */
+  private async pullCursor(collection: SyncedCollection, startedAt: number): Promise<string> {
+    const cursor = (await this.db.meta.get(this.cursorKey(collection)))?.value ?? '';
+    if (!cursor) return '';
+    const pulledAt =
+      this.pulledAt.get(collection) ??
+      Number((await this.db.meta.get(this.pulledAtKey(collection)))?.value);
+    if (!Number.isFinite(pulledAt) || pulledAt <= 0) return '';
+    return startedAt - pulledAt > FULL_RESYNC_AFTER_MS ? '' : cursor;
+  }
+
+  /** A pull was done before, but too long ago to trust the incremental cursor. */
+  private async needsFullResync(collection: SyncedCollection): Promise<boolean> {
+    const known = this.pulledAt.get(collection);
+    if (known !== undefined && this.now() - known <= FULL_RESYNC_AFTER_MS) return false;
+    const stored = (await this.db.meta.get(this.cursorKey(collection)))?.value ?? '';
+    return stored !== '' && (await this.pullCursor(collection, this.now())) === '';
+  }
+
   private async pullCollection(collection: SyncedCollection): Promise<void> {
     const key = this.cursorKey(collection);
-    const cursor = (await this.db.meta.get(key))?.value ?? '';
-    let next = cursor;
+    const startedAt = this.now();
+    const stored = (await this.db.meta.get(key))?.value ?? '';
+    const cursor = await this.pullCursor(collection, startedAt);
+    // A resync: pulled before, but too long ago (ADR-0047). A first pull ('' stored) has nothing
+    // to reconcile: every server-confirmed local row was pushed by this device moments ago.
+    const resync = cursor === '' && stored !== '';
+    // Rows a resync may drop: clean and server-confirmed *before* the pull started. Rows that
+    // another tab pushes or pulls meanwhile (same IndexedDB, own engine) are never candidates.
+    const candidates = resync ? await this.dropCandidates(collection) : new Map<string, number>();
+    const seen = new Set<string>();
+    let complete = false;
+    let next = stored;
     try {
       // Keyset pagination (ADR-0046): each next page starts after the last row of the previous
       // one, so records edited between page requests are never skipped.
@@ -403,9 +469,16 @@ export class SyncEngine {
       for (;;) {
         const { items, hasMore } = await this.remote.list(collection, cursor, after);
         await this.applyRemote(collection, items);
-        for (const item of items) next = maxCursor(next, item.updated);
+        for (const item of items) {
+          next = maxCursor(next, item.updated);
+          if (resync) seen.add(item.id);
+        }
         const last = items.at(-1);
-        if (!hasMore || !last || this.stopped) break;
+        if (!hasMore || !last) {
+          complete = true;
+          break;
+        }
+        if (this.stopped) break;
         after = { updated: last.updated, id: last.id };
       }
       this.errors.delete(`pull:${collection}`);
@@ -416,8 +489,57 @@ export class SyncEngine {
       this.errors.set(`pull:${collection}`, errorMessage(err, t('sync.errorPull')));
       return;
     }
-    if (next !== cursor) await this.db.meta.put({ key, value: next });
+    if (next !== stored) await this.db.meta.put({ key, value: next });
+    if (complete) {
+      if (resync) await this.dropMissing(collection, candidates, seen);
+      // Stored at most hourly (well inside the one-day margin) to keep pulls cheap.
+      const known = this.pulledAt.get(collection);
+      if (known === undefined || startedAt - known >= PULLED_AT_WRITE_MS) {
+        await this.db.meta.put({ key: this.pulledAtKey(collection), value: String(startedAt) });
+        this.pulledAt.set(collection, startedAt);
+      }
+    }
     await this.purgeLocal(collection);
+  }
+
+  /**
+   * After a complete full pull: removes the user's clean rows that the server confirmed once
+   * (`on_server`) but no longer returns. They were soft-deleted and purged while this device was
+   * away, so it never saw the tombstone (ADR-0047). Dirty rows are left to the push, which
+   * applies the same purge rule; never-pushed rows and cached catalog foods are kept.
+   */
+  private async dropMissing(
+    collection: SyncedCollection,
+    candidates: Map<string, number>,
+    seen: Set<string>,
+  ): Promise<void> {
+    const missing = [...candidates.keys()].filter((id) => !seen.has(id));
+    if (missing.length === 0) return;
+    const table = this.db.records(collection);
+    await this.db.transaction('rw', table, async () => {
+      const rows = await table.bulkGet(missing);
+      const gone = rows
+        .filter(
+          (row) =>
+            row !== undefined &&
+            row.dirty === 0 &&
+            row.on_server === 1 &&
+            row.modified_at === candidates.get(row.id),
+        )
+        .map((row) => row!.id);
+      if (gone.length > 0) await table.bulkDelete(gone);
+    });
+  }
+
+  /** The user's clean, server-confirmed rows (id → modified_at). */
+  private async dropCandidates(collection: SyncedCollection): Promise<Map<string, number>> {
+    const rows = await this.db
+      .records(collection)
+      .where('dirty')
+      .equals(0)
+      .filter((row) => row.on_server === 1 && row.owner === this.userId)
+      .toArray();
+    return new Map(rows.map((row) => [row.id, row.modified_at]));
   }
 
   /** Merges server records into Dexie using last-write-wins. */
