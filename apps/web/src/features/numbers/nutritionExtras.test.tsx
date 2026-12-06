@@ -14,6 +14,9 @@ import ProgressPage from '../insights/ProgressPage';
 import NutritionSettingsPage from '../profile/NutritionSettingsPage';
 import { ConflictWarning, FoodFlagChips } from '../flags/FoodFlags';
 import { MicroTable } from '../micros/MicroTable';
+import genericFoodsJson from '../../../../../server/data/generic-foods.de.json?raw';
+import { MICRO_ORDER, parseMicroKey } from '@sumlife/shared';
+import { de } from '../../i18n';
 import { numbersVisibleFor } from './useNumbersVisible';
 import RecipesPage from '../recipes/RecipesPage';
 import { saveMealTemplate, saveRecipe } from '../recipes/actions';
@@ -353,5 +356,30 @@ describe('MicroTable', () => {
     expect(screen.getByTestId('micro-fibre_g')).toHaveTextContent('12 g · Ziel mind. 25 g');
     expect(screen.getByTestId('micro-sugar_g')).toHaveTextContent('über dem Richtwert');
     expect(screen.getByTestId('micro-vitamins')).toHaveTextContent('Eisen3,2 mg');
+  });
+
+  it('labels vitamin K from the USDA generic foods in German', () => {
+    render(<MicroTable totals={n({ micros: { vitamin_k_ug: 2.2, vitamin_c_mg: 4.6 } })} />);
+    const vitamins = screen.getByTestId('micro-vitamins');
+    expect(vitamins).toHaveTextContent('Vitamin K2,2 µg');
+    expect(vitamins).not.toHaveTextContent('vitamin k');
+  });
+
+  it('has a German label and a display slot for every micro key in the food data', () => {
+    const keys = new Set<string>();
+    for (const food of (
+      JSON.parse(genericFoodsJson) as { foods: { nutrients_per_100: NutrientSet }[] }
+    ).foods) {
+      for (const key of Object.keys(food.nutrients_per_100.micros ?? {})) keys.add(key);
+    }
+    // Open Food Facts micros (server/pb_hooks/lib/off.js) are a subset of these.
+    expect(keys.size).toBeGreaterThan(0);
+    const names = de.micros.names as Record<string, string>;
+    for (const key of [...keys, ...MICRO_ORDER]) {
+      const parsed = parseMicroKey(key);
+      expect(parsed, key).not.toBeNull();
+      expect(names[parsed!.name], key).toBeTruthy();
+    }
+    expect([...keys].filter((k) => !(MICRO_ORDER as readonly string[]).includes(k))).toEqual([]);
   });
 });

@@ -62,6 +62,7 @@ export const MICRO_ORDER = [
   'vitamin_c_mg',
   'vitamin_d_ug',
   'vitamin_e_mg',
+  'vitamin_k_ug',
   'vitamin_b12_ug',
   'folate_ug',
   'calcium_mg',

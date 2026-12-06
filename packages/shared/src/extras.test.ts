@@ -173,6 +173,11 @@ describe('micros', () => {
         (r) => r.key,
       ),
     ).toEqual(['vitamin_c_mg', 'iron_mg', 'aa_new_g', 'zz_new_mg']);
+    expect(microRows({ iron_mg: 1, vitamin_k_ug: 2, vitamin_e_mg: 1 }).map((r) => r.key)).toEqual([
+      'vitamin_e_mg',
+      'vitamin_k_ug',
+      'iron_mg',
+    ]);
     expect(microRows(undefined)).toEqual([]);
   });
 

@@ -25,6 +25,7 @@ export const micros = {
     vitamin_c: 'Vitamin C',
     vitamin_d: 'Vitamin D',
     vitamin_e: 'Vitamin E',
+    vitamin_k: 'Vitamin K',
     vitamin_b12: 'Vitamin B12',
     folate: 'Folat',
     calcium: 'Calcium',

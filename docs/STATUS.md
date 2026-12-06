@@ -999,3 +999,21 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (183 e2e).
 - Known gaps: real OS text scaling on devices stays on the owner checklist; the 100 % single-line
   nav check depends on font metrics (fits with ~18 px to spare in Chromium).
+
+## Integrator fix pass — German micro labels (vitamin K)
+- Status: done
+- Fixes:
+  - Fortschritt > Mikronährstoffe showed the raw key "vitamin k" for USDA foods (1,138 generic
+    foods carry `vitamin_k_ug`): `de.micros.names` had no `vitamin_k`, so `MicroTable` fell back
+    to the key text. Added `vitamin_k: 'Vitamin K'` and `vitamin_k_ug` to `MICRO_ORDER` (after
+    vitamin E). Checked every micro key in `server/data/generic-foods.de.json` and the Open Food
+    Facts mapping (`server/pb_hooks/lib/off.js`): vitamin K was the only one missing.
+  - Tests: `nutritionExtras.test.tsx` renders `vitamin_k_ug` as "Vitamin K2,2 µg" (not
+    "vitamin k") and checks that every micro key in the generic-food data has a German label and
+    a `MICRO_ORDER` slot; `extras.test.ts` checks the vitamin K order.
+  - No ADR (plain i18n gap).
+  - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (183 e2e), run in a clean worktree because main
+    has unrelated uncommitted recipe-import changes (see below).
+- Known gaps: main's working tree holds uncommitted changes from an earlier pass (Dockerfile,
+  `recipeImport.js`, `import.pb.js`, ADR-0040, `recipe-import-ssrf.test.ts`, ADR-0032/README,
+  operations.md) that fail lint (`no-control-regex` in `recipeImport.js:146`); left untouched.
