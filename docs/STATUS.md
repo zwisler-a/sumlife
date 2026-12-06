@@ -47,7 +47,39 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Status: todo
 
 ## T03 — Sync engine
-- Status: todo
+- Status: done
+- Summary:
+  - `packages/shared/src/sync.ts`: client id generator (`newRecordId`), LWW decisions
+    (`resolveIncoming`, `acceptsUpdate`, `canMarkPushed`, `nextModifiedAt`), cursor/purge helpers
+    — unit tested.
+  - `apps/web/src/data/`: Dexie DB `sumlife-<userId>` (schema v1: one table per synced
+    collection with `dirty`/`modified_at` + feature indexes, `meta` cursors, `ai_queue`);
+    `repo(c)` with `put/update/get/query/byIndex/softDelete/cache` (zod-validated writes);
+    `SyncEngine` (push with create/update fallbacks and 409 → server version, cursor pull with
+    paging, realtime-triggered pulls, pull on start/reconnect/online/every 60 s, retry with
+    backoff, local purge of old soft deletes); `PocketBaseRemote`; `SessionManager` following
+    `pb.authStore` (sign-out stops sync and deletes the DB); hooks `useDataSession`, `useRepo`,
+    `useLiveRecords`, `useRecord`, `useSyncStatus`, `useAiQueue`; `DataProvider` (in
+    `AppProviders`); `ai_queue` with `enqueueAi()` and `AiQueueProcessor` skeleton.
+  - Header indicator fed by `useSyncStatus()` (Synchronisiert / Offline / n ausstehend / Fehler
+    with message).
+  - Tests: unit (repository, engine incl. two simulated devices against an in-memory PocketBase,
+    AI queue, session/sign-out, indicator); e2e `e2e/sync.spec.ts` (two contexts: create on A
+    visible on B < 5 s, offline edits → LWW on both, delete propagates, offline create survives
+    reload and syncs, pending count, sign-out deletes DB, server contract for duplicate ids/409).
+- Notes for later tasks:
+  - Write via `useRepo('log_entries')!.put(...)` / `session.repo(c)`; read with
+    `useLiveRecords('log_entries', (r) => r.byIndex('date', day), [day])`.
+  - Catalog foods that get logged must be cached: `repo('foods').cache(food)` (foods pull only
+    syncs own custom foods).
+  - New Dexie indexes: add `this.version(2).stores({...})` in `apps/web/src/data/db.ts`.
+  - T02: sign out with `signOut(pb)` from `src/data` (warn if `useSyncStatus().pending > 0`).
+  - T11: `session.ai.register('photo', handler)`; enqueue with `enqueueAi(session.db, kind, payload)`.
+  - E2E: `signInContext(context, user)` + `waitForSyncReady(page, user.id)` in
+    `e2e/fixtures/session.ts`; `window.__sumlife` gives repo access in the browser.
+  - The LWW server hook from T01 needed no change (verified by the contract test).
+- ADRs: pending-T03-sync-engine.
+- Known gaps: clock skew between devices can reorder LWW (accepted in ADR-0004).
 
 ## T04 — Food data & search
 - Status: todo

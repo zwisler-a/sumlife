@@ -6,3 +6,4 @@ export * from './units';
 export * from './dates';
 export * from './api';
 export * from './gtin';
+export * from './sync';
