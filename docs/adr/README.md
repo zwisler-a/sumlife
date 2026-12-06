@@ -19,3 +19,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0013](0013-access-rules-and-households.md) | Stricter access rules and a households collection | Accepted | T01 |
 | [0014](0014-data-conventions.md) | Store calendar dates as text and synced instants as epoch milliseconds | Accepted | T01 |
 | [0015](0015-foundation-toolchain.md) | Foundation toolchain versions and test harness | Accepted | T01 |
+| [0016](0016-barcode-scanning.md) | Scan barcodes with BarcodeDetector, self-hosted zxing-wasm and GTIN-13 normalisation | Accepted | T06 |

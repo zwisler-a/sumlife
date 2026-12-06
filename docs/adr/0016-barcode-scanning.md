@@ -1,4 +1,4 @@
-# ADR-NNNN: Scan barcodes with BarcodeDetector, self-hosted zxing-wasm and GTIN-13 normalisation
+# ADR-0016: Scan barcodes with BarcodeDetector, self-hosted zxing-wasm and GTIN-13 normalisation
 
 - Status: Accepted
 - Date: 2026-12-06

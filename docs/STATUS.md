@@ -86,7 +86,7 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `recordCameraStreams`/`trackStates`, `hideBarcodeDetector` in `e2e/fixtures/`. Fake-camera
     launch args must be set with a top-level `test.use` (one browser per spec file).
   - If T02 adds an auth guard, `openBarcodeTab` needs to log in first.
-- ADRs: `pending-T06-barcode-scanning.md`.
+- ADRs: 0016 (barcode scanning). Merged to main.
 - Known gaps: real-device scanning (iPhone/Android, torch) needs a human
   (`docs/human-verification.md`). The scanner does not pause when the page goes to the background
   (browsers suspend the camera themselves; closing the sheet releases it).
