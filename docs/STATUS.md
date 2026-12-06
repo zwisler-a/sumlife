@@ -1081,6 +1081,24 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: foods used only in recipes or meal templates are not backfilled; cached catalog
   foods are not refreshed when the catalog changes.
 
+## Integrator fix pass — Onboarding error state
+- Status: done
+- Fixes:
+  - Step 2 (body data) kept every error visible after the fields were filled, until "Weiter" was
+    pressed again. `OnboardingPage` now updates body fields through `setBodyField()`, which clears
+    that field's error on change; the next "Weiter" validates again.
+  - An empty Alter/Größe/Gewicht showed the range message ("zwischen 14 und 110"). `validateBody`
+    now shows "Bitte füll dieses Feld aus." for empty fields and the range message only for an
+    entered value outside the limits.
+  - Tests: `onboarding.test.tsx` adds a case that checks four required messages (no range
+    message) on an empty submit, that each change removes only its field's error and
+    `aria-invalid` without pressing "Weiter", and that an out-of-range age shows and then clears
+    the range message; the walkthrough test expects the required messages.
+  - No ADR (plain validation UX fix).
+  - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes, run in a clean worktree because main still has
+    the unrelated uncommitted recipe-import changes.
+- Known gaps: none for this area.
+
 ## Integrator fix pass — AI review meal picker and confirm label
 - Status: done
 - Fixes:

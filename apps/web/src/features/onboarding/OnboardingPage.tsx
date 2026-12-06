@@ -39,7 +39,8 @@ type Body = {
   targetWeightKg: number | null;
 };
 
-type BodyErrors = Partial<Record<'age' | 'sex' | 'heightCm' | 'weightKg', string>>;
+type BodyField = 'age' | 'sex' | 'heightCm' | 'weightKg';
+type BodyErrors = Partial<Record<BodyField, string>>;
 
 function rangeMessage(limits: { min: number; max: number }): string {
   return t('onboarding.body.rangeError', { min: limits.min, max: limits.max });
@@ -53,9 +54,11 @@ function validateBody(body: Body): BodyErrors {
     heightCm: body.heightCm ?? Number.NaN,
     weightKg: body.weightKg ?? Number.NaN,
   });
-  if (range.age) errors.age = rangeMessage(BODY_LIMITS.age);
-  if (range.heightCm) errors.heightCm = rangeMessage(BODY_LIMITS.heightCm);
-  if (range.weightKg) errors.weightKg = rangeMessage(BODY_LIMITS.weightKg);
+  // An empty field asks to be filled in; only an entered value gets the range message.
+  for (const field of ['age', 'heightCm', 'weightKg'] as const) {
+    if (body[field] === null) errors[field] = t('onboarding.body.required');
+    else if (range[field]) errors[field] = rangeMessage(BODY_LIMITS[field]);
+  }
   return errors;
 }
 
@@ -211,6 +214,18 @@ export default function OnboardingPage() {
   if (status === 'loading') return <FullPageSpinner />;
   if (status === 'done' && !saving) return <Navigate to="/" replace />;
 
+  /** Updates one body field and clears its error; the next "Weiter" validates again. */
+  const setBodyField = <K extends keyof Body>(field: K, value: Body[K]) => {
+    setBody((b) => ({ ...b, [field]: value }));
+    if (field in bodyErrors) {
+      setBodyErrors((errs) => {
+        const next = { ...errs };
+        delete next[field as BodyField];
+        return next;
+      });
+    }
+  };
+
   const back = () => setStep((s) => Math.max(0, s - 1));
   const backButton = (
     <Button variant="secondary" onClick={back}>
@@ -323,7 +338,7 @@ export default function OnboardingPage() {
             unit={t('onboarding.body.ageUnit')}
             value={body.age}
             decimals={0}
-            onChange={(age) => setBody((b) => ({ ...b, age }))}
+            onChange={(age) => setBodyField('age', age)}
             error={bodyErrors.age}
             inputMode="numeric"
           />
@@ -331,7 +346,7 @@ export default function OnboardingPage() {
             legend={t('onboarding.body.sex')}
             value={body.sex}
             columns={3}
-            onChange={(sex) => setBody((b) => ({ ...b, sex }))}
+            onChange={(sex) => setBodyField('sex', sex)}
             error={bodyErrors.sex}
             options={SEX_OPTIONS.map((s) => ({ value: s, label: t(`onboarding.body.sexes.${s}`) }))}
           />
@@ -340,7 +355,7 @@ export default function OnboardingPage() {
             unit="cm"
             value={body.heightCm}
             decimals={0}
-            onChange={(heightCm) => setBody((b) => ({ ...b, heightCm }))}
+            onChange={(heightCm) => setBodyField('heightCm', heightCm)}
             error={bodyErrors.heightCm}
           />
           <NumberField
@@ -348,13 +363,13 @@ export default function OnboardingPage() {
             unit="kg"
             value={body.weightKg}
             decimals={1}
-            onChange={(weightKg) => setBody((b) => ({ ...b, weightKg }))}
+            onChange={(weightKg) => setBodyField('weightKg', weightKg)}
             error={bodyErrors.weightKg}
           />
           <Select
             label={t('onboarding.body.activity')}
             value={body.activity}
-            onChange={(activity) => setBody((b) => ({ ...b, activity }))}
+            onChange={(activity) => setBodyField('activity', activity)}
             options={ACTIVITY_LEVELS.map((a) => ({
               value: a,
               label: t(`onboarding.body.activities.${a}`),
@@ -365,7 +380,7 @@ export default function OnboardingPage() {
               <Select
                 label={t('onboarding.body.pace')}
                 value={body.pace}
-                onChange={(pace) => setBody((b) => ({ ...b, pace }))}
+                onChange={(pace) => setBodyField('pace', pace)}
                 options={PACE_OPTIONS.map((p) => ({
                   value: p,
                   label: t('onboarding.body.paceOption', { pace: Number(p) }),
@@ -378,7 +393,7 @@ export default function OnboardingPage() {
                 decimals={1}
                 min={BODY_LIMITS.weightKg.min}
                 max={BODY_LIMITS.weightKg.max}
-                onChange={(targetWeightKg) => setBody((b) => ({ ...b, targetWeightKg }))}
+                onChange={(targetWeightKg) => setBodyField('targetWeightKg', targetWeightKg)}
               />
             </>
           )}

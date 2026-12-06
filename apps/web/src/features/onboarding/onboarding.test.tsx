@@ -51,10 +51,10 @@ describe('onboarding', () => {
     await user.click(screen.getByRole('radio', { name: /Abnehmen/ }));
     await user.click(screen.getByRole('button', { name: 'Weiter' }));
 
-    // step 2: body data with German range errors
+    // step 2: body data with German required errors
     await screen.findByRole('heading', { level: 2, name: 'Ein paar Angaben zu dir' });
     await user.click(screen.getByRole('button', { name: 'Weiter' }));
-    expect(screen.getByText('Bitte gib einen Wert zwischen 14 und 110 ein.')).toBeInTheDocument();
+    expect(screen.getAllByText('Bitte füll dieses Feld aus.')).toHaveLength(4);
     await user.type(screen.getByLabelText('Alter'), '30');
     await user.click(screen.getByRole('radio', { name: 'Männlich' }));
     await user.type(screen.getByLabelText('Größe'), '180');
@@ -121,6 +121,42 @@ describe('onboarding', () => {
       show_calories: false,
       onboarded: true,
     });
+  });
+
+  it('asks to fill empty body fields and clears each error when its field changes', async () => {
+    mockNoProfile();
+    signInForTest({ onboarded: false });
+    renderAt('/onboarding');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('radio', { name: /Abnehmen/ }));
+    await user.click(screen.getByRole('button', { name: 'Weiter' }));
+    await screen.findByRole('heading', { level: 2, name: 'Ein paar Angaben zu dir' });
+
+    // empty submit: every required field asks to be filled, none shows a range message
+    await user.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getAllByText('Bitte füll dieses Feld aus.')).toHaveLength(4);
+    expect(screen.queryByText(/zwischen/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Alter')).toHaveAttribute('aria-invalid', 'true');
+
+    // each change clears only that field's error, without pressing Weiter again
+    await user.type(screen.getByLabelText('Alter'), '30');
+    expect(screen.getAllByText('Bitte füll dieses Feld aus.')).toHaveLength(3);
+    expect(screen.getByLabelText('Alter')).not.toHaveAttribute('aria-invalid', 'true');
+    await user.click(screen.getByRole('radio', { name: 'Weiblich' }));
+    expect(screen.getAllByText('Bitte füll dieses Feld aus.')).toHaveLength(2);
+    await user.type(screen.getByLabelText('Größe'), '170');
+    await user.type(screen.getByLabelText('Aktuelles Gewicht'), '65');
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
+
+    // an entered but out-of-range value gets the range message, cleared on edit
+    await user.clear(screen.getByLabelText('Alter'));
+    await user.type(screen.getByLabelText('Alter'), '5');
+    await user.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getByText('Bitte gib einen Wert zwischen 14 und 110 ein.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Alter'), '0');
+    expect(screen.queryByText(/zwischen/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Weiter' }));
+    await screen.findByRole('heading', { level: 2, name: 'Deine Tagesziele' });
   });
 
   it('shows the safety-floor note when the target is raised', async () => {
