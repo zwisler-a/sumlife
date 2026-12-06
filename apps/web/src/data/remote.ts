@@ -13,6 +13,9 @@ export type RemoteRecord = Record<string, unknown> & {
 
 export type RemotePage = { items: RemoteRecord[]; hasMore: boolean };
 
+/** Sort position of the last record of the previous page (keyset pagination, ADR-0046). */
+export type PageAfter = { updated: string; id: string };
+
 /** Why a remote call failed — drives retry vs. conflict handling. */
 export type RemoteErrorKind =
   | 'network' // offline, server unreachable, aborted
@@ -46,8 +49,14 @@ export type RealtimeHandlers = {
  * tests use an in-memory fake with the same semantics (LWW 409, `updated` timestamps).
  */
 export interface SyncRemote {
-  /** Records with `updated >= cursor`, sorted by `updated` (page is 1-based). */
-  list(collection: SyncedCollection, cursor: string, page: number): Promise<RemotePage>;
+  /**
+   * One page of records sorted by `(updated, id)`. Without `after`: records with
+   * `updated >= cursor` (first page). With `after`: records strictly after that sort position,
+   * i.e. `updated > after.updated || (updated = after.updated && id > after.id)` (next pages).
+   * Keyset instead of offset pages, so a record edited between two page requests moves behind
+   * the keyset and is still returned instead of shifting a later row onto an earlier page.
+   */
+  list(collection: SyncedCollection, cursor: string, after?: PageAfter): Promise<RemotePage>;
   getOne(collection: SyncedCollection, id: string): Promise<RemoteRecord>;
   create(collection: SyncedCollection, body: Record<string, unknown>): Promise<RemoteRecord>;
   update(
@@ -107,12 +116,21 @@ export class PocketBaseRemote implements SyncRemote {
     return collection === 'foods' ? this.pb.filter('owner = {:uid}', { uid: this.userId }) : '';
   }
 
-  async list(collection: SyncedCollection, cursor: string, page: number): Promise<RemotePage> {
+  async list(collection: SyncedCollection, cursor: string, after?: PageAfter): Promise<RemotePage> {
     const parts = [this.scopeFilter(collection)];
-    if (cursor) parts.push(this.pb.filter('updated >= {:cursor}', { cursor }));
+    if (after) {
+      parts.push(
+        this.pb.filter('(updated > {:u} || (updated = {:u} && id > {:id}))', {
+          u: after.updated,
+          id: after.id,
+        }),
+      );
+    } else if (cursor) {
+      parts.push(this.pb.filter('updated >= {:cursor}', { cursor }));
+    }
     const filter = parts.filter(Boolean).join(' && ');
     const result = await call(() =>
-      this.pb.collection(collection).getList<RemoteRecord>(page, PAGE_SIZE, {
+      this.pb.collection(collection).getList<RemoteRecord>(1, PAGE_SIZE, {
         filter,
         sort: 'updated,id',
         skipTotal: true,

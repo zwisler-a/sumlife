@@ -2,12 +2,17 @@
 import { acceptsUpdate, emptyNutrients, newRecordId } from '@sumlife/shared';
 import {
   RemoteError,
+  type PageAfter,
   type RealtimeHandlers,
   type RemotePage,
   type RemoteRecord,
   type SyncRemote,
 } from './remote';
 import type { RecordInput, SyncedCollection } from './types';
+
+function compare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
 
 /**
  * Shared in-memory "server" with PocketBase semantics: `updated` server timestamps, LWW 409 on
@@ -62,6 +67,8 @@ export class FakeRemote implements SyncRemote {
   calls: string[] = [];
   /** Awaited before every write; lets tests pause a push mid-flight. */
   beforeWrite: (() => Promise<void>) | null = null;
+  /** Awaited before every list call (after the call is logged). */
+  beforeList: ((collection: SyncedCollection, after?: PageAfter) => Promise<void>) | null = null;
   /** Makes the next writes of these ids fail with a validation error. */
   invalidIds = new Set<string>();
 
@@ -75,14 +82,22 @@ export class FakeRemote implements SyncRemote {
     if (!this.online) throw new RemoteError('network', 'Failed to fetch');
   }
 
-  async list(collection: SyncedCollection, cursor: string, page: number): Promise<RemotePage> {
+  /** Same keyset semantics as `PocketBaseRemote.list` (sort `updated,id`). */
+  async list(collection: SyncedCollection, cursor: string, after?: PageAfter): Promise<RemotePage> {
     this.check();
-    this.calls.push(`list:${collection}:${page}`);
-    const all = [...this.server.table(collection).values()]
+    this.calls.push(`list:${collection}:${after ? `${after.updated}/${after.id}` : cursor}`);
+    /** Awaited before reading; lets tests write between two page requests. */
+    await this.beforeList?.(collection, after);
+    this.check();
+    const items = [...this.server.table(collection).values()]
       .filter((r) => r.owner === this.userId)
-      .filter((r) => !cursor || r.updated >= cursor)
-      .sort((a, b) => (a.updated < b.updated ? -1 : a.updated > b.updated ? 1 : 0));
-    const items = all.slice((page - 1) * this.pageSize, page * this.pageSize);
+      .filter((r) =>
+        after
+          ? r.updated > after.updated || (r.updated === after.updated && r.id > after.id)
+          : !cursor || r.updated >= cursor,
+      )
+      .sort((a, b) => compare(a.updated, b.updated) || compare(a.id, b.id))
+      .slice(0, this.pageSize);
     return { items: items.map((r) => ({ ...r })), hasMore: items.length === this.pageSize };
   }
 

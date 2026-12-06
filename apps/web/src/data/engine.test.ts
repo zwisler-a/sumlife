@@ -191,7 +191,11 @@ describe('pull', () => {
     const b = device(server, { pageSize: 3 });
     await settle(b);
     expect(await b.repo('log_entries').query()).toHaveLength(7);
-    expect(b.remote.calls).toContain('list:log_entries:3');
+    // third page: keyset after the 6th record in (updated, id) order
+    const sixth = [...server.table('log_entries').values()]
+      .filter((r) => r.owner === USER)
+      .sort((x, y) => (x.updated < y.updated ? -1 : 1))[5];
+    expect(b.remote.calls).toContain(`list:log_entries:${sixth?.updated}/${sixth?.id}`);
     const cursor = await b.db.meta.get('cursor:log_entries');
     expect(cursor?.value).toBe(
       [...server.table('log_entries').values()]
@@ -201,6 +205,43 @@ describe('pull', () => {
         .at(-1),
     );
     expect(b.engine.getStatus().lastSyncedAt).toBe(b.clock.now);
+  });
+
+  it('does not skip a record that is edited on the server between two page requests', async () => {
+    const server = new FakeServer();
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++)
+      ids.push(server.write('log_entries', remoteLogEntry(USER, { name: `E${i}` })).id);
+    const first = ids[0] as string;
+    const b = device(server, { pageSize: 2, realtime: false, start: false });
+    let edited = false;
+    b.remote.beforeList = async (collection, after) => {
+      // another device edits E0 (already returned on page 1) before page 2 is read
+      if (collection !== 'log_entries' || !after || edited) return;
+      edited = true;
+      server.write('log_entries', { id: first, name: 'E0 neu', modified_at: 1_765_000_000_001 });
+    };
+    await b.engine.syncNow();
+    expect(edited).toBe(true);
+    const names = (await b.repo('log_entries').query()).map((r) => r.name).sort();
+    expect(names).toEqual(['E0 neu', 'E1', 'E2', 'E3', 'E4']);
+    expect((await b.db.meta.get('cursor:log_entries'))?.value).toBe(
+      server.get('log_entries', first)?.updated,
+    );
+  });
+
+  it('pages through records that share one `updated` timestamp by id', async () => {
+    const server = new FakeServer();
+    const stamp = server.stamp();
+    const table = server.table('log_entries');
+    for (let i = 0; i < 5; i++) {
+      const record = remoteLogEntry(USER, { name: `S${i}`, created: stamp, updated: stamp });
+      table.set(String(record.id), record as never);
+    }
+    const b = device(server, { pageSize: 2, realtime: false, start: false });
+    await b.engine.syncNow();
+    expect(await b.repo('log_entries').query()).toHaveLength(5);
+    expect(b.remote.calls.filter((c) => c.startsWith('list:log_entries:'))).toHaveLength(3);
   });
 
   it('removes clean soft-deleted records older than 30 days locally', async () => {

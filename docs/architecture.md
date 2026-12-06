@@ -79,7 +79,7 @@ Search: `foods_fts` — SQLite FTS5 virtual table over `name_de`, `brand`, `sear
 - Dexie DB name `sumlife-<userId>`; one table per synced collection with the same field names, plus `dirty` (0/1) index; table `meta` (pull cursors per collection); table `ai_queue` (offline AI requests).
 - **Writes** always go to Dexie first through repositories (`repo('log_entries').put(record)`), which set `modified_at = Date.now()`, `dirty = 1`. UI reads only from Dexie (`useLiveQuery`).
 - **Push**: for each dirty record → upsert to PocketBase (create with client id, or update). Server hook `onRecordUpdateRequest` rejects an update whose `modified_at` is older than the stored one (last-write-wins); the client then accepts the server version. Deletes are soft (`deleted = true`) and purged server-side after 30 days.
-- **Pull**: per collection, list records with `updated >= cursor` (server timestamps), sorted by updated; store and advance cursor. Runs on app start, on reconnect, every 60 s, and on realtime events.
+- **Pull**: per collection, list records with `updated >= cursor` (server timestamps), sorted by `updated,id`; next pages continue by keyset after the last row (`updated > u || (updated = u && id > id)`, ADR-0046), never by offset; store and advance cursor. Runs on app start, on reconnect, every 60 s, and on realtime events.
 - **Realtime**: subscribe to all synced collections; on event → pull that collection. Goal: other device updated < 5 s.
 - Sync status exposed as a hook `useSyncStatus()` → `{ online, pending, lastSyncedAt, error }` and shown as a small indicator in the header.
 

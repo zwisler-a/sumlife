@@ -3,7 +3,7 @@ import { canMarkPushed, isPurgeable, maxCursor, resolveIncoming } from '@sumlife
 import { t } from '../i18n';
 import type { SumlifeDb } from './db';
 import type { RemoteError } from './remote';
-import { toRemoteError, type RemoteRecord, type SyncRemote } from './remote';
+import { toRemoteError, type PageAfter, type RemoteRecord, type SyncRemote } from './remote';
 import { SYNCED_COLLECTIONS, type LocalRecord, type SyncedCollection } from './types';
 
 /** Shape returned by `useSyncStatus()` (architecture: `{ online, pending, lastSyncedAt, error }`). */
@@ -397,11 +397,16 @@ export class SyncEngine {
     const cursor = (await this.db.meta.get(key))?.value ?? '';
     let next = cursor;
     try {
-      for (let page = 1; ; page++) {
-        const { items, hasMore } = await this.remote.list(collection, cursor, page);
+      // Keyset pagination (ADR-0046): each next page starts after the last row of the previous
+      // one, so records edited between page requests are never skipped.
+      let after: PageAfter | undefined;
+      for (;;) {
+        const { items, hasMore } = await this.remote.list(collection, cursor, after);
         await this.applyRemote(collection, items);
         for (const item of items) next = maxCursor(next, item.updated);
-        if (!hasMore || this.stopped) break;
+        const last = items.at(-1);
+        if (!hasMore || !last || this.stopped) break;
+        after = { updated: last.updated, id: last.id };
       }
       this.errors.delete(`pull:${collection}`);
     } catch (error) {

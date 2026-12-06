@@ -872,3 +872,19 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `e2e/session-expiry.spec.ts` (offline sign-out still asks first).
   - ADR: ADR-0045 (`0045-push-before-sign-out.md`).
 - Known gaps: queued AI photos cannot be flushed before sign-out; they always need confirmation.
+
+## Integrator fix pass — pull cursor / pagination
+- Status: done
+- Fixes:
+  - Pulls walked offset pages with a fixed `updated >= cursor` filter, so a record edited between
+    two page requests moved to the end and pushed one later record off every page; the cursor
+    then advanced past it and it was never fetched. Pulls now page by keyset: first page
+    `updated >= cursor`, next pages `updated > last.updated || (updated = last.updated && id >
+    last.id)` (`apps/web/src/data/remote.ts`, `apps/web/src/data/engine.ts`,
+    `apps/web/src/data/testing.ts` FakeRemote with the same semantics and a `beforeList` hook).
+  - Tests: `apps/web/src/data/engine.test.ts` (edit between page 1 and page 2 → all 5 records
+    pulled, edited version stored, cursor at the edited record; 5 records with one shared
+    timestamp page through by id), `apps/web/src/data/remote.test.ts` (PocketBase filters for the
+    first page and for keyset pages, always page 1).
+  - ADR: ADR-0046 (`0046-keyset-pagination-for-pull.md`); `docs/architecture.md` Pull line updated.
+- Known gaps: none.

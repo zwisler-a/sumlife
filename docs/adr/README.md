@@ -48,3 +48,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0043](0043-push-endpoint-allowlist.md) | Only send Web Push to an allowlist of browser push-service hosts | Accepted | INT-SSRF-PUSH |
 | [0044](0044-keep-local-data-on-rejected-session.md) | Keep the local database when the server rejects the session token; delete only on confirmed sign-out or another user's sign-in | Accepted | INT-SIGNOUT |
 | [0045](0045-push-before-sign-out.md) | Push pending changes before sign-out; confirm only what is still unsynced | Accepted | INT-SIGNOUT-2 |
+| [0046](0046-keyset-pagination-for-pull.md) | Page sync pulls by keyset `(updated, id)` instead of offset pages | Accepted | INT-PULL-CURSOR |
