@@ -376,7 +376,35 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   PocketBase's global rate limiter settings.
 
 ## T11 — AI logging UI
-- Status: todo
+- Status: done
+- Summary:
+  - `packages/shared/src/ai.ts`: review rows from `AiMealResult`, per-row nutrients/totals,
+    validation, low-confidence check, `downscaleSize` (≤ 1600 px), AI food fields (`source: 'ai'`),
+    `buildAiEntry`. Unit tested.
+  - Web wrappers `analyzeMealPhoto`, `analyzeLabelPhoto`, `analyzeMealText` in `api/sumlife.ts`.
+  - `features/photo`: Foto tab (take/pick → canvas downscale to JPEG 0.8 → `ai_queue` → live status
+    → review list); "Nährwert-Etikett fotografieren" → `/lebensmittel/neu` prefilled via T08's
+    `customFoodFormLocation`; review list (edit name/grams, remove, add via search, confidence
+    badges, low highlighted, AI notes, totals, meal, confirm → log entries with `input_method`
+    photo/text; matched foods linked and cached, others become own `source: 'ai'` foods reused by
+    name); queue list (Ansehen/Erneut versuchen/Verwerfen); header badge "Analyse fertig" that
+    opens the result (`AddSheetRequest.aiItemId`); handlers registered per session, queue re-run
+    on `online`; `label-photo` unknown-barcode flow (label → form with barcode → quantity screen,
+    "Ohne Foto eingeben").
+  - `features/text-logging`: Text tab (free text → `/ai/text` through the queue → same review).
+  - Tests: shared `ai.test.ts`; web `photo.test.tsx` (error classification, queue handlers incl.
+    offline → reconnect, permanent vs. transient failures, downscale, image fallback, confirm,
+    review list, text panel); e2e `ai-logging.spec.ts` (photo with 3000×2000 → 1600×1067 JPEG
+    upload check, review edits/low confidence/add → confirm → Heute + server; text flow; label
+    prefill; offline queue → reconnect → badge → review → entries) and `ai-logging-barcode.spec.ts`
+    (unknown barcode → label photo → prefilled form with barcode → quantity screen).
+    `logging-barcode-unknown.spec.ts` now clicks "Ohne Foto eingeben" before the plain form.
+- Notes for later tasks:
+  - Voice logging (LOG-12) can feed `TextPanel` / `enqueueAiRequest(session, 'text', { text }, ctx)`.
+  - `AiReview` and `confirmReview()` from `features/photo` are reusable for other AI sources.
+- ADRs: pending-T11-ai-logging-ui (queue-only path, outcome type, AI foods, badge, label flow).
+- Known gaps: accuracy of real Gemini results unverified (no key; see human-verification). Photos
+  that the browser cannot decode (HEIC outside Safari) are uploaded unscaled if ≤ 8 MB.
 
 ## T12 — Nutrition extras
 - Status: todo
