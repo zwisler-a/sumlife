@@ -1,6 +1,16 @@
 # Gemini mock fixtures
 
-Used instead of live Gemini calls when `GEMINI_MOCK=1` or no `GEMINI_API_KEY` is set (ADR-0005).
-Owned by T05: add realistic fixtures here (at least 5 meals, 2 labels, 3 text inputs), e.g.
-`photo-*.json` / `text-*.json` (`AiMealResult`) and `label-*.json` (`AiLabelResult`) as defined in
-`packages/shared/src/api.ts`. `lib/config.js` exposes `geminiMockEnabled()` and `aiFixturesDir()`.
+Used instead of live Gemini calls when `GEMINI_MOCK=1` or no `GEMINI_API_KEY` is set (ADR-0005,
+pending T05 ADR). Each file holds the **raw model output** (what Gemini would return in JSON mode,
+without kJ for meals and without `matched_food_id`); the hook wraps it in a Gemini response, then
+validates, completes kJ and matches catalog foods exactly as in live mode.
+
+- `photo-*.json` — `{ description, result: AiMealResult }`, chosen by a fingerprint of the image
+  bytes (the same photo always gives the same meal).
+- `text-*.json` — `{ input, keywords, result: AiMealResult }`, chosen by word overlap with `input`
+  and `keywords`.
+- `label-*.json` — `{ description, result: AiLabelResult }`.
+
+In mock mode only, request headers select a fixture or a failure:
+`X-Sumlife-Mock-Fixture: photo-03-haehnchen-reis-brokkoli` and
+`X-Sumlife-Mock-Scenario: malformed | invalid | malformed_once | rate_limit | rate_limit_once | server_error | blocked`.
