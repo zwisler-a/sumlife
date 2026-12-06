@@ -1,0 +1,331 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as SessionModule from '../../data/session';
+import type * as ApiModule from '../../api/sumlife';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import type { ReminderRecord } from '@sumlife/shared';
+import { ToastProvider } from '../../components/ui';
+import { sessionManager } from '../../data';
+import * as api from '../../api/sumlife';
+import {
+  currentTimeZone,
+  detectPlatform,
+  enablePush,
+  disablePush,
+  pushApisAvailable,
+  refreshPushSubscription,
+  subscriptionToRequest,
+  urlBase64ToUint8Array,
+} from './pushClient';
+import { reminderRows, saveReminder, DEFAULT_REMINDER_TIMES } from './reminders';
+import { unsupportedStatus } from './usePushDevice';
+import RemindersPage from './RemindersPage';
+
+vi.mock('../../data/session', async (importOriginal) => {
+  const mod = await importOriginal<typeof SessionModule>();
+  const { FakeRemote, FakeServer } = await import('../../data/testing');
+  const server = new FakeServer();
+  const manager = new mod.SessionManager((userId) =>
+    mod.createSession(userId, new FakeRemote(server, userId)),
+  );
+  return { ...mod, sessionManager: () => manager };
+});
+
+vi.mock('../../api/sumlife', async (importOriginal) => {
+  const mod = await importOriginal<typeof ApiModule>();
+  return {
+    ...mod,
+    fetchPushConfig: vi.fn(),
+    savePushSubscription: vi.fn(),
+    deletePushSubscription: vi.fn(),
+    sendTestPush: vi.fn(),
+  };
+});
+
+const IPHONE =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const IPAD_DESKTOP_MODE =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+const ANDROID =
+  'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
+
+const VAPID_KEY =
+  'BIE-w-oJy9oEUx7pAyg36M_yuyEuXLoWrCbXhEWXMN8lMr1cHvPm0zw7lJcpDAio01BZ4QCdFF8h-gyfncaIKbA';
+
+const noMedia = () => ({ matches: false });
+
+describe('platform detection (iOS note)', () => {
+  it('detects iPhone, iPad in desktop mode and standalone apps', () => {
+    expect(detectPlatform({ userAgent: IPHONE, maxTouchPoints: 5 }, noMedia)).toEqual({
+      ios: true,
+      standalone: false,
+    });
+    expect(detectPlatform({ userAgent: IPAD_DESKTOP_MODE, maxTouchPoints: 5 }, noMedia).ios).toBe(
+      true,
+    );
+    // a real Mac has no touch points
+    expect(detectPlatform({ userAgent: IPAD_DESKTOP_MODE, maxTouchPoints: 0 }, noMedia).ios).toBe(
+      false,
+    );
+    expect(detectPlatform({ userAgent: ANDROID, maxTouchPoints: 5 }, noMedia).ios).toBe(false);
+    expect(
+      detectPlatform({ userAgent: IPHONE, maxTouchPoints: 5, standalone: true }, noMedia)
+        .standalone,
+    ).toBe(true);
+    expect(
+      detectPlatform({ userAgent: ANDROID, maxTouchPoints: 5 }, () => ({ matches: true }))
+        .standalone,
+    ).toBe(true);
+  });
+
+  it('tells iOS users in Safari to install the app first', () => {
+    expect(unsupportedStatus({ ios: true, standalone: false })).toBe('ios-install');
+    expect(unsupportedStatus({ ios: true, standalone: true })).toBe('unsupported');
+    expect(unsupportedStatus({ ios: false, standalone: false })).toBe('unsupported');
+  });
+});
+
+describe('push client helpers', () => {
+  it('decodes the VAPID key to the 65-byte uncompressed point', () => {
+    const bytes = urlBase64ToUint8Array(VAPID_KEY);
+    expect(bytes).toHaveLength(65);
+    expect(bytes[0]).toBe(4);
+    expect(Array.from(urlBase64ToUint8Array('AQID'))).toEqual([1, 2, 3]);
+    expect(Array.from(urlBase64ToUint8Array('-_8'))).toEqual([251, 255]);
+  });
+
+  it('builds the subscribe request from a PushSubscription', () => {
+    const sub = {
+      toJSON: () => ({
+        endpoint: 'https://push.example/1',
+        expirationTime: null,
+        keys: { p256dh: 'pk', auth: 'au' },
+      }),
+    };
+    expect(subscriptionToRequest(sub, 'Europe/Berlin')).toEqual({
+      endpoint: 'https://push.example/1',
+      keys: { p256dh: 'pk', auth: 'au' },
+      tz: 'Europe/Berlin',
+    });
+  });
+
+  it('reports the device time zone', () => {
+    expect(currentTimeZone()).toMatch(/\w/);
+  });
+
+  it('detects missing push APIs', () => {
+    expect(pushApisAvailable({}, {})).toBe(false);
+    expect(pushApisAvailable({ PushManager: 1, Notification: 1 }, { serviceWorker: {} })).toBe(
+      true,
+    );
+  });
+});
+
+describe('enable / disable push', () => {
+  let subscription: {
+    endpoint: string;
+    options: { applicationServerKey: ArrayBuffer | null };
+    toJSON: () => unknown;
+    unsubscribe: ReturnType<typeof vi.fn>;
+  } | null;
+  let permission: NotificationPermission;
+  const subscribe = vi.fn();
+
+  beforeEach(() => {
+    subscription = null;
+    permission = 'default';
+    subscribe.mockReset();
+    subscribe.mockImplementation(async () => {
+      subscription = {
+        endpoint: 'https://push.example/abc',
+        options: { applicationServerKey: null },
+        toJSON: () => ({
+          endpoint: 'https://push.example/abc',
+          keys: { p256dh: 'pk', auth: 'au' },
+        }),
+        unsubscribe: vi.fn(async () => {
+          subscription = null;
+          return true;
+        }),
+      };
+      return subscription;
+    });
+    const registration = {
+      pushManager: { subscribe, getSubscription: async () => subscription },
+    };
+    vi.stubGlobal('PushManager', function PushManager() {});
+    vi.stubGlobal('Notification', {
+      get permission() {
+        return permission;
+      },
+      requestPermission: vi.fn(async () => permission),
+    });
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { ready: Promise.resolve(registration) },
+    });
+    vi.mocked(api.fetchPushConfig).mockResolvedValue({ enabled: true, public_key: VAPID_KEY });
+    vi.mocked(api.savePushSubscription).mockResolvedValue();
+    vi.mocked(api.deletePushSubscription).mockResolvedValue();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, 'serviceWorker');
+    vi.clearAllMocks();
+  });
+
+  it('subscribes with the server key and stores the subscription with the time zone', async () => {
+    permission = 'granted';
+    await expect(enablePush()).resolves.toBe('enabled');
+    expect(subscribe).toHaveBeenCalledWith({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_KEY),
+    });
+    expect(api.savePushSubscription).toHaveBeenCalledWith({
+      endpoint: 'https://push.example/abc',
+      keys: { p256dh: 'pk', auth: 'au' },
+      tz: currentTimeZone(),
+    });
+    // refresh re-sends the existing subscription
+    vi.mocked(api.savePushSubscription).mockClear();
+    await expect(refreshPushSubscription()).resolves.toBe(true);
+    expect(api.savePushSubscription).toHaveBeenCalledOnce();
+    // disable unsubscribes in the browser and on the server
+    await disablePush();
+    expect(api.deletePushSubscription).toHaveBeenCalledWith('https://push.example/abc');
+    expect(subscription).toBeNull();
+  });
+
+  it('stops when permission is denied or the server has no VAPID keys', async () => {
+    permission = 'denied';
+    await expect(enablePush()).resolves.toBe('denied');
+    expect(subscribe).not.toHaveBeenCalled();
+    vi.mocked(api.fetchPushConfig).mockResolvedValue({ enabled: false, public_key: '' });
+    await expect(enablePush()).resolves.toBe('not_configured');
+    expect(api.savePushSubscription).not.toHaveBeenCalled();
+  });
+
+  it('does not refresh without permission or subscription', async () => {
+    permission = 'granted';
+    await expect(refreshPushSubscription()).resolves.toBe(false);
+    permission = 'default';
+    await expect(refreshPushSubscription()).resolves.toBe(false);
+    expect(api.savePushSubscription).not.toHaveBeenCalled();
+  });
+});
+
+const reminder = (over: Partial<ReminderRecord>): ReminderRecord => ({
+  id: 'r'.padEnd(15, '0'),
+  owner: 'u'.padEnd(15, '0'),
+  modified_at: 1,
+  deleted: false,
+  meal: 'breakfast',
+  local_time: '07:00',
+  enabled: true,
+  ...over,
+});
+
+describe('reminder rows', () => {
+  it('has one row per meal with defaults for meals without a reminder', () => {
+    const rows = reminderRows([]);
+    expect(rows.map((r) => r.meal)).toEqual(['breakfast', 'lunch', 'dinner', 'snacks']);
+    expect(rows.map((r) => r.local_time)).toEqual(['08:00', '12:30', '18:30', '15:30']);
+    expect(rows.every((r) => !r.enabled && !r.record)).toBe(true);
+    expect(DEFAULT_REMINDER_TIMES.lunch).toBe('12:30');
+  });
+
+  it('uses the newest non-deleted record of a meal', () => {
+    const rows = reminderRows([
+      reminder({ id: 'a'.repeat(15), local_time: '06:00', modified_at: 1 }),
+      reminder({ id: 'b'.repeat(15), local_time: '09:15', modified_at: 5 }),
+      reminder({ id: 'c'.repeat(15), local_time: '10:00', modified_at: 9, deleted: true }),
+    ]);
+    expect(rows[0]).toMatchObject({ enabled: true, local_time: '09:15' });
+    expect(rows[0]!.record?.id).toBe('b'.repeat(15));
+  });
+
+  it('saveReminder creates once and then updates', async () => {
+    const records: ReminderRecord[] = [];
+    const repo = {
+      query: vi.fn(async () => records),
+      put: vi.fn(async (input: Partial<ReminderRecord>) => {
+        const r = reminder({ ...input, id: 'n'.repeat(15) });
+        records.push(r);
+        return r;
+      }),
+      update: vi.fn(async (id: string, patch: Partial<ReminderRecord>) => {
+        const r = records.find((x) => x.id === id)!;
+        Object.assign(r, patch);
+        return r;
+      }),
+    };
+    await saveReminder(repo as never, 'snacks', { enabled: true });
+    await saveReminder(repo as never, 'snacks', { local_time: '16:15' });
+    expect(repo.put).toHaveBeenCalledOnce();
+    expect(repo.put).toHaveBeenCalledWith({ meal: 'snacks', local_time: '15:30', enabled: true });
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({ meal: 'snacks', local_time: '16:15', enabled: true });
+  });
+});
+
+describe('RemindersPage', () => {
+  let userNo = 0;
+  beforeEach(async () => {
+    userNo += 1;
+    await sessionManager().setUser(`pushuser0000${String(userNo).padStart(3, '0')}`);
+  });
+  afterEach(async () => {
+    await sessionManager().setUser(null);
+  });
+
+  function renderPage() {
+    return render(
+      <ToastProvider>
+        <MemoryRouter>
+          <RemindersPage />
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+  }
+
+  it('shows the iOS note, the weekly summary and the unsupported state in jsdom', async () => {
+    renderPage();
+    expect(screen.getByRole('heading', { name: 'Erinnerungen', level: 1 })).toBeInTheDocument();
+    const note = screen.getByRole('note');
+    expect(note).toHaveTextContent('Hinweis für iPhone und iPad');
+    expect(note).toHaveTextContent('Zum Home-Bildschirm');
+    expect(screen.getByText(/Jeden Montag um 8:00 Uhr kommt „Deine Woche“/)).toBeInTheDocument();
+    // jsdom has no PushManager
+    expect(await screen.findByTestId('push-status')).toHaveAttribute('data-status', 'unsupported');
+  });
+
+  it('switches meal reminders on and edits their time (stored locally for sync)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const lunch = await screen.findByTestId('reminder-lunch');
+    const toggle = within(lunch).getByRole('switch', { name: 'Erinnerung für Mittagessen' });
+    const time = within(lunch).getByLabelText('Uhrzeit für Mittagessen');
+    expect(toggle).not.toBeChecked();
+    expect(time).toBeDisabled();
+    await user.click(toggle);
+    expect(toggle).toBeChecked();
+    await waitFor(() => expect(time).toBeEnabled());
+
+    const repo = sessionManager().get()!.repo('reminders');
+    await waitFor(async () =>
+      expect(await repo.query()).toEqual([
+        expect.objectContaining({ meal: 'lunch', local_time: '12:30', enabled: true }),
+      ]),
+    );
+    // jsdom does not emulate typing into time inputs; set the value like a picker would
+    fireEvent.change(time, { target: { value: '13:05' } });
+    await waitFor(async () =>
+      expect((await repo.query()).map((r) => r.local_time)).toEqual(['13:05']),
+    );
+    await user.click(toggle);
+    await waitFor(async () => expect((await repo.query())[0]!.enabled).toBe(false));
+    expect(await repo.query()).toHaveLength(1);
+  });
+});
