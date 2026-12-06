@@ -385,7 +385,55 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Status: todo
 
 ## T14 — Android shell + Health Connect
-- Status: todo
+- Status: done (device verification pending, see Known gaps)
+- Summary:
+  - `android/` (workspace package `@sumlife/android`): Capacitor 8.6.2 project, app id
+    `app.sumlife`, name Sumlife, German locale, Sumlife launcher/splash icon. Bundled `www/` is
+    a German setup page asking for the server address (checked via `/api/health`); `MainActivity`
+    then loads the PWA from that server (`server.url`), so the service worker offline cache and
+    updates are shared with the browser PWA. "Server wechseln" resets it.
+  - Own Kotlin plugins (no maintained plugin fits background reads + all types): `SumlifeHealth`
+    (status, permission request incl. background read, open Health Connect, configure, read,
+    commit, listOrigins, syncInBackground) and `SumlifeShell` (server address). `HealthReader`
+    reads Weight, BodyFat, LeanBodyMass, BoneMass, exercise sessions (+ active kcal and distance
+    per session) and per-day aggregates of steps/active/total kcal (device time zone, filtered
+    to the chosen app). `HealthSyncWorker` (WorkManager, ~1 h, network required) maps with
+    `HealthMapper` and upserts straight to the PocketBase REST API (`PocketBaseUploader`, token
+    from the WebView, `auth-refresh` each run).
+  - `packages/shared/src/healthConnect.ts`: raw payload types, `mapHealthPayload` (weight +
+    body composition merge, activity days, workouts, rounding, plausibility), deterministic
+    `healthRecordId` (dedupe across foreground and background), `planHealthUpsert` (skip
+    unchanged / never resurrect deleted), `healthReadStart` (30 days first, then from the day
+    before the last read). `profiles.sources` got optional `weight_app` / `activity_app`.
+  - Web (`features/health-connect`): bridge over `window.Capacitor.nativePromise` (hidden
+    outside the shell), `HealthConnectAutoSync` (in `AppProviders`: import on app open/resume,
+    hands account/token/sources to the worker, signs it out with the user), importer through the
+    sync repositories, settings page `/einstellungen/health-connect` (availability, permissions,
+    background state, source per type + app, last sync, "Jetzt übernehmen", server change);
+    Einstellungen link only inside the shell. Strings `i18n/de/healthConnect.ts`.
+  - `pnpm android:build` → `android/dist/sumlife-debug.apk` (verified locally, JDK 21 from
+    Android Studio); `pnpm android:test` → Kotlin JVM tests. `.github/workflows/android.yml`:
+    tag `android-v*` → TS + JVM tests, APK (release-signed with secrets, else debug) attached to
+    a GitHub Release. `docs/android.md` documents build, signing, install.
+  - Tests: shared unit (28, incl. shared vectors), Kotlin JVM (14: same vectors for ids/mapping/
+    upsert, uploader against a fake PocketBase, read window, server address), web unit (19:
+    bridge, importer dedupe/delete/INT-5, sync flow, auto sync, settings page, settings link),
+    e2e `health-connect.spec.ts` (seeded HC records in weight log + Fortschritt incl. realtime;
+    faked shell imports on open without duplicates, writes activity days/workouts, settings
+    page shows sources/last sync and saves a source change).
+- Notes for later tasks:
+  - T15: `activity_days` (one per date, `external_id` `hc:day:<date>`) and `workouts` (`type` is
+    one of `WORKOUT_TYPES` in `@sumlife/shared`) arrive from Health Connect; show German labels
+    for the workout keys. Use `importsFromHealthConnect(profile.sources, 'activity')` if manual
+    activity needs hiding.
+  - Changing the mapping: edit `healthConnect.ts` **and** `android/.../HealthMapper.kt`, update
+    `__fixtures__/health-connect-vectors.json`, run `pnpm test` and `pnpm android:test`.
+  - `pnpm verify` does not run the Kotlin tests (needs a JDK); `android.yml` does.
+- ADRs: pending-T14-android-shell-health-connect.
+- Known gaps: no emulator AVD existed, so the APK and Health Connect reads were never run on a
+  device (instrumented tests skipped) — see `docs/human-verification.md`. Muscle mass is derived
+  from lean body mass (− bone mass); needs a check against the Starfit app. Without the keystore
+  secrets CI builds are debug-signed with a throwaway key (cannot update an earlier install).
 
 ## T15 — Activity integration UI
 - Status: todo
