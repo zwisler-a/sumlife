@@ -549,7 +549,27 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   secrets CI builds are debug-signed with a throwaway key (cannot update an earlier install).
 
 ## T15 — Activity integration UI
-- Status: todo
+- Status: done
+- Summary:
+  - Shared (`packages/shared/src/activity.ts`): `normalizeActivityAdjust`, `activityBonusKcal`
+    (round(active kcal × 0 / 0.5 / 1)), `adjustTargetForActivity` / `activityAdjustedTarget`
+    (kcal only, macros unchanged), `activityByDate` (preferred source wins, then newest),
+    `workoutsByDate`, `workoutMinutes`, `dayBounds`, `activityForRange` — 19 unit tests incl.
+    remaining kcal for each setting.
+  - Web (`features/activity`): Heute uses the activity-adjusted target (ring, "x von y kcal",
+    Keine-Zahlen quality feedback) and labels it "+ 320 kcal durch Aktivität" in the day summary
+    (`DaySummaryCard` got an optional `note` prop); activity card (steps, active kcal, workouts
+    with German type labels) shown only when data exists, kcal hidden in Keine-Zahlen mode.
+    Fortschritt: "Aktivität und Essen" table (eaten / active kcal / steps / workouts per day of
+    the shown week, averages), hidden for weeks without data. Einstellungen → Aktivität
+    (`/einstellungen/aktivitaet`): aus / 50 % / 100 % radio group, stored locally via
+    `useUpdateProfile()` and synced.
+  - Tests: web unit (`features/activity/activity.test.tsx`, 16 tests), e2e `activity.spec.ts`
+    (seeded activity_days → adjusted remaining kcal for aus/50 %/100 %, setting change via UI +
+    realtime change from server, Fortschritt row).
+- ADR: `pending-T15-activity-adjusted-target.md` (kcal-only bonus, not stored, source choice).
+- Known gaps: Fortschritt weekly averages/chart still compare against the unadjusted target;
+  no manual activity entry UI (not required by the spec).
 
 ## T16 — Release 3 features
 - Status: todo
