@@ -32,6 +32,9 @@ export type LoggableFood = {
   base_unit: 'g' | 'ml';
   nutrients_per_100: NutrientSet;
   servings?: readonly Serving[] | null;
+  /** T12: allergen/diet flags when known (catalog or custom food). */
+  allergens?: readonly string[] | null;
+  diet_flags?: readonly string[] | null;
 };
 
 export type QuantityChoice = {

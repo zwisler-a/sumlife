@@ -124,6 +124,10 @@ export const profileSchema = z.object({
   onboarded: z.boolean(),
   /** T02: optional target weight in kg; 0 = not set. Defaults to 0 for older records. */
   target_weight_kg: z.number().nonnegative().default(0),
+  /** T12: daily water goal in ml; 0 = default (2 l). Defaults to 0 for older records. */
+  water_goal_ml: z.number().nonnegative().default(0),
+  /** T12: diet preferences and avoided allergens (see flags.ts); null = none. */
+  diet_prefs: z.array(z.string()).nullable().default(null),
 });
 
 export const dayTypeSchema = z.enum(['all', 'training', 'rest']);
