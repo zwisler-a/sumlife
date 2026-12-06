@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router';
 import { Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { useOnboardingStatus } from '../onboarding/profileApi';
-import { refreshSession, useSessionUser } from './session';
+import { refreshSession, useSessionUser, wasSignedOutExplicitly } from './session';
 import { loginRedirect } from './redirects';
 
 export function FullPageSpinner() {
@@ -28,7 +28,12 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     if (user) void refreshSession();
   }, [user]);
 
-  if (!user) return <Navigate to={loginRedirect(location.pathname, location.search)} replace />;
+  if (!user) {
+    const to = wasSignedOutExplicitly()
+      ? '/login'
+      : loginRedirect(location.pathname, location.search);
+    return <Navigate to={to} replace />;
+  }
   if (onboarding === 'loading') return <FullPageSpinner />;
   if (onboarding === 'pending') return <Navigate to="/onboarding" replace />;
   return <>{children}</>;

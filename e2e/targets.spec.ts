@@ -1,0 +1,99 @@
+import { expect, test } from '@playwright/test';
+import { macroPercentToGrams, toLocalDate } from '@sumlife/shared';
+import { api, createOnboardedUser, signIn, type ListResult, type TestUser } from './fixtures';
+
+type Target = {
+  id: string;
+  valid_from: string;
+  kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  fibre_g: number;
+  modified_at: number;
+};
+
+async function listTargets(user: TestUser): Promise<Target[]> {
+  const res = await api<ListResult<Target>>(
+    '/api/collections/targets/records?sort=modified_at&perPage=50',
+    { token: user.token },
+  );
+  return res.body.items;
+}
+
+test.describe('Einstellungen → Ziele', () => {
+  test('editing targets creates a new version each time (grams and percent)', async ({ page }) => {
+    const user = await createOnboardedUser({ name: 'Ziel Zoe' });
+    expect(await listTargets(user)).toHaveLength(1);
+    await signIn(page, user);
+
+    await page.goto('/einstellungen');
+    await page.getByRole('link', { name: /Ziele/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Ziele' })).toBeVisible();
+    await expect(page.getByTestId('targets-current')).toContainText('Aktuell gültig seit');
+    await expect(page.getByLabel('Kalorien pro Tag')).toHaveValue('2000');
+
+    // grams
+    await page.getByLabel('Kalorien pro Tag').fill('2200');
+    await page.getByLabel('Eiweiß').fill('140');
+    await page.getByLabel('Kohlenhydrate').fill('250');
+    await page.getByLabel('Fett').fill('70');
+    await page.getByRole('button', { name: 'Neue Ziele speichern' }).click();
+    await expect(page.getByText('Neue Ziele gespeichert. Sie gelten ab heute.')).toBeVisible();
+
+    let versions = await listTargets(user);
+    expect(versions).toHaveLength(2);
+    expect(versions[0]!.kcal).toBe(2000); // old version untouched
+    expect(versions[1]).toMatchObject({
+      valid_from: toLocalDate(),
+      kcal: 2200,
+      protein_g: 140,
+      carbs_g: 250,
+      fat_g: 70,
+    });
+    expect(versions[1]!.id).not.toBe(versions[0]!.id);
+    await expect(page.getByTestId('targets-history').getByRole('listitem')).toHaveCount(2);
+
+    // percent: invalid total first
+    await page.getByLabel('Makros angeben in').selectOption('percent');
+    await page.getByLabel('Eiweiß').fill('30');
+    await page.getByLabel('Kohlenhydrate').fill('40');
+    await page.getByLabel('Fett').fill('20');
+    await expect(page.getByTestId('percent-total')).toHaveText('Summe: 90 %');
+    await page.getByRole('button', { name: 'Neue Ziele speichern' }).click();
+    await expect(page.getByText('Die Prozentwerte müssen zusammen 100 % ergeben.')).toBeVisible();
+    expect(await listTargets(user)).toHaveLength(2);
+
+    await page.getByLabel('Fett').fill('30');
+    await expect(page.getByTestId('percent-total')).toHaveText('Summe: 100 %');
+    await page.getByRole('button', { name: 'Neue Ziele speichern' }).click();
+    await expect(page.getByTestId('targets-history').getByRole('listitem')).toHaveCount(3);
+
+    versions = await listTargets(user);
+    expect(versions).toHaveLength(3);
+    const grams = macroPercentToGrams({ protein_pct: 30, carbs_pct: 40, fat_pct: 30 }, 2200);
+    expect(versions[2]).toMatchObject({ kcal: 2200, ...grams });
+
+    // the chosen macro mode is remembered on the profile and after reload
+    const profile = await api<ListResult<{ macro_mode: string }>>(
+      '/api/collections/profiles/records',
+      { token: user.token },
+    );
+    expect(profile.body.items[0]!.macro_mode).toBe('percent');
+    await page.reload();
+    await expect(page.getByLabel('Makros angeben in')).toHaveValue('percent');
+    await expect(page.getByLabel('Fett')).toHaveValue('30');
+  });
+
+  test('rejects implausible calorie targets in German', async ({ page }) => {
+    const user = await createOnboardedUser();
+    await signIn(page, user);
+    await page.goto('/einstellungen/ziele');
+    await page.getByLabel('Kalorien pro Tag').fill('300');
+    await page.getByRole('button', { name: 'Neue Ziele speichern' }).click();
+    await expect(
+      page.getByText('Bitte einen Wert zwischen 800 und 6000 kcal eingeben.'),
+    ).toBeVisible();
+    expect(await listTargets(user)).toHaveLength(1);
+  });
+});

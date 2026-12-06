@@ -1,6 +1,16 @@
 import { expect, test } from '@playwright/test';
+import { createOnboardedUser, signIn, type TestUser } from './fixtures';
 
 test.describe('app shell', () => {
+  // T02: app pages require a signed-in user with finished onboarding
+  let user: TestUser;
+  test.beforeAll(async () => {
+    user = await createOnboardedUser();
+  });
+  test.beforeEach(async ({ context }) => {
+    await signIn(context, user);
+  });
+
   test('loads with German navigation', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle('Sumlife');

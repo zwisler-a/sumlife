@@ -90,6 +90,7 @@ describe('route guard', () => {
     const router = renderAt('/einstellungen');
     await userEvent.click(await screen.findByRole('button', { name: 'Abmelden' }));
     expect(router.state.location.pathname).toBe('/login');
+    expect(router.state.location.search).toBe('');
     expect(currentUser()).toBeNull();
   });
 });

@@ -59,8 +59,15 @@ export function useSessionUser(): SessionUser | null {
   return useSyncExternalStore(subscribe, currentUser, currentUser);
 }
 
+/** True after an explicit sign-out (the guard then skips the `?next=` redirect). */
+let signedOutExplicitly = false;
+export function wasSignedOutExplicitly(): boolean {
+  return signedOutExplicitly;
+}
+
 export async function login(email: string, password: string): Promise<SessionUser> {
   const res = await pb.collection('users').authWithPassword(email.trim(), password);
+  signedOutExplicitly = false;
   const user = toSessionUser(res.record);
   if (!user) throw new Error('unexpected auth record');
   return user;
@@ -68,6 +75,7 @@ export async function login(email: string, password: string): Promise<SessionUse
 
 export async function register(input: RegisterRequest): Promise<SessionUser> {
   const res = await registerAccount(input);
+  signedOutExplicitly = false;
   pb.authStore.save(res.token, res.record as RecordModel);
   const user = toSessionUser(res.record as RecordModel);
   if (!user) throw new Error('unexpected auth record');
@@ -75,6 +83,7 @@ export async function register(input: RegisterRequest): Promise<SessionUser> {
 }
 
 export function logout(): void {
+  signedOutExplicitly = true;
   pb.authStore.clear();
 }
 
