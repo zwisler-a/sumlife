@@ -12,7 +12,7 @@ import { envelope, loadFixtures } from './gemini-lib';
 
 const run = promisify(execFile);
 const script = join(import.meta.dirname, '..', '..', 'scripts', 'eval-photos.mjs');
-const meal = loadFixtures().photo[0]!.result;
+const plate = loadFixtures().photo[0]!.result;
 
 type Seen = {
   url: string;
@@ -41,7 +41,7 @@ beforeAll(async () => {
         return;
       }
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify(envelope(JSON.stringify(meal))));
+      res.end(JSON.stringify(envelope(JSON.stringify(plate))));
     });
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -58,7 +58,7 @@ describe('Node Gemini driver', () => {
     const sleeps: number[] = [];
     const r = await geminiRequest(
       'text',
-      { text: 'Frühstück' },
+      { text: 'Brot mit Ei' },
       {
         apiKey: 'test-key',
         apiBase,

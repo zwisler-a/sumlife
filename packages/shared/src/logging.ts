@@ -1,10 +1,9 @@
 /**
  * Pure logging logic for the Heute view and the add sheet (T07): building log entries from a
- * food + quantity, quick-add, day/meal aggregation, remaining-vs-target, recent/frequent foods,
+ * food + quantity, quick-add, chronological day list and totals, remaining-vs-target, recent/frequent foods,
  * copying entries to another date, and date/time helpers for `logged_at`.
  */
-import type { InputMethod, Meal, NutrientSet, Serving, Unit } from './types';
-import { MEALS } from './types';
+import type { InputMethod, NutrientSet, Serving, Unit } from './types';
 import {
   completeEnergy,
   emptyNutrients,
@@ -69,7 +68,7 @@ export function nutrientsForQuantity(
 export function buildFoodEntry(
   food: LoggableFood,
   choice: QuantityChoice,
-  context: { date: string; meal: Meal; logged_at: number; input_method: InputMethod },
+  context: { date: string; logged_at: number; input_method: InputMethod },
 ): LogEntryDraft {
   const { grams, nutrients } = nutrientsForQuantity(food, choice);
   return {
@@ -94,7 +93,7 @@ export type QuickAddInput = {
 /** Builds a quick-add entry (LOG-7): calories/macros without a food. */
 export function buildQuickAddEntry(
   input: QuickAddInput,
-  context: { date: string; meal: Meal; logged_at: number; name: string },
+  context: { date: string; logged_at: number; name: string },
 ): LogEntryDraft {
   const nutrients = roundNutrients(
     completeEnergy({
@@ -107,7 +106,6 @@ export function buildQuickAddEntry(
   );
   return {
     date: context.date,
-    meal: context.meal,
     logged_at: context.logged_at,
     food: '',
     recipe: '',
@@ -189,18 +187,16 @@ export function totalNutrients(entries: readonly Pick<LoggedEntry, 'nutrients' |
   return sumNutrients(active(entries).map((e) => e.nutrients));
 }
 
-export type MealGroup<T> = { meal: Meal; entries: T[]; totals: NutrientSet };
-
-/** Entries grouped into the four meals (in meal order), each sorted by `logged_at`, with totals. */
-export function groupByMeal<
-  T extends Pick<LoggedEntry, 'meal' | 'logged_at' | 'nutrients' | 'deleted'>,
->(entries: readonly T[]): MealGroup<T>[] {
-  return MEALS.map((meal) => {
-    const list = active(entries)
-      .filter((e) => e.meal === meal)
-      .sort((a, b) => a.logged_at - b.logged_at);
-    return { meal, entries: list, totals: sumNutrients(list.map((e) => e.nutrients)) };
-  });
+/**
+ * The day's entries as one chronological list (LOG-4): soft-deleted entries dropped, sorted by
+ * `logged_at`, ties broken by `modified_at` (older edit first) so the order is stable.
+ */
+export function chronologicalEntries<
+  T extends Pick<LoggedEntry, 'logged_at' | 'deleted'> & { modified_at?: number },
+>(entries: readonly T[]): T[] {
+  return active(entries).sort(
+    (a, b) => a.logged_at - b.logged_at || (a.modified_at ?? 0) - (b.modified_at ?? 0),
+  );
 }
 
 export type DayTarget = {
@@ -300,7 +296,7 @@ export function frequentFoods<T extends LoggedEntry>(entries: readonly T[], limi
 /** A copy of an earlier entry for re-logging it with the same quantity (one tap). */
 export function relogEntry(
   last: LogEntryDraft,
-  context: { date: string; meal: Meal; logged_at: number },
+  context: { date: string; logged_at: number },
 ): LogEntryDraft {
   return {
     ...context,
@@ -339,31 +335,16 @@ export function moveToDate(ms: number, date: string): number {
   return combineDateTime(date, timeOfDay(ms));
 }
 
-/** Default meal for a local time of day. */
-export function mealForTime(ms: number): Meal {
-  const d = new Date(ms);
-  const minutes = d.getHours() * 60 + d.getMinutes();
-  if (minutes >= 4 * 60 && minutes < 10 * 60 + 30) return 'breakfast';
-  if (minutes >= 11 * 60 && minutes < 14 * 60 + 30) return 'lunch';
-  if (minutes >= 17 * 60 && minutes < 21 * 60 + 30) return 'dinner';
-  return 'snacks';
-}
-
 /**
- * Copies of entries for another date (LOG-6): same time of day, optionally into another meal,
- * marked as `copy`. Soft-deleted entries are skipped.
+ * Copies of entries for another date (LOG-6): selected entries or a whole day, each at the same
+ * time of day, marked as `copy`. Soft-deleted entries are skipped.
  */
-export function copyEntries(
-  entries: readonly LoggedEntry[],
-  toDate: string,
-  options: { meal?: Meal } = {},
-): LogEntryDraft[] {
+export function copyEntries(entries: readonly LoggedEntry[], toDate: string): LogEntryDraft[] {
   return active(entries)
     .slice()
     .sort((a, b) => a.logged_at - b.logged_at)
     .map((e) => ({
       date: toDate,
-      meal: options.meal ?? e.meal,
       logged_at: moveToDate(e.logged_at, toDate),
       food: e.food,
       recipe: e.recipe,

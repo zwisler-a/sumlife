@@ -1,5 +1,5 @@
 /// <reference path="../pb_data/types.d.ts" />
-// Web Push (T13, ACC-8): subscriptions, meal reminders and the Monday summary "Deine Woche".
+// Web Push (T13, ACC-8): subscriptions, logging reminders at chosen times and the Monday summary "Deine Woche".
 // Logic in lib/push.js (delivery), lib/pushSchedule.js (what is due), lib/pushCrypto.js (VAPID +
 // RFC 8291 encryption in plain JS) and lib/pushMessages.js (German texts).
 

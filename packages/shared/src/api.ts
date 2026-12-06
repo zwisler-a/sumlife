@@ -67,11 +67,11 @@ export const aiItemSchema = z.object({
 });
 export type AiItem = z.infer<typeof aiItemSchema>;
 
-export const aiMealResultSchema = z.object({
+export const aiFoodsResultSchema = z.object({
   items: z.array(aiItemSchema),
   notes: z.string().optional(),
 });
-export type AiMealResult = z.infer<typeof aiMealResultSchema>;
+export type AiFoodsResult = z.infer<typeof aiFoodsResultSchema>;
 
 export const aiLabelResultSchema = z.object({
   name_de: z.string().optional(),

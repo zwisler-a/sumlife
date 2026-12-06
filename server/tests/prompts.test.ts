@@ -61,7 +61,7 @@ describe('prompt building', () => {
 });
 
 describe('generateContent request', () => {
-  it('photo: prompt + inline image, JSON mode with the meal schema', () => {
+  it('photo: prompt + inline image, JSON mode with the foods schema', () => {
     const body = gemini.buildGenerateRequest('photo', {
       imageBase64: 'AAAA',
       mimeType: 'image/jpeg',
@@ -71,7 +71,7 @@ describe('generateContent request', () => {
     expect(parts[1]!.inline_data).toEqual({ mime_type: 'image/jpeg', data: 'AAAA' });
     expect(body.systemInstruction.parts[0]!.text).toBe(gemini.SYSTEM_PROMPT);
     expect(body.generationConfig.responseMimeType).toBe('application/json');
-    expect(body.generationConfig.responseSchema).toBe(gemini.MEAL_RESPONSE_SCHEMA);
+    expect(body.generationConfig.responseSchema).toBe(gemini.FOODS_RESPONSE_SCHEMA);
   });
 
   it('label uses the label schema and temperature 0; text has no image part', () => {
@@ -83,7 +83,7 @@ describe('generateContent request', () => {
     expect(label.generationConfig.temperature).toBe(0);
     const text = gemini.buildGenerateRequest('text', { text: 'Apfel' }) as unknown as Body;
     expect(text.contents[0]!.parts).toHaveLength(1);
-    expect(text.generationConfig.responseSchema).toBe(gemini.MEAL_RESPONSE_SCHEMA);
+    expect(text.generationConfig.responseSchema).toBe(gemini.FOODS_RESPONSE_SCHEMA);
     expect(() => gemini.buildGenerateRequest('video', {})).toThrow();
   });
 
@@ -109,8 +109,8 @@ describe('generateContent request', () => {
 type Schema = { properties: Record<string, Schema>; required?: string[]; items?: Schema };
 
 describe('response schemas match the shared contracts', () => {
-  it('meal item schema covers every AiItem field the model fills', () => {
-    const item = (gemini.MEAL_RESPONSE_SCHEMA as unknown as Schema).properties.items!.items!;
+  it('foods item schema covers every AiItem field the model fills', () => {
+    const item = (gemini.FOODS_RESPONSE_SCHEMA as unknown as Schema).properties.items!.items!;
     const modelFields = Object.keys(item.properties).sort();
     const contractFields = Object.keys(aiItemSchema.shape)
       .filter((k) => k !== 'matched_food_id')

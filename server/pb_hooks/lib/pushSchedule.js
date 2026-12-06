@@ -2,7 +2,7 @@
 // Pure logic, unit tested in server/tests/push-schedule.test.ts (time zones, DST).
 //
 // Everything is decided in the subscriber's local wall-clock time:
-//   - a meal reminder is due when the local time is in [local_time, local_time + window) and it
+//   - a reminder is due when the local time is in [local_time, local_time + window) and it
 //     has not been sent for this local date yet;
 //   - the weekly summary ("Deine Woche") is due on Mondays from 08:00 local time (same window).
 // This handles DST without special cases: a reminder inside the spring-forward gap fires at the
@@ -19,7 +19,6 @@ const WINDOW_MINUTES = 120;
 const WEEKLY_WEEKDAY = 1;
 const WEEKLY_MINUTES = 8 * 60;
 const WEEKLY_KEY = 'weekly';
-const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'];
 
 function pad2(n) {
   return (n < 10 ? '0' : '') + n;
@@ -112,30 +111,27 @@ function minutesIntoWindow(localMinutes, scheduled) {
  * Notifications due for one subscription at `nowMs`.
  * input: {
  *   nowMs, tz,
- *   reminders: [{ id, meal, local_time, enabled, deleted? }],
+ *   reminders: [{ id, label?, local_time, enabled, deleted? }],
  *   lastSent: { [key]: 'YYYY-MM-DD' }   (local date each key was last sent)
- *   loggedMeals?: string[]              (meals already logged on the local date → skipped)
  *   weekly?: boolean                    (default true)
  *   clock?: (tz, ms) => parts
  * }
- * Returns [{ key, kind: 'meal' | 'weekly', meal?, date }] — `date` is the local date to store in
+ * Returns [{ key, kind: 'reminder' | 'weekly', label?, date }] — `date` is the local date to store in
  * lastSent after sending.
  */
 function dueNotifications(input) {
   const clock = input.clock || makeClock();
   const local = clock(input.tz || 'UTC', input.nowMs);
   const lastSent = input.lastSent || {};
-  const logged = input.loggedMeals || [];
   const due = [];
 
   for (const r of input.reminders || []) {
-    if (!r || !r.enabled || r.deleted || MEALS.indexOf(r.meal) < 0) continue;
+    if (!r || !r.enabled || r.deleted) continue;
     const scheduled = parseLocalTime(r.local_time);
     if (scheduled < 0 || minutesIntoWindow(local.minutes, scheduled) < 0) continue;
     const key = 'reminder:' + r.id;
     if (lastSent[key] === local.date) continue;
-    if (logged.indexOf(r.meal) >= 0) continue;
-    due.push({ key, kind: 'meal', meal: r.meal, date: local.date });
+    due.push({ key, kind: 'reminder', label: String(r.label || ''), date: local.date });
   }
 
   if (
@@ -171,7 +167,6 @@ module.exports = {
   WINDOW_MINUTES,
   WEEKLY_KEY,
   WEEKLY_MINUTES,
-  MEALS,
   parseLocalTime,
   weekdayOf,
   addDays,

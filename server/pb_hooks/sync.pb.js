@@ -22,7 +22,6 @@ onRecordUpdateRequest(
   'meal_templates',
   'log_entries',
   'weight_entries',
-  'water_entries',
   'reminders',
   'activity_days',
   'workouts',

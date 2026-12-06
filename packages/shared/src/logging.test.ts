@@ -10,8 +10,7 @@ import {
   foodDisplayName,
   foodFromEntry,
   frequentFoods,
-  groupByMeal,
-  mealForTime,
+  chronologicalEntries,
   moveToDate,
   nutrientsForQuantity,
   prefillQuantity,
@@ -65,7 +64,6 @@ function entry(overrides: Partial<LoggedEntry> = {}): LoggedEntry {
   return {
     id: `entry${String(seq).padStart(10, '0')}`,
     date: '2026-12-06',
-    meal: 'breakfast',
     logged_at: combineDateTime('2026-12-06', '08:00') + seq,
     food: '',
     recipe: '',
@@ -99,7 +97,7 @@ describe('building entries', () => {
     const e = buildFoodEntry(
       milk,
       { quantity: 250, unit: 'ml' },
-      { date: '2026-12-06', meal: 'breakfast', logged_at: 1, input_method: 'barcode' },
+      { date: '2026-12-06', logged_at: 1, input_method: 'barcode' },
     );
     expect(e).toMatchObject({
       food: milk.id,
@@ -117,7 +115,7 @@ describe('building entries', () => {
   it('builds quick-add entries with kJ and no food', () => {
     const e = buildQuickAddEntry(
       { kcal: 300, protein_g: 20, carbs_g: null },
-      { date: '2026-12-06', meal: 'snacks', logged_at: 5, name: 'Schnelleintrag' },
+      { date: '2026-12-06', logged_at: 5, name: 'Schnelleintrag' },
     );
     expect(e).toMatchObject({
       food: '',
@@ -167,17 +165,30 @@ describe('aggregation', () => {
     expect(total.carbs_g).toBe(30);
   });
 
-  it('groups entries into the four meals in order, sorted by time, with meal totals', () => {
-    const late = entry({ meal: 'lunch', logged_at: 2000, nutrients: n(300) });
-    const early = entry({ meal: 'lunch', logged_at: 1000, nutrients: n(200) });
-    const snack = entry({ meal: 'snacks', nutrients: n(50) });
-    const groups = groupByMeal([late, snack, early, entry({ meal: 'lunch', deleted: true })]);
-    expect(groups.map((g) => g.meal)).toEqual(['breakfast', 'lunch', 'dinner', 'snacks']);
-    expect(groups[0]!.entries).toEqual([]);
-    expect(groups[0]!.totals.kcal).toBe(0);
-    expect(groups[1]!.entries).toEqual([early, late]);
-    expect(groups[1]!.totals.kcal).toBe(500);
-    expect(groups[3]!.totals.kcal).toBe(50);
+  it('lists the day as one chronological list, without deleted entries', () => {
+    const late = entry({ logged_at: 2000, nutrients: n(300) });
+    const early = entry({ logged_at: 1000, nutrients: n(200) });
+    const evening = entry({ logged_at: 9000, nutrients: n(50) });
+    const list = chronologicalEntries([late, evening, early, entry({ deleted: true })]);
+    expect(list).toEqual([early, late, evening]);
+    expect(totalNutrients(list).kcal).toBe(550);
+  });
+
+  it('orders entries with the same time by their last edit, stably', () => {
+    const a = entry({ logged_at: 1000, modified_at: 5, name: 'A' });
+    const b = entry({ logged_at: 1000, modified_at: 3, name: 'B' });
+    const c = entry({ logged_at: 500, modified_at: 9, name: 'C' });
+    expect(chronologicalEntries([a, b, c]).map((e) => e.name)).toEqual(['C', 'B', 'A']);
+    // the input is not reordered in place
+    const input = [a, b, c];
+    chronologicalEntries(input);
+    expect(input.map((e) => e.name)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('ignores a stale meal property on entries from before ADR-0070', () => {
+    const old = { ...entry({ logged_at: 10 }), meal: 'lunch' } as LoggedEntry;
+    const now = entry({ logged_at: 5 });
+    expect(chronologicalEntries([old, now])).toEqual([now, old]);
   });
 
   it('computes remaining calories and macros against the target', () => {
@@ -234,10 +245,9 @@ describe('recent and frequent foods', () => {
 
   it('re-logs an entry with the same quantity in a new context', () => {
     const last = entry({ food: 'f00000000000001', name: 'Apfel', quantity: 2, unit: 'piece' });
-    const next = relogEntry(last, { date: '2026-12-07', meal: 'snacks', logged_at: 9 });
+    const next = relogEntry(last, { date: '2026-12-07', logged_at: 9 });
     expect(next).toMatchObject({
       date: '2026-12-07',
-      meal: 'snacks',
       logged_at: 9,
       food: 'f00000000000001',
       quantity: 2,
@@ -256,32 +266,32 @@ describe('dates, times and copying', () => {
     expect(timeOfDay(moveToDate(ms, '2026-03-29'))).toBe('07:45');
   });
 
-  it('picks the meal from the time of day', () => {
-    const at = (time: string) => mealForTime(combineDateTime('2026-12-06', time));
-    expect(at('07:00')).toBe('breakfast');
-    expect(at('12:30')).toBe('lunch');
-    expect(at('15:30')).toBe('snacks');
-    expect(at('19:00')).toBe('dinner');
-    expect(at('23:30')).toBe('snacks');
-  });
-
-  it('copies a day or a meal to another date', () => {
+  it('copies a whole day to another date, keeping each time', () => {
     const day = [
-      entry({ meal: 'lunch', logged_at: combineDateTime('2026-12-06', '12:10'), name: 'B' }),
-      entry({ meal: 'breakfast', logged_at: combineDateTime('2026-12-06', '08:00'), name: 'A' }),
+      entry({ logged_at: combineDateTime('2026-12-06', '12:10'), name: 'B' }),
+      entry({ logged_at: combineDateTime('2026-12-06', '08:00'), name: 'A' }),
       entry({ deleted: true, name: 'X' }),
     ];
     const copies = copyEntries(day, '2026-12-07');
-    expect(copies.map((c) => [c.name, c.meal, c.date, timeOfDay(c.logged_at)])).toEqual([
-      ['A', 'breakfast', '2026-12-07', '08:00'],
-      ['B', 'lunch', '2026-12-07', '12:10'],
+    expect(copies.map((c) => [c.name, c.date, timeOfDay(c.logged_at)])).toEqual([
+      ['A', '2026-12-07', '08:00'],
+      ['B', '2026-12-07', '12:10'],
     ]);
     expect(copies.every((c) => c.input_method === 'copy')).toBe(true);
     expect(copies[0]).not.toHaveProperty('id');
+    expect(copies[0]).not.toHaveProperty('meal');
     expect(totalNutrients(copies).kcal).toBe(200);
-    expect(copyEntries(day, '2026-12-08', { meal: 'dinner' }).map((c) => c.meal)).toEqual([
-      'dinner',
-      'dinner',
+  });
+
+  it('copies only the selected entries', () => {
+    const coffee = entry({ logged_at: combineDateTime('2026-12-06', '07:30'), name: 'Kaffee' });
+    const bread = entry({ logged_at: combineDateTime('2026-12-06', '07:35'), name: 'Brot' });
+    const pasta = entry({ logged_at: combineDateTime('2026-12-06', '13:00'), name: 'Nudeln' });
+    const copies = copyEntries([pasta, coffee], '2026-12-10');
+    expect(copies.map((c) => [c.name, timeOfDay(c.logged_at)])).toEqual([
+      ['Kaffee', '07:30'],
+      ['Nudeln', '13:00'],
     ]);
+    expect(copies.map((c) => c.name)).not.toContain(bread.name);
   });
 });

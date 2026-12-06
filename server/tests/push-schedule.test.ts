@@ -6,12 +6,12 @@ import { describe, expect, it } from 'vitest';
 type Parts = { date: string; minutes: number; weekday: number };
 type Reminder = {
   id: string;
-  meal: string;
+  label?: string;
   local_time: string;
   enabled: boolean;
   deleted?: boolean;
 };
-type Due = { key: string; kind: 'meal' | 'weekly'; meal?: string; date: string };
+type Due = { key: string; kind: 'reminder' | 'weekly'; label?: string; date: string };
 type ScheduleLib = {
   WINDOW_MINUTES: number;
   parseLocalTime: (v: string) => number;
@@ -25,7 +25,6 @@ type ScheduleLib = {
     tz: string;
     reminders: Reminder[];
     lastSent?: Record<string, string>;
-    loggedMeals?: string[];
     weekly?: boolean;
   }) => Due[];
   previousWeek: (monday: string) => { from: string; to: string };
@@ -38,7 +37,7 @@ type ScheduleLib = {
 type Payload = { title: string; body: string; url: string; tag: string };
 type MessagesLib = {
   formatInt: (n: number) => string;
-  mealReminder: (meal: string) => Payload;
+  logReminder: (label: string, key: string) => Payload;
   weeklySummary: (s: {
     daysLogged: number;
     days: number;
@@ -54,7 +53,7 @@ const schedule = require('../pb_hooks/lib/pushSchedule.js') as ScheduleLib;
 const messages = require('../pb_hooks/lib/pushMessages.js') as MessagesLib;
 
 const utc = (iso: string) => Date.parse(iso);
-const breakfast: Reminder = { id: 'r1', meal: 'breakfast', local_time: '08:00', enabled: true };
+const morning: Reminder = { id: 'r1', label: '', local_time: '08:00', enabled: true };
 
 /** Runs the schedule minute by minute from `fromIso` for `minutes`, persisting lastSent. */
 function simulate(tz: string, reminders: Reminder[], fromIso: string, minutes: number) {
@@ -124,29 +123,29 @@ describe('local clock', () => {
   });
 });
 
-describe('meal reminders', () => {
+describe('reminders at chosen times', () => {
   it('fires at the local time of the subscription time zone', () => {
     // 08:00 Berlin (CET) = 07:00 UTC
     expect(
       schedule.dueNotifications({
         nowMs: utc('2026-01-15T06:59:00Z'),
         tz: 'Europe/Berlin',
-        reminders: [breakfast],
+        reminders: [morning],
       }),
     ).toEqual([]);
     expect(
       schedule.dueNotifications({
         nowMs: utc('2026-01-15T07:00:00Z'),
         tz: 'Europe/Berlin',
-        reminders: [breakfast],
+        reminders: [morning],
       }),
-    ).toEqual([{ key: 'reminder:r1', kind: 'meal', meal: 'breakfast', date: '2026-01-15' }]);
+    ).toEqual([{ key: 'reminder:r1', kind: 'reminder', label: '', date: '2026-01-15' }]);
     // the same instant is 02:00 in New York → nothing due there
     expect(
       schedule.dueNotifications({
         nowMs: utc('2026-01-15T07:00:00Z'),
         tz: 'America/New_York',
-        reminders: [breakfast],
+        reminders: [morning],
       }),
     ).toEqual([]);
     // 08:00 New York (EST) = 13:00 UTC
@@ -154,13 +153,13 @@ describe('meal reminders', () => {
       schedule.dueNotifications({
         nowMs: utc('2026-01-15T13:00:00Z'),
         tz: 'America/New_York',
-        reminders: [breakfast],
+        reminders: [morning],
       }),
     ).toHaveLength(1);
   });
 
   it('sends exactly once per local day when the cron runs every minute', () => {
-    const sent = simulate('Europe/Berlin', [breakfast], '2026-01-15T00:00:00Z', 3 * 24 * 60);
+    const sent = simulate('Europe/Berlin', [morning], '2026-01-15T00:00:00Z', 3 * 24 * 60);
     expect(sent.map((s) => s.at)).toEqual([
       '2026-01-15T07:00:00.000Z',
       '2026-01-16T07:00:00.000Z',
@@ -170,7 +169,7 @@ describe('meal reminders', () => {
 
   it('keeps the local time across the spring-forward DST switch', () => {
     // Berlin switches 2026-03-29 02:00 CET → 03:00 CEST
-    const sent = simulate('Europe/Berlin', [breakfast], '2026-03-28T00:00:00Z', 2 * 24 * 60);
+    const sent = simulate('Europe/Berlin', [morning], '2026-03-28T00:00:00Z', 2 * 24 * 60);
     expect(sent.map((s) => s.at)).toEqual([
       '2026-03-28T07:00:00.000Z', // 08:00 CET
       '2026-03-29T06:00:00.000Z', // 08:00 CEST
@@ -179,7 +178,7 @@ describe('meal reminders', () => {
 
   it('keeps the local time across the fall-back DST switch', () => {
     // Berlin switches 2026-10-25 03:00 CEST → 02:00 CET
-    const sent = simulate('Europe/Berlin', [breakfast], '2026-10-24T00:00:00Z', 2 * 24 * 60);
+    const sent = simulate('Europe/Berlin', [morning], '2026-10-24T00:00:00Z', 2 * 24 * 60);
     expect(sent.map((s) => s.at)).toEqual([
       '2026-10-24T06:00:00.000Z', // 08:00 CEST
       '2026-10-25T07:00:00.000Z', // 08:00 CET
@@ -187,7 +186,7 @@ describe('meal reminders', () => {
   });
 
   it('fires a reminder inside the spring-forward gap right after the gap', () => {
-    const night: Reminder = { id: 'n', meal: 'snacks', local_time: '02:30', enabled: true };
+    const night: Reminder = { id: 'n', label: 'Nachts', local_time: '02:30', enabled: true };
     const sent = simulate('Europe/Berlin', [night], '2026-03-29T00:00:00Z', 6 * 60);
     // 02:30 does not exist; 01:00 UTC is 03:00 CEST, 30 minutes into the window
     expect(sent).toEqual([
@@ -196,7 +195,7 @@ describe('meal reminders', () => {
   });
 
   it('fires a reminder in the repeated fall-back hour only once', () => {
-    const night: Reminder = { id: 'n', meal: 'snacks', local_time: '02:30', enabled: true };
+    const night: Reminder = { id: 'n', label: 'Nachts', local_time: '02:30', enabled: true };
     const sent = simulate('Europe/Berlin', [night], '2026-10-24T22:00:00Z', 8 * 60);
     // 02:30 CEST = 00:30 UTC; the second 02:30 (CET, 01:30 UTC) is skipped
     expect(sent).toEqual([
@@ -206,7 +205,7 @@ describe('meal reminders', () => {
 
   it('handles US DST (different switch dates than Europe)', () => {
     // New York switches 2026-03-08; Berlin is still on CET then
-    const sent = simulate('America/New_York', [breakfast], '2026-03-07T00:00:00Z', 2 * 24 * 60);
+    const sent = simulate('America/New_York', [morning], '2026-03-07T00:00:00Z', 2 * 24 * 60);
     expect(sent.map((s) => s.at)).toEqual([
       '2026-03-07T13:00:00.000Z', // 08:00 EST
       '2026-03-08T12:00:00.000Z', // 08:00 EDT
@@ -215,30 +214,24 @@ describe('meal reminders', () => {
 
   it('catches up within the window after downtime, but not later', () => {
     const at = (iso: string) =>
-      schedule.dueNotifications({ nowMs: utc(iso), tz: 'UTC', reminders: [breakfast] });
+      schedule.dueNotifications({ nowMs: utc(iso), tz: 'UTC', reminders: [morning] });
     expect(at('2026-01-15T09:59:00Z')).toHaveLength(1);
     expect(at('2026-01-15T10:00:00Z')).toHaveLength(0);
     expect(schedule.WINDOW_MINUTES).toBe(120);
   });
 
-  it('skips disabled, deleted and invalid reminders, and meals already logged', () => {
+  it('skips disabled, deleted and invalid reminders', () => {
     const now = utc('2026-01-15T12:30:00Z');
     const reminders: Reminder[] = [
-      { id: 'a', meal: 'lunch', local_time: '12:30', enabled: false },
-      { id: 'b', meal: 'lunch', local_time: '12:30', enabled: true, deleted: true },
-      { id: 'c', meal: 'brunch', local_time: '12:30', enabled: true },
-      { id: 'd', meal: 'lunch', local_time: '25:00', enabled: true },
-      { id: 'e', meal: 'lunch', local_time: '12:30', enabled: true },
-      { id: 'f', meal: 'dinner', local_time: '12:00', enabled: true },
+      { id: 'a', label: '', local_time: '12:30', enabled: false },
+      { id: 'b', label: '', local_time: '12:30', enabled: true, deleted: true },
+      { id: 'd', label: '', local_time: '25:00', enabled: true },
+      { id: 'e', label: '', local_time: '12:30', enabled: true },
+      { id: 'f', label: 'Nach dem Training', local_time: '12:00', enabled: true },
     ];
     expect(
       schedule.dueNotifications({ nowMs: now, tz: 'UTC', reminders }).map((d) => d.key),
     ).toEqual(['reminder:e', 'reminder:f']);
-    expect(
-      schedule
-        .dueNotifications({ nowMs: now, tz: 'UTC', reminders, loggedMeals: ['lunch'] })
-        .map((d) => d.key),
-    ).toEqual(['reminder:f']);
     expect(
       schedule.dueNotifications({
         nowMs: now,
@@ -246,7 +239,25 @@ describe('meal reminders', () => {
         reminders,
         lastSent: { 'reminder:e': '2026-01-15', 'reminder:f': '2026-01-14' },
       }),
-    ).toEqual([{ key: 'reminder:f', kind: 'meal', meal: 'dinner', date: '2026-01-15' }]);
+    ).toEqual([
+      { key: 'reminder:f', kind: 'reminder', label: 'Nach dem Training', date: '2026-01-15' },
+    ]);
+  });
+
+  it('allows several reminders at the same time (each its own key)', () => {
+    const now = utc('2026-01-15T12:30:00Z');
+    const due = schedule.dueNotifications({
+      nowMs: now,
+      tz: 'UTC',
+      reminders: [
+        { id: 'x', local_time: '12:30', enabled: true },
+        { id: 'y', label: 'Tabletten', local_time: '12:30', enabled: true },
+      ],
+    });
+    expect(due.map((d) => [d.key, d.label])).toEqual([
+      ['reminder:x', ''],
+      ['reminder:y', 'Tabletten'],
+    ]);
   });
 });
 
@@ -305,14 +316,17 @@ describe('messages', () => {
     expect(messages.formatInt(-2500)).toBe('-2.500');
   });
 
-  it('builds meal reminders that open Heute', () => {
-    expect(messages.mealReminder('breakfast')).toEqual({
-      title: 'Zeit fürs Frühstück',
-      body: 'Tippe hier, um dein Frühstück zu erfassen.',
+  it('builds reminders that open Heute, titled by the optional label', () => {
+    expect(messages.logReminder('', 'r1')).toEqual({
+      title: 'Zeit zum Erfassen',
+      body: 'Tippe hier, um dein Essen zu erfassen.',
       url: '/',
-      tag: 'reminder-breakfast',
+      tag: 'reminder-r1',
     });
-    expect(messages.mealReminder('snacks').title).toBe('Snack erfassen?');
+    expect(messages.logReminder('  Nach dem Training ', 'r2')).toMatchObject({
+      title: 'Nach dem Training',
+      tag: 'reminder-r2',
+    });
   });
 
   it('builds "Deine Woche" that opens Fortschritt, respecting the no-numbers mode', () => {

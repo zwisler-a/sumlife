@@ -44,7 +44,8 @@ export const shareReportSchema = z.object({
       target: reportTargetSchema.nullable(),
       entries: z.array(
         z.object({
-          meal: z.string(),
+          /** Local time of day "HH:MM" in the link's time zone ('' when unknown). */
+          time: z.string(),
           name: z.string(),
           quantity: z.number(),
           unit: z.string(),

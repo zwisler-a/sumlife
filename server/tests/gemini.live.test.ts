@@ -1,7 +1,7 @@
 // Live smoke test against the real Gemini API. Skipped without GEMINI_API_KEY (or with
 // GEMINI_MOCK=1) — no key exists during the build (ADR-0005). The owner runs it once the key is
 // in .env: `pnpm --filter @sumlife/server test gemini.live`.
-import { aiLabelResultSchema, aiMealResultSchema } from '@sumlife/shared';
+import { aiLabelResultSchema, aiFoodsResultSchema } from '@sumlife/shared';
 import { describe, expect, it } from 'vitest';
 import { geminiRequest, geminiSettings } from '../../scripts/eval-photos-lib.mjs';
 
@@ -9,7 +9,7 @@ const settings = await geminiSettings();
 
 describe.skipIf(settings.mock)('Gemini live smoke test', () => {
   it(
-    'text: "2 Eier und eine Scheibe Roggenbrot" → plausible AiMealResult',
+    'text: "2 Eier und eine Scheibe Roggenbrot" → plausible AiFoodsResult',
     { timeout: 120_000 },
     async () => {
       const r = await geminiRequest(
@@ -19,9 +19,9 @@ describe.skipIf(settings.mock)('Gemini live smoke test', () => {
       );
       expect(r.ok, JSON.stringify(r)).toBe(true);
       if (!r.ok) return;
-      const meal = aiMealResultSchema.parse(r.value);
-      expect(meal.items.length).toBeGreaterThanOrEqual(2);
-      const kcal = meal.items.reduce((s, i) => s + (i.grams * i.nutrients_per_100.kcal) / 100, 0);
+      const result = aiFoodsResultSchema.parse(r.value);
+      expect(result.items.length).toBeGreaterThanOrEqual(2);
+      const kcal = result.items.reduce((s, i) => s + (i.grams * i.nutrients_per_100.kcal) / 100, 0);
       // 2 eggs (~180 kcal) + 1 slice rye bread (~110 kcal)
       expect(kcal).toBeGreaterThan(150);
       expect(kcal).toBeLessThan(600);

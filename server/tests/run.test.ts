@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { envelope, gemini, type HttpRequest, type HttpResponse } from './gemini-lib';
 
-const validMeal = {
+const validFoods = {
   items: [
     {
       name_de: 'Roggenbrot',
@@ -20,7 +20,7 @@ const validMeal = {
     },
   ],
 };
-const ok = (body: unknown = validMeal): HttpResponse => ({
+const ok = (body: unknown = validFoods): HttpResponse => ({
   statusCode: 200,
   json: envelope(typeof body === 'string' ? body : JSON.stringify(body)),
   headers: {},

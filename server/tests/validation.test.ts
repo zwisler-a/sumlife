@@ -2,7 +2,7 @@ import {
   ALLERGEN_KEYS,
   DIET_FLAG_KEYS,
   aiLabelResultSchema,
-  aiMealResultSchema,
+  aiFoodsResultSchema,
 } from '@sumlife/shared';
 import { describe, expect, it } from 'vitest';
 import { gemini } from './gemini-lib';
@@ -72,9 +72,9 @@ describe('normalizeNutrients', () => {
   });
 });
 
-describe('validateMealResult', () => {
-  it('accepts a valid answer and returns an AiMealResult', () => {
-    const r = gemini.validateMealResult({ items: [item()], notes: '  Menge  geschätzt ' });
+describe('validateFoodsResult', () => {
+  it('accepts a valid answer and returns an AiFoodsResult', () => {
+    const r = gemini.validateFoodsResult({ items: [item()], notes: '  Menge  geschätzt ' });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.value.notes).toBe('Menge geschätzt');
@@ -83,11 +83,11 @@ describe('validateMealResult', () => {
       grams: 58,
       confidence: 'high',
     });
-    expect(aiMealResultSchema.parse(r.value)).toEqual(r.value);
+    expect(aiFoodsResultSchema.parse(r.value)).toEqual(r.value);
   });
 
   it('normalises grams, confidence and names', () => {
-    const r = gemini.validateMealResult({
+    const r = gemini.validateFoodsResult({
       items: [
         item({ grams: '57,6', confidence: 'HIGH', name_de: '  Ei,\n gekocht ' }),
         item({ grams: 0.2, confidence: 'sicher' }),
@@ -105,7 +105,7 @@ describe('validateMealResult', () => {
   });
 
   it('drops single invalid items and reports them', () => {
-    const r = gemini.validateMealResult({
+    const r = gemini.validateFoodsResult({
       items: [item(), item({ grams: -5 }), item({ name_de: '' }), 'Pizza', item({ grams: 99999 })],
     });
     expect(r.ok).toBe(true);
@@ -115,7 +115,7 @@ describe('validateMealResult', () => {
   });
 
   it('allows an empty list (nothing edible recognised)', () => {
-    const r = gemini.validateMealResult({ items: [], notes: 'Kein Essen erkennbar.' });
+    const r = gemini.validateFoodsResult({ items: [], notes: 'Kein Essen erkennbar.' });
     expect(r).toEqual({
       ok: true,
       value: { items: [], notes: 'Kein Essen erkennbar.' },
@@ -132,13 +132,13 @@ describe('validateMealResult', () => {
       { items: 'Pizza' },
       { items: [{ name_de: 'Pizza', grams: -5 }] },
     ]) {
-      const r = gemini.validateMealResult(raw);
+      const r = gemini.validateFoodsResult(raw);
       expect(r.ok).toBe(false);
     }
   });
 
   it('caps the number of items', () => {
-    const r = gemini.validateMealResult({ items: Array.from({ length: 30 }, () => item()) });
+    const r = gemini.validateFoodsResult({ items: Array.from({ length: 30 }, () => item()) });
     expect(r.ok && r.value.items.length).toBe(20);
   });
 });

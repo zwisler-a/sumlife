@@ -1,5 +1,5 @@
 /**
- * Recipes, saved meals (meal templates) and custom foods (T08, DB-3/DB-4/DB-5).
+ * Recipes, Vorlagen (saved food sets, collection `meal_templates`) and custom foods (T08, DB-3/DB-4/DB-5).
  * Pure logic: building records and log entries from them. No I/O.
  */
 import {
@@ -22,7 +22,7 @@ import type {
   RecipeItem,
   RecipeRecord,
 } from './schemas';
-import type { Meal, NutrientSet, Serving } from './types';
+import type { NutrientSet, Serving } from './types';
 
 /** Fields of a log entry that the caller supplies (everything except sync/system fields). */
 export type LogEntryDraft = Omit<
@@ -30,7 +30,7 @@ export type LogEntryDraft = Omit<
   'id' | 'owner' | 'modified_at' | 'deleted' | 'created' | 'updated'
 >;
 
-export type LogTarget = { date: string; meal: Meal; logged_at: number };
+export type LogTarget = { date: string; logged_at: number };
 
 // ------------------------------------------------------------------------------- recipes
 
@@ -100,7 +100,6 @@ export function recipePortionEntry(
   const gramsPerServing = recipeTotalGrams(recipe.items) / recipe.yield_servings;
   return {
     date: target.date,
-    meal: target.meal,
     logged_at: target.logged_at,
     food: '',
     recipe: recipe.id,
@@ -113,7 +112,7 @@ export function recipePortionEntry(
   };
 }
 
-// --------------------------------------------------------------------------- meal templates
+// --------------------------------------------------------------------------- Vorlagen (templates)
 
 /** Template items from logged entries (a snapshot of what was eaten). */
 export function templateItemsFromEntries(
@@ -139,14 +138,13 @@ export function templateTotals(items: readonly Pick<MealTemplateItem, 'nutrients
   return sumNutrients(items.map((i) => i.nutrients));
 }
 
-/** Log entries for logging a saved meal (input method "template"), one per item. */
+/** Log entries for logging a Vorlage (input method "template"), one per item. */
 export function entriesFromTemplate(
   template: Pick<MealTemplateRecord, 'items'>,
   target: LogTarget,
 ): LogEntryDraft[] {
   return template.items.map((item) => ({
     date: target.date,
-    meal: target.meal,
     logged_at: target.logged_at,
     food: item.food_id,
     recipe: '',

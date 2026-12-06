@@ -1,4 +1,4 @@
-import { aiLabelResultSchema, aiMealResultSchema } from '@sumlife/shared';
+import { aiLabelResultSchema, aiFoodsResultSchema } from '@sumlife/shared';
 import { describe, expect, it } from 'vitest';
 import { gemini, loadFixtures, type HttpRequest } from './gemini-lib';
 
@@ -94,7 +94,7 @@ describe('catalog matching', () => {
 describe('mock fixtures', () => {
   const fixtures = loadFixtures();
 
-  it('has at least 5 meals, 2 labels and 3 text inputs', () => {
+  it('has at least 5 plate photos, 2 labels and 3 text inputs', () => {
     expect(fixtures.photo.length).toBeGreaterThanOrEqual(5);
     expect(fixtures.label.length).toBeGreaterThanOrEqual(2);
     expect(fixtures.text.length).toBeGreaterThanOrEqual(3);
@@ -103,12 +103,12 @@ describe('mock fixtures', () => {
 
   it('every fixture passes validation and the shared zod contract', () => {
     for (const f of [...fixtures.photo, ...fixtures.text]) {
-      const r = gemini.validateMealResult(f.result);
+      const r = gemini.validateFoodsResult(f.result);
       expect(r.ok, f.name).toBe(true);
       if (!r.ok) continue;
       expect(r.dropped, f.name).toEqual([]);
       expect(r.value.items.length, f.name).toBeGreaterThan(0);
-      aiMealResultSchema.parse(r.value);
+      aiFoodsResultSchema.parse(r.value);
     }
     for (const f of fixtures.label) {
       const r = gemini.validateLabelResult(f.result);

@@ -16,7 +16,6 @@ export type NutrientSet = {
   micros?: Record<string, number>; // e.g. { vitamin_c_mg: 12 }
 };
 
-export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
 export type Unit = 'g' | 'ml' | 'piece' | 'serving';
 export type InputMethod =
   'search' | 'barcode' | 'photo' | 'text' | 'voice' | 'quick_add' | 'copy' | 'recipe' | 'template';
@@ -27,7 +26,6 @@ export type SyncFields = { id: string; owner: string; modified_at: number; delet
 /** Calendar date in the user's local time zone, `YYYY-MM-DD`. */
 export type LocalDate = string;
 
-export const MEALS: readonly Meal[] = ['breakfast', 'lunch', 'dinner', 'snacks'] as const;
 export const UNITS: readonly Unit[] = ['g', 'ml', 'piece', 'serving'] as const;
 export const INPUT_METHODS: readonly InputMethod[] = [
   'search',
@@ -51,7 +49,6 @@ export const SYNCED_COLLECTIONS = [
   'meal_templates',
   'log_entries',
   'weight_entries',
-  'water_entries',
   'reminders',
   'activity_days',
   'workouts',

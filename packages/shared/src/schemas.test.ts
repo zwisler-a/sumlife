@@ -3,7 +3,9 @@ import {
   collectionSchemas,
   foodSchema,
   logEntrySchema,
+  mealTemplateSchema,
   profileSchema,
+  reminderSchema,
   recordIdSchema,
   targetSchema,
   type LogEntryRecord,
@@ -12,7 +14,7 @@ import {
 import type { z } from 'zod';
 import {
   aiLabelResultSchema,
-  aiMealResultSchema,
+  aiFoodsResultSchema,
   apiPaths,
   registerRequestSchema,
   shareLinkCreateRequestSchema,
@@ -38,11 +40,10 @@ describe('schemas', () => {
     expect(recordIdSchema.safeParse('short').success).toBe(false);
   });
 
-  it('accepts a valid log entry and rejects bad dates/meals', () => {
+  it('accepts a valid log entry and rejects bad dates', () => {
     const entry: LogEntryRecord = {
       ...base,
       date: '2026-12-06',
-      meal: 'breakfast',
       logged_at: Date.now(),
       food: '',
       recipe: '',
@@ -55,8 +56,55 @@ describe('schemas', () => {
     };
     expect(logEntrySchema.parse(entry)).toEqual(entry);
     expect(logEntrySchema.safeParse({ ...entry, date: '06.12.2026' }).success).toBe(false);
-    expect(logEntrySchema.safeParse({ ...entry, meal: 'brunch' }).success).toBe(false);
     expect(logEntrySchema.safeParse({ ...entry, nutrients: { kcal: -1 } }).success).toBe(false);
+  });
+
+  it('drops a stale meal property of records from before ADR-0070', () => {
+    const old = {
+      ...base,
+      date: '2026-12-06',
+      meal: 'breakfast',
+      logged_at: 1,
+      food: '',
+      recipe: '',
+      name: 'Apfel',
+      quantity: 150,
+      unit: 'g',
+      grams: 150,
+      nutrients: emptyNutrients(),
+      input_method: 'search',
+    };
+    const parsed = logEntrySchema.parse(old);
+    expect(parsed).not.toHaveProperty('meal');
+    expect(parsed.logged_at).toBe(1);
+    const tpl = mealTemplateSchema.parse({
+      ...base,
+      name: 'Haferbrei',
+      meal: 'breakfast',
+      items: [],
+    });
+    expect(tpl).not.toHaveProperty('meal');
+    expect(tpl.name).toBe('Haferbrei');
+  });
+
+  it('reminders are a time with an optional label (old per-meal records parse label-less)', () => {
+    const r = reminderSchema.parse({ ...base, local_time: '08:00', enabled: true, meal: 'lunch' });
+    expect(r).toMatchObject({ local_time: '08:00', enabled: true, label: '' });
+    expect(r).not.toHaveProperty('meal');
+    expect(
+      reminderSchema.parse({ ...base, label: 'Tabletten', local_time: '21:15', enabled: false }),
+    ).toMatchObject({ label: 'Tabletten' });
+    expect(
+      reminderSchema.safeParse({ ...base, label: '', local_time: '24:00', enabled: true }).success,
+    ).toBe(false);
+    expect(
+      reminderSchema.safeParse({
+        ...base,
+        label: 'x'.repeat(61),
+        local_time: '08:00',
+        enabled: true,
+      }).success,
+    ).toBe(false);
   });
 
   it('accepts a global catalog food (empty owner)', () => {
@@ -119,7 +167,7 @@ describe('schemas', () => {
 
 describe('api contracts', () => {
   it('validates AI results', () => {
-    const meal = {
+    const result = {
       items: [
         {
           name_de: 'Spaghetti',
@@ -129,9 +177,10 @@ describe('api contracts', () => {
         },
       ],
     };
-    expect(aiMealResultSchema.safeParse(meal).success).toBe(true);
+    expect(aiFoodsResultSchema.safeParse(result).success).toBe(true);
     expect(
-      aiMealResultSchema.safeParse({ items: [{ ...meal.items[0], confidence: 'sure' }] }).success,
+      aiFoodsResultSchema.safeParse({ items: [{ ...result.items[0], confidence: 'sure' }] })
+        .success,
     ).toBe(false);
     expect(
       aiLabelResultSchema.safeParse({ base_unit: 'ml', nutrients_per_100: emptyNutrients() })

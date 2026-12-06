@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pnpm eval:photos — runs every meal photo in eval/photos/ through the real Gemini photo flow
+// pnpm eval:photos — runs every food photo in eval/photos/ through the real Gemini photo flow
 // (same prompt, schema and validation as POST /api/sumlife/ai/photo) and writes eval/report.md
 // with items, grams, kcal and latency. Optional eval/photos/expected.json:
 //   { "<file name>": { "kcal": 650, "items": [{ "name_de": "Reis", "grams": 180 }], "note": "…" } }
@@ -52,7 +52,7 @@ if (photos.length === 0) {
 const expectedPath = join(photosDir, 'expected.json');
 const expected = existsSync(expectedPath) ? JSON.parse(readFileSync(expectedPath, 'utf8')) : {};
 
-/** Total kcal of an AiMealResult. */
+/** Total kcal of an AiFoodsResult. */
 function totalKcal(items) {
   return items.reduce((sum, item) => sum + (item.grams * item.nutrients_per_100.kcal) / 100, 0);
 }

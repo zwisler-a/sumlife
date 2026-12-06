@@ -3,19 +3,6 @@
 //   { title, body, url, tag }
 // Load inside handlers with: const messages = require(`${__hooks}/lib/pushMessages.js`);
 
-const MEAL_TITLES = {
-  breakfast: 'Zeit fürs Frühstück',
-  lunch: 'Zeit fürs Mittagessen',
-  dinner: 'Zeit fürs Abendessen',
-  snacks: 'Snack erfassen?',
-};
-const MEAL_BODIES = {
-  breakfast: 'Tippe hier, um dein Frühstück zu erfassen.',
-  lunch: 'Tippe hier, um dein Mittagessen zu erfassen.',
-  dinner: 'Tippe hier, um dein Abendessen zu erfassen.',
-  snacks: 'Tippe hier, um deine Snacks zu erfassen.',
-};
-
 /** Where a click on a notification leads (paths of apps/web/src/app/routes.tsx). */
 const URLS = { today: '/', progress: '/fortschritt', settings: '/einstellungen/erinnerungen' };
 
@@ -26,12 +13,17 @@ function formatInt(value) {
   return value < 0 && n !== 0 ? '-' + s : s;
 }
 
-function mealReminder(meal) {
+/**
+ * A logging reminder at a user-chosen time. The optional label (e.g. "Nach dem Training") is the
+ * title; without one a neutral title is used. `key` makes the tag unique per reminder.
+ */
+function logReminder(label, key) {
+  const title = String(label || '').trim();
   return {
-    title: MEAL_TITLES[meal] || 'Mahlzeit erfassen',
-    body: MEAL_BODIES[meal] || 'Tippe hier, um deine Mahlzeit zu erfassen.',
+    title: title || 'Zeit zum Erfassen',
+    body: 'Tippe hier, um dein Essen zu erfassen.',
     url: URLS.today,
-    tag: 'reminder-' + meal,
+    tag: 'reminder-' + String(key || ''),
   };
 }
 
@@ -68,4 +60,4 @@ function testMessage() {
   };
 }
 
-module.exports = { URLS, formatInt, mealReminder, weeklySummary, testMessage };
+module.exports = { URLS, formatInt, logReminder, weeklySummary, testMessage };

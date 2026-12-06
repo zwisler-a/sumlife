@@ -1,13 +1,5 @@
-// T12 nutrition extras: water, flags, micronutrients, food-quality feedback.
+// T12 nutrition extras: flags, micronutrients, food-quality feedback.
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_WATER_GOAL_ML,
-  isValidWaterAmount,
-  isValidWaterGoal,
-  waterGoalMl,
-  waterProgress,
-  waterTotalMl,
-} from './water';
 import {
   combinedFoodFlags,
   flagConflicts,
@@ -23,36 +15,7 @@ import type { NutrientSet } from './types';
 
 const n = (patch: Partial<NutrientSet>): NutrientSet => ({ ...emptyNutrients(), ...patch });
 
-describe('water', () => {
-  it('defaults the goal to 2 l', () => {
-    expect(waterGoalMl(undefined)).toBe(2000);
-    expect(waterGoalMl({ water_goal_ml: 0 })).toBe(DEFAULT_WATER_GOAL_ML);
-    expect(waterGoalMl({ water_goal_ml: 2500 })).toBe(2500);
-  });
-
-  it('sums entries and ignores deleted ones', () => {
-    const entries = [{ ml: 250 }, { ml: 500 }, { ml: 300, deleted: true }];
-    expect(waterTotalMl(entries)).toBe(750);
-    expect(waterProgress(entries, 1000)).toEqual({
-      totalMl: 750,
-      goalMl: 1000,
-      ratio: 0.75,
-      remainingMl: 250,
-      reached: false,
-    });
-    expect(waterProgress([{ ml: 2100 }], 2000)).toMatchObject({ reached: true, remainingMl: 0 });
-    expect(waterProgress([], 0).goalMl).toBe(2000);
-  });
-
-  it('validates amounts and goals', () => {
-    expect(isValidWaterAmount(250)).toBe(true);
-    expect(isValidWaterAmount(0)).toBe(false);
-    expect(isValidWaterAmount(6000)).toBe(false);
-    expect(isValidWaterGoal(2000)).toBe(true);
-    expect(isValidWaterGoal(100)).toBe(false);
-    expect(isValidWaterGoal(Number.NaN)).toBe(false);
-  });
-
+describe('profile', () => {
   it('profile schema defaults the new fields for older records', () => {
     const parsed = profileSchema.parse({
       id: 'abcdefghijklmno',
@@ -72,8 +35,30 @@ describe('water', () => {
       sources: null,
       onboarded: true,
     });
-    expect(parsed.water_goal_ml).toBe(0);
     expect(parsed.diet_prefs).toBeNull();
+  });
+
+  it('ignores a stale water_goal_ml of records from before ADR-0070', () => {
+    const parsed = profileSchema.parse({
+      id: 'abcdefghijklmno',
+      owner: 'abcdefghijklmnp',
+      modified_at: 1,
+      deleted: false,
+      birth_year: 0,
+      sex: '',
+      height_cm: 0,
+      activity: '',
+      goal: '',
+      pace_kg_week: 0,
+      show_calories: true,
+      no_numbers: false,
+      activity_adjust: '',
+      macro_mode: '',
+      sources: null,
+      onboarded: true,
+      water_goal_ml: 2500,
+    });
+    expect(parsed).not.toHaveProperty('water_goal_ml');
   });
 });
 

@@ -12,13 +12,13 @@ import {
   type AiReviewItem,
 } from './ai';
 import { emptyNutrients } from './nutrition';
-import type { AiMealResult } from './api';
+import type { AiFoodsResult } from './api';
 import { foodSchema } from './schemas';
 import { logEntrySchema } from './schemas';
 
 const per100 = (kcal: number, protein = 0) => ({ ...emptyNutrients(), kcal, protein_g: protein });
 
-const result: AiMealResult = {
+const result: AiFoodsResult = {
   items: [
     { name_de: 'Roggenbrot', grams: 90.4, confidence: 'high', nutrients_per_100: per100(259, 8.5) },
     {
@@ -33,7 +33,7 @@ const result: AiMealResult = {
 };
 
 describe('AI review list', () => {
-  it('builds rows from a meal result with rounded grams, kJ and the match', () => {
+  it('builds rows from a foods result with rounded grams, kJ and the match', () => {
     const rows = reviewItemsFromResult(result);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({
@@ -101,7 +101,6 @@ describe('confirming rows', () => {
 
     const entry = buildAiEntry({ ...row, name: 'Roggenbrot hell' }, 'abcdefghijklmn1', {
       date: '2026-12-06',
-      meal: 'breakfast',
       logged_at: 1000,
       input_method: 'photo',
     });

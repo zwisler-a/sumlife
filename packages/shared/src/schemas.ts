@@ -37,7 +37,6 @@ export const servingSchema = z.object({
   grams: z.number().finite().positive(),
 }) satisfies z.ZodType<Serving>;
 
-export const mealSchema = z.enum(['breakfast', 'lunch', 'dinner', 'snacks']);
 export const unitSchema = z.enum(['g', 'ml', 'piece', 'serving']);
 export const baseUnitSchema = z.enum(['g', 'ml']);
 export const inputMethodSchema = z.enum([
@@ -128,8 +127,6 @@ export const profileSchema = z.object({
   onboarded: z.boolean(),
   /** T02: optional target weight in kg; 0 = not set. Defaults to 0 for older records. */
   target_weight_kg: z.number().nonnegative().default(0),
-  /** T12: daily water goal in ml; 0 = default (2 l). Defaults to 0 for older records. */
-  water_goal_ml: z.number().nonnegative().default(0),
   /** T12: diet preferences and avoided allergens (see flags.ts); null = none. */
   diet_prefs: z.array(z.string()).nullable().default(null),
   /** T16: separate targets for training and rest days (NUT-9). Defaults to off. */
@@ -206,14 +203,12 @@ export const mealTemplateItemSchema = z.object({
 export const mealTemplateSchema = z.object({
   ...syncFields,
   name: z.string().min(1),
-  meal: mealSchema,
   items: z.array(mealTemplateItemSchema),
 });
 
 export const logEntrySchema = z.object({
   ...syncFields,
   date: localDateSchema,
-  meal: mealSchema,
   logged_at: z.number().int().nonnegative(),
   food: optionalRelationSchema,
   recipe: optionalRelationSchema,
@@ -238,15 +233,10 @@ export const weightEntrySchema = z.object({
   external_id: z.string(),
 });
 
-export const waterEntrySchema = z.object({
-  ...syncFields,
-  date: localDateSchema,
-  ml: z.number().positive(),
-});
-
 export const reminderSchema = z.object({
   ...syncFields,
-  meal: mealSchema,
+  /** Optional free-text label shown in the notification ('' = none). */
+  label: z.string().max(60).default(''),
   local_time: localTimeSchema,
   enabled: z.boolean(),
 });
@@ -314,7 +304,6 @@ export type MealTemplateRecord = z.infer<typeof mealTemplateSchema>;
 export type MealTemplateItem = z.infer<typeof mealTemplateItemSchema>;
 export type LogEntryRecord = z.infer<typeof logEntrySchema>;
 export type WeightEntryRecord = z.infer<typeof weightEntrySchema>;
-export type WaterEntryRecord = z.infer<typeof waterEntrySchema>;
 export type ReminderRecord = z.infer<typeof reminderSchema>;
 export type ActivityDayRecord = z.infer<typeof activityDaySchema>;
 export type WorkoutRecord = z.infer<typeof workoutSchema>;
@@ -333,7 +322,6 @@ export const collectionSchemas = {
   meal_templates: mealTemplateSchema,
   log_entries: logEntrySchema,
   weight_entries: weightEntrySchema,
-  water_entries: waterEntrySchema,
   reminders: reminderSchema,
   activity_days: activityDaySchema,
   workouts: workoutSchema,

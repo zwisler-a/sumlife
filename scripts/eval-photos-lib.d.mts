@@ -1,9 +1,9 @@
 // Types for eval-photos-lib.mjs (used by server/tests/gemini.live.test.ts).
-import type { AiLabelResult, AiMealResult } from '@sumlife/shared';
+import type { AiLabelResult, AiFoodsResult } from '@sumlife/shared';
 
 export type GeminiSettings = { apiKey: string; model: string; apiBase: string; mock: boolean };
 export type GeminiRequestResult =
-  | { ok: true; value: AiMealResult | AiLabelResult; attempts: number; ms: number }
+  | { ok: true; value: AiFoodsResult | AiLabelResult; attempts: number; ms: number }
   | {
       ok: false;
       error: { code: string; status: number; message: string };

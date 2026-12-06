@@ -11,7 +11,6 @@ const SYNCED_COLLECTIONS = [
   'meal_templates',
   'log_entries',
   'weight_entries',
-  'water_entries',
   'reminders',
   'activity_days',
   'workouts',

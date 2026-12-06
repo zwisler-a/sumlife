@@ -1,13 +1,13 @@
 /**
- * Pure logic for AI logging (T11, LOG-9/LOG-10): the review list built from an `AiMealResult`,
+ * Pure logic for AI logging (T11, LOG-9/LOG-10): the review list built from an `AiFoodsResult`,
  * its totals and validation, image downscale dimensions, and turning confirmed items into
  * foods (source "ai") and log entries.
  */
-import type { AiItem, AiMealResult } from './api';
+import type { AiItem, AiFoodsResult } from './api';
 import { AI_IMAGE_MAX_EDGE_PX } from './api';
 import { completeEnergy, roundNutrients, scaleNutrients, sumNutrients } from './nutrition';
 import type { LogEntryDraft } from './recipes';
-import type { InputMethod, Meal, NutrientSet } from './types';
+import type { InputMethod, NutrientSet } from './types';
 
 export type AiConfidence = AiItem['confidence'];
 
@@ -26,8 +26,8 @@ export type AiReviewItem = {
   base_unit: 'g' | 'ml';
 };
 
-/** Review rows for an AI meal result, in the order the AI returned them. */
-export function reviewItemsFromResult(result: AiMealResult, keyPrefix = 'ai'): AiReviewItem[] {
+/** Review rows for an AI foods result, in the order the AI returned them. */
+export function reviewItemsFromResult(result: AiFoodsResult, keyPrefix = 'ai'): AiReviewItem[] {
   return result.items.map((item, i) => ({
     key: `${keyPrefix}-${i}`,
     name: item.name_de,
@@ -121,12 +121,11 @@ export function aiFoodFields(item: Pick<AiReviewItem, 'name' | 'nutrients_per_10
 export function buildAiEntry(
   item: AiReviewItem,
   foodId: string,
-  context: { date: string; meal: Meal; logged_at: number; input_method: InputMethod },
+  context: { date: string; logged_at: number; input_method: InputMethod },
 ): LogEntryDraft {
   const grams = Math.round((item.grams ?? 0) * 10) / 10;
   return {
     date: context.date,
-    meal: context.meal,
     logged_at: context.logged_at,
     food: foodId,
     recipe: '',

@@ -215,7 +215,6 @@ describe('export document', () => {
         'reminders',
         'share_links',
         'targets',
-        'water_entries',
         'weight_entries',
         'workouts',
       ].sort(),

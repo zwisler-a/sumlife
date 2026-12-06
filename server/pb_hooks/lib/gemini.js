@@ -110,7 +110,7 @@ const SYSTEM_PROMPT =
   'Nährwerttabelle findet (z. B. "Vollkornbrot", "Ei, gekocht", "Kartoffeln, gekocht"). ' +
   'Nährwerte gelten immer pro 100 g (bei Getränken pro 100 ml) des verzehrfertigen Lebensmittels.';
 
-const MEAL_RULES = [
+const FOOD_RULES = [
   'Zerlege die Mahlzeit in einzelne, sichtbare bzw. genannte Bestandteile (z. B. Nudeln, Soße, Käse getrennt), höchstens 12 Positionen.',
   'Schätze für jede Position die verzehrte Menge in Gramm (Getränke in ml, als "grams" angeben).',
   'Portionsgrößen: Nutze Teller (ca. 26 cm), Besteck, Hände, Gläser und Verpackungen im Bild als Größenreferenz. Typische Referenzen: 1 Scheibe Brot ≈ 45 g, 1 Brötchen ≈ 60 g, 1 Ei (M) ≈ 58 g, 1 Apfel ≈ 180 g, 1 EL Öl ≈ 10 g, 1 TL Zucker ≈ 5 g, 1 Glas ≈ 200 ml, gekochte Nudeln als Hauptgericht ≈ 250 g, Reis als Beilage ≈ 180 g.',
@@ -132,7 +132,7 @@ function numberedRules(rules) {
 function buildPhotoPrompt() {
   return (
     'Analysiere das Foto einer Mahlzeit und bestimme alle Lebensmittel mit geschätzter Menge.\n' +
-    numberedRules(MEAL_RULES)
+    numberedRules(FOOD_RULES)
   );
 }
 
@@ -146,7 +146,7 @@ function buildTextPrompt(text) {
     'Die Person beschreibt in eigenen Worten, was sie gegessen oder getrunken hat. Bestimme alle ' +
     'Lebensmittel mit Menge.\n' +
     numberedRules(
-      MEAL_RULES.slice(0, 1).concat([
+      FOOD_RULES.slice(0, 1).concat([
         'Übernimm genannte Mengen exakt ("2 Eier" = 2 × 58 g, "200 g Quark" = 200 g, "eine Scheibe" = 1 Scheibe). Ohne Mengenangabe nimm eine übliche Portion für Erwachsene an.',
         'Gib Nährwerte pro 100 g für die zubereitete Form an. Markennamen darfst du übernehmen.',
         'confidence: "high" bei genannter Menge und eindeutigem Lebensmittel, "medium" bei geschätzter Menge, "low" bei unklarem Lebensmittel.',
@@ -205,8 +205,8 @@ function nutrientsSchema(withKj) {
   };
 }
 
-/** responseSchema for photo/text → AiMealResult (kJ is derived server-side). */
-const MEAL_RESPONSE_SCHEMA = {
+/** responseSchema for photo/text → AiFoodsResult (kJ is derived server-side). */
+const FOODS_RESPONSE_SCHEMA = {
   type: 'OBJECT',
   properties: {
     items: {
@@ -282,7 +282,7 @@ function buildGenerateRequest(kind, input) {
     contents: [{ role: 'user', parts: parts }],
     generationConfig: {
       responseMimeType: 'application/json',
-      responseSchema: kind === 'label' ? LABEL_RESPONSE_SCHEMA : MEAL_RESPONSE_SCHEMA,
+      responseSchema: kind === 'label' ? LABEL_RESPONSE_SCHEMA : FOODS_RESPONSE_SCHEMA,
       temperature: kind === 'label' ? 0 : 0.2,
       maxOutputTokens: 4096,
     },
@@ -436,11 +436,11 @@ const MAX_ITEMS = 20;
 const MAX_ITEM_GRAMS = 5000;
 
 /**
- * Validates the model output for photo/text against AiMealResult. Single implausible items are
+ * Validates the model output for photo/text against AiFoodsResult. Single implausible items are
  * dropped (reported in `dropped`); the result is invalid when the shape is wrong or every item
  * was dropped. Returns { ok: true, value, dropped } or { ok: false, error }.
  */
-function validateMealResult(raw) {
+function validateFoodsResult(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { ok: false, error: 'Antwort ist kein Objekt' };
   }
@@ -448,7 +448,7 @@ function validateMealResult(raw) {
   const items = [];
   const dropped = [];
   for (const rawItem of raw.items.slice(0, MAX_ITEMS)) {
-    const result = validateMealItem(rawItem);
+    const result = validateFoodsItem(rawItem);
     if (result.ok) items.push(result.value);
     else dropped.push(result.error);
   }
@@ -461,7 +461,7 @@ function validateMealResult(raw) {
   return { ok: true, value: value, dropped: dropped };
 }
 
-function validateMealItem(raw) {
+function validateFoodsItem(raw) {
   if (!raw || typeof raw !== 'object') return { ok: false, error: 'Position ist kein Objekt' };
   const name = cleanString(raw.name_de, 120);
   if (!name) return { ok: false, error: 'name_de fehlt' };
@@ -529,7 +529,7 @@ function knownKeys(list, keys) {
 }
 
 function validateResult(kind, raw) {
-  return kind === 'label' ? validateLabelResult(raw) : validateMealResult(raw);
+  return kind === 'label' ? validateLabelResult(raw) : validateFoodsResult(raw);
 }
 
 // ---------------------------------------------------------------- retry / backoff
@@ -1266,7 +1266,7 @@ module.exports = {
   DEFAULT_RATE_LIMIT_PER_MINUTE,
   AI_ERRORS,
   MOCK_SCENARIOS,
-  MEAL_RESPONSE_SCHEMA,
+  FOODS_RESPONSE_SCHEMA,
   LABEL_RESPONSE_SCHEMA,
   SYSTEM_PROMPT,
   aiError,
@@ -1278,7 +1278,7 @@ module.exports = {
   extractCandidateText,
   parseModelJson,
   normalizeNutrients,
-  validateMealResult,
+  validateFoodsResult,
   validateLabelResult,
   validateResult,
   retryDelayMs,

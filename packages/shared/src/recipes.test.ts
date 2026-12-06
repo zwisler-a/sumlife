@@ -17,6 +17,7 @@ import {
   validateCustomFood,
   validateRecipe,
   type CustomFoodDraft,
+  type LogTarget,
 } from './recipes';
 import { isValidGtin } from './gtin';
 import type { RecipeItem } from './schemas';
@@ -51,7 +52,7 @@ const banana: RecipeItem = {
 };
 const items = [oats, milk, banana];
 
-const target = { date: '2026-12-06', meal: 'breakfast' as const, logged_at: 1_000 };
+const target: LogTarget = { date: '2026-12-06', logged_at: 1_000 };
 
 describe('recipes', () => {
   it('sums totals and divides by yield', () => {
@@ -84,7 +85,6 @@ describe('recipes', () => {
       grams: 260,
       input_method: 'recipe',
       date: '2026-12-06',
-      meal: 'breakfast',
       logged_at: 1_000,
     });
     expect(one.nutrients.kcal).toBeCloseTo(309.9, 6);
@@ -142,7 +142,7 @@ describe('recipes', () => {
   });
 });
 
-describe('meal templates', () => {
+describe('templates (Vorlagen)', () => {
   const entries = [
     {
       food: 'apfel',
@@ -187,14 +187,15 @@ describe('meal templates', () => {
     expect(templateTotals(tplItems).kcal).toBeCloseTo(403.5, 6);
   });
 
-  it('turns a template into log entries for the target date and meal', () => {
+  it('turns a template into log entries at the target date and time', () => {
     const tpl = { items: templateItemsFromEntries(entries) };
-    const logged = entriesFromTemplate(tpl, { date: '2026-12-07', meal: 'lunch', logged_at: 5 });
+    const logged = entriesFromTemplate(tpl, { date: '2026-12-07', logged_at: 5 });
     expect(logged).toHaveLength(2);
     expect(logged.every((e) => e.input_method === 'template' && e.date === '2026-12-07')).toBe(
       true,
     );
-    expect(logged.map((e) => e.meal)).toEqual(['lunch', 'lunch']);
+    expect(logged.map((e) => e.logged_at)).toEqual([5, 5]);
+    expect(logged[0]).not.toHaveProperty('meal');
     expect(logged[0]).toMatchObject({
       food: 'apfel',
       recipe: '',

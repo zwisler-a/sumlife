@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import type { AiLabelResult, AiMealResult, NutrientSet } from '@sumlife/shared';
+import type { AiLabelResult, AiFoodsResult, NutrientSet } from '@sumlife/shared';
 
 export type Kind = 'photo' | 'label' | 'text';
 export type HttpRequest = {
@@ -24,7 +24,7 @@ export type AiErr = {
   data: Record<string, unknown>;
 };
 export type RunResult =
-  | { ok: true; value: AiMealResult | AiLabelResult; attempts: number }
+  | { ok: true; value: AiFoodsResult | AiLabelResult; attempts: number }
   | { ok: false; error: AiErr; attempts: number; detail: string };
 export type Validation<T> =
   { ok: true; value: T; dropped?: string[] } | { ok: false; error: string };
@@ -57,7 +57,7 @@ export type GeminiLib = {
   MAX_ATTEMPTS: number;
   AI_ERRORS: Record<string, { status: number; message: string }>;
   MOCK_SCENARIOS: string[];
-  MEAL_RESPONSE_SCHEMA: Json;
+  FOODS_RESPONSE_SCHEMA: Json;
   LABEL_RESPONSE_SCHEMA: Json;
   SYSTEM_PROMPT: string;
   aiError(code: string, data?: Json): AiErr;
@@ -69,7 +69,7 @@ export type GeminiLib = {
   extractCandidateText(res: unknown): { ok: true; text: string } | { ok: false; code: string };
   parseModelJson(text: string): unknown;
   normalizeNutrients(raw: unknown): Validation<NutrientSet>;
-  validateMealResult(raw: unknown): Validation<AiMealResult>;
+  validateFoodsResult(raw: unknown): Validation<AiFoodsResult>;
   validateLabelResult(raw: unknown): Validation<AiLabelResult>;
   retryDelayMs(attempt: number, retryAfter: unknown, baseMs?: number): number;
   runGemini(kind: Kind, input: Input, deps: Deps): RunResult;

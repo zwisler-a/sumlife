@@ -110,26 +110,24 @@ describe('share links', () => {
       entries: [
         {
           date: '2026-03-01',
-          meal: 'lunch',
           name: 'Reis',
           quantity: 150,
           unit: 'g',
           grams: 150,
-          logged_at: 2,
+          logged_at: Date.UTC(2026, 2, 1, 12, 30),
           nutrients: n(200, 4),
         },
         {
           date: '2026-03-01',
-          meal: 'breakfast',
           name: 'Ei',
           quantity: 1,
           unit: 'piece',
           grams: 60,
-          logged_at: 1,
+          logged_at: Date.UTC(2026, 2, 1, 7, 5),
           nutrients: n(90, 7),
         },
-        { date: '2026-03-02', meal: 'dinner', name: 'Gelöscht', nutrients: n(999), deleted: true },
-        { date: '2026-02-28', meal: 'dinner', name: 'Vorher', nutrients: n(500) },
+        { date: '2026-03-02', name: 'Gelöscht', nutrients: n(999), deleted: true },
+        { date: '2026-02-28', name: 'Vorher', nutrients: n(500) },
       ],
       weights: [
         { measured_at: Date.UTC(2026, 2, 2, 7), weight_kg: 80.2, body_fat_pct: 20 },
@@ -147,6 +145,7 @@ describe('share links', () => {
       profile: { training_days: true, day_type_overrides: { '2026-03-01': 'training' } },
       now: Date.UTC(2026, 2, 4),
       localDate: utcDate,
+      localTime: (ms: number) => new Date(ms).toISOString().slice(11, 16),
     });
     expect(() => shareReportSchema.parse(report)).not.toThrow();
     expect(report.owner_name).toBe('Anna');
@@ -156,7 +155,10 @@ describe('share links', () => {
       ['2026-03-03', 'training', 0, 2500], // workout
     ]);
     expect(report.days[0]!.nutrients).toMatchObject({ protein_g: 11, fibre_g: 6, salt_g: 0.2 });
-    expect(report.days[0]!.entries.map((e) => e.name)).toEqual(['Ei', 'Reis']);
+    expect(report.days[0]!.entries.map((e) => [e.time, e.name])).toEqual([
+      ['07:05', 'Ei'],
+      ['12:30', 'Reis'],
+    ]);
     expect(report.weights.map((w) => w.weight_kg)).toEqual([80.5, 80.2]);
     expect(report.targets.map((x) => [x.valid_from, x.day_type, x.kcal])).toEqual([
       ['2026-01-01', 'training', 2500],

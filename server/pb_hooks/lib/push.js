@@ -231,20 +231,6 @@ function findAll(app, collection, filter, params, sort) {
   return out;
 }
 
-/** Meals with at least one (not deleted) log entry on a local date. */
-function loggedMealsOn(app, owner, date) {
-  const entries = findAll(app, 'log_entries', 'owner = {:o} && date = {:d} && deleted = false', {
-    o: owner,
-    d: date,
-  });
-  const meals = [];
-  for (const e of entries) {
-    const meal = e.getString('meal');
-    if (meals.indexOf(meal) < 0) meals.push(meal);
-  }
-  return meals;
-}
-
 /**
  * Numbers for the Monday summary of the week before `mondayDate` (local dates in `tz`).
  * The target is the average of the per-day targets of the logged days, computed like Heute and
@@ -396,12 +382,8 @@ function runSchedule(app, nowMs, owner) {
       lastSent: plain(sub).last_sent || {},
       clock: clock,
     };
-    let due = schedule.dueNotifications(input);
+    const due = schedule.dueNotifications(input);
     if (due.length === 0) continue;
-    if (due.some((d) => d.kind === 'meal')) {
-      input.loggedMeals = loggedMealsOn(app, owner, due[0].date);
-      due = schedule.dueNotifications(input);
-    }
 
     // Claim before sending: concurrent runs (cron + manual trigger) must not send twice.
     const today = clock(tz, nowMs).date;
@@ -426,7 +408,7 @@ function runSchedule(app, nowMs, owner) {
       const payload =
         item.kind === 'weekly'
           ? messages.weeklySummary(weeklyStats(app, owner, item.date, tz))
-          : messages.mealReminder(item.meal);
+          : messages.logReminder(item.label, item.key.replace('reminder:', ''));
       const result = sendToSubscription(app, sub, payload, vapid, nowMs);
       if (result.gone) {
         report.removed++;

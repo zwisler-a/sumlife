@@ -19,7 +19,6 @@ const OWNED_COLLECTIONS = [
   { name: 'profiles', field: 'owner' },
   { name: 'targets', field: 'owner' },
   { name: 'weight_entries', field: 'owner' },
-  { name: 'water_entries', field: 'owner' },
   { name: 'reminders', field: 'owner' },
   { name: 'activity_days', field: 'owner' },
   { name: 'workouts', field: 'owner' },

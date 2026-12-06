@@ -214,13 +214,14 @@ function targetValues(t) {
 /**
  * Assembles the report document (shape: shareReportSchema in @sumlife/shared).
  * input: { link: {from_date,to_date,expires_at}, ownerName, entries, weights, targets, workouts,
- *          profile, now (ms), localDate: (ms) => 'YYYY-MM-DD' }
+ *          profile, now (ms), localDate: (ms) => 'YYYY-MM-DD', localTime?: (ms) => 'HH:MM' }
  * Records are plain objects; deleted ones are ignored.
  */
 function buildReport(input) {
   const from = input.link.from_date;
   const to = input.link.to_date;
   const localDate = input.localDate;
+  const localTime = input.localTime || (() => '');
   const live = (list) => (list || []).filter((r) => r && !r.deleted);
 
   const workoutDates = {};
@@ -254,7 +255,7 @@ function buildReport(input) {
       nutrients: sum,
       target: target ? targetValues(target) : null,
       entries: entries.map((e) => ({
-        meal: String(e.meal || ''),
+        time: num(e.logged_at) > 0 ? localTime(num(e.logged_at)) : '',
         name: String(e.name || ''),
         quantity: num(e.quantity),
         unit: String(e.unit || ''),
@@ -366,6 +367,10 @@ function reportForLink(app, link, nowMs) {
     profile: profiles[0] || null,
     now: nowMs,
     localDate: (ms) => clock(tz, ms).date,
+    localTime: (ms) => {
+      const m = clock(tz, ms).minutes;
+      return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60);
+    },
   });
 }
 
