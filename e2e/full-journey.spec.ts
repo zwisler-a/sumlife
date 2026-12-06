@@ -296,7 +296,7 @@ async function journey(page: Page, label: string) {
     collections: Record<string, { deleted?: boolean; name?: string; weight_kg?: number }[]>;
   };
   expect(doc.user.email).toBe(email);
-  const live = (rows: { deleted?: boolean }[] = []) => rows.filter((r) => !r.deleted);
+  const live = <T extends { deleted?: boolean }>(rows: T[] = []) => rows.filter((r) => !r.deleted);
   expect(live(doc.collections.log_entries)).toHaveLength(17);
   expect(live(doc.collections.recipes).map((r) => r.name)).toEqual(['Quark mit Haferflocken']);
   expect(live(doc.collections.meal_templates).map((r) => r.name)).toEqual(['Mein Mittag']);
