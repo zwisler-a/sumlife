@@ -1,0 +1,28 @@
+export const barcode = {
+  scannerLabel: 'Barcode-Scanner',
+  videoLabel: 'Kamerabild',
+  aimHint: 'Halte den Barcode in den Rahmen.',
+  starting: 'Kamera wird gestartet …',
+  scanning: 'Suche nach Barcode …',
+  detected: 'Barcode erkannt',
+  torchOn: 'Licht einschalten',
+  torchOff: 'Licht ausschalten',
+  deniedTitle: 'Kein Zugriff auf die Kamera',
+  deniedText:
+    'Erlaube den Kamerazugriff in den Browser-Einstellungen für diese Seite oder gib die Nummer unten von Hand ein.',
+  unavailableTitle: 'Keine Kamera verfügbar',
+  unavailableText:
+    'Dieses Gerät oder dieser Browser stellt keine Kamera bereit. Gib die Nummer unten von Hand ein.',
+  busyTitle: 'Kamera ist belegt',
+  busyText: 'Eine andere App verwendet gerade die Kamera. Schließe sie und versuche es erneut.',
+  errorTitle: 'Kamera konnte nicht gestartet werden',
+  errorText: 'Versuche es erneut oder gib die Nummer unten von Hand ein.',
+  manualTitle: 'Nummer eingeben',
+  manualLabel: 'EAN / Barcode-Nummer',
+  manualHint: '8, 12 oder 13 Ziffern unter dem Barcode',
+  manualSubmit: 'Übernehmen',
+  manualInvalid: 'Ungültige Nummer. Bitte 8, 12 oder 13 Ziffern mit korrekter Prüfziffer eingeben.',
+  resultTitle: 'Erkannter Barcode',
+  resultLookupHint: 'Die Produktsuche zu diesem Barcode folgt in Kürze.',
+  rescan: 'Erneut scannen',
+} as const;

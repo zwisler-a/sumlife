@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { t } from '../../i18n';
 import { EmptyState, Sheet, cn } from '../../components/ui';
 import { ADD_SHEET_TABS, useAddSheet, type AddSheetTab } from '../../app/AddSheetContext';
+import { BarcodeScanPanel } from '../barcode';
 
 /** Add sheet opened by the central + button. Tabs are placeholders until T07/T11 fill them. */
 export function AddSheet() {
@@ -42,7 +43,11 @@ function AddSheetTabs({ initialTab }: { initialTab: AddSheetTab }) {
         ))}
       </div>
       <div role="tabpanel" id={`add-panel-${tab}`} aria-labelledby={`add-tab-${tab}`}>
-        <EmptyState title={t(`addSheet.tabs.${tab}`)} description={t('addSheet.placeholder')} />
+        {tab === 'barcode' ? (
+          <BarcodeScanPanel />
+        ) : (
+          <EmptyState title={t(`addSheet.tabs.${tab}`)} description={t('addSheet.placeholder')} />
+        )}
       </div>
     </>
   );

@@ -19,7 +19,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.7",
-    "zod": "^4.1.12"
+    "zod": "^4.1.12",
+    "zxing-wasm": "3.1.8"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
