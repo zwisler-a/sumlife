@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { normalizeBarcode, type NormalizedBarcode } from '@sumlife/shared';
 import { t, type MessageKey } from '../../i18n';
-import { Button, Input, Spinner, cn } from '../../components/ui';
+import { Button, Input, cn } from '../../components/ui';
 import {
   CAMERA_CONSTRAINTS,
   cameraSupported,
@@ -174,7 +174,13 @@ export function BarcodeScanner({ onDetected, className }: BarcodeScannerProps) {
       )}
 
       <p role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted">
-        {state === 'starting' && <Spinner size="sm" />}
+        {state === 'starting' && (
+          // decorative: the UI kit Spinner is its own status region and must not nest here
+          <span
+            aria-hidden="true"
+            className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent"
+          />
+        )}
         {state === 'starting' && t('barcode.starting')}
         {state === 'scanning' && `${t('barcode.scanning')} ${t('barcode.aimHint')}`}
         {state === 'detected' && t('barcode.detected')}
