@@ -3,7 +3,7 @@
 //
 // - Product lookup: v2 product API (https://world.openfoodfacts.org/api/v2/product/<code>).
 // - Text search: search-a-licious (https://search.openfoodfacts.org/search); the legacy
-//   /cgi/search.pl endpoint requires an account (ADR pending-T04-open-food-facts).
+//   /cgi/search.pl endpoint requires an account (ADR-0022).
 // - OFF_MOCK=1 serves recorded responses from pb_hooks/fixtures/off/ (no network), used by e2e
 //   and docker:test. Fixtures are recorded with server/scripts/import-off-fixtures.mjs.
 

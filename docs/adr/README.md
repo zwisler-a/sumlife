@@ -23,3 +23,6 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0017](0017-sync-engine.md) | Sync engine details (scoped foods pull, local bookkeeping, debug handle) | Accepted | T03 |
 | [0018](0018-registration-sessions-targets.md) | Registration via invite route, local-first sessions and target math conventions | Accepted | T02 |
 | [0019](0019-gemini-service.md) | Gemini service design: transport-level mock, shared retry core, in-memory images | Accepted | T05 |
+| [0020](0020-food-search.md) | FTS5 trigram index with trigger maintenance and tiered re-ranking for food search | Accepted | T04 |
+| [0021](0021-generic-food-seed.md) | Curated USDA seed (SR Legacy + Foundation) with a committed translation table | Accepted | T04 |
+| [0022](0022-open-food-facts.md) | Open Food Facts access, mapping and recorded fixtures | Accepted | T04 |

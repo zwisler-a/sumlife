@@ -1,4 +1,4 @@
-# ADR-NNNN: Open Food Facts access, mapping and recorded fixtures
+# ADR-0022: Open Food Facts access, mapping and recorded fixtures
 
 - Status: Accepted
 - Date: 2026-12-06

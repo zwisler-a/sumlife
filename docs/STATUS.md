@@ -151,7 +151,10 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - T08: custom foods get `search_text` automatically; a custom food with a barcode wins over the
     catalog in `/off/barcode`.
   - T05: match AI items via `require(`${__hooks}/lib/foods.js`).searchFoods($app, userId, name, 1)`.
-- ADRs (pending): T04-food-search, T04-generic-food-seed, T04-open-food-facts.
+- ADRs: ADR-0020 (food search), ADR-0021 (generic food seed), ADR-0022 (Open Food Facts). Merged to
+  main; merge fix: T05 AI catalog matching folds the full item name like the token-normalised
+  `search_text` and prefers exact names on ties; `e2e/ai.spec.ts` expectations adapted to the USDA
+  seed ("Cola", "Hähnchenbrust, gebraten" now match).
 - Known gaps: translations need a human review; 380 seed foods have no household serving (grams
   only); live OFF only checked manually during the build (see `docs/human-verification.md`).
 

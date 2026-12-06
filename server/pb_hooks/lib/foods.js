@@ -6,8 +6,8 @@ const CANDIDATES = 400;
 
 /**
  * FTS5 trigram index over the normalised `foods.search_text`. Maintained by SQLite triggers so it
- * stays correct for every write path (API, hooks, migrations, admin UI) — see ADR
- * pending-T04-food-search.
+ * stays correct for every write path (API, hooks, migrations, admin UI) — see
+ * ADR-0020 (food search).
  */
 const FTS_DDL = [
   "CREATE VIRTUAL TABLE IF NOT EXISTS foods_fts USING fts5(food_id UNINDEXED, text, tokenize = 'trigram')",

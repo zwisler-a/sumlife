@@ -1,4 +1,4 @@
-# ADR-NNNN: FTS5 trigram index with trigger maintenance and tiered re-ranking for food search
+# ADR-0020: FTS5 trigram index with trigger maintenance and tiered re-ranking for food search
 
 - Status: Accepted
 - Date: 2026-12-06

@@ -1,4 +1,4 @@
-# ADR-NNNN: Curated USDA seed (SR Legacy + Foundation) with a committed translation table
+# ADR-0021: Curated USDA seed (SR Legacy + Foundation) with a committed translation table
 
 - Status: Accepted
 - Date: 2026-12-06
