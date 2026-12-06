@@ -93,8 +93,10 @@ describe('mapHealthPayload rules', () => {
     const payload = emptyPayload();
     payload.weights = [{ id: 'a', time: 1, kg: 80, origin: 'x' }];
     expect(
-      mapHealthPayload(payload, { owner, sources: { weight: 'manual', activity: 'health_connect' } })
-        .weight_entries,
+      mapHealthPayload(payload, {
+        owner,
+        sources: { weight: 'manual', activity: 'health_connect' },
+      }).weight_entries,
     ).toEqual([]);
   });
 
@@ -102,8 +104,10 @@ describe('mapHealthPayload rules', () => {
     const payload = emptyPayload();
     payload.weights = [{ id: 'a', time: 1000, kg: 80, origin: 'x' }];
     payload.lean_mass = [{ id: 'l', time: 1000, kg: 61.234, origin: 'x' }];
-    const [w] = mapHealthPayload(payload, { owner, sources: { weight: 'health_connect' } })
-      .weight_entries;
+    const [w] = mapHealthPayload(payload, {
+      owner,
+      sources: { weight: 'health_connect' },
+    }).weight_entries;
     expect(w?.muscle_mass_kg).toBe(61.23);
   });
 
@@ -111,8 +115,10 @@ describe('mapHealthPayload rules', () => {
     const payload = emptyPayload();
     payload.weights = [{ id: 'a', time: 1000, kg: 80, origin: 'x' }];
     payload.body_fat = [{ id: 'f', time: 1000, pct: 90, origin: 'x' }];
-    const [w] = mapHealthPayload(payload, { owner, sources: { weight: 'health_connect' } })
-      .weight_entries;
+    const [w] = mapHealthPayload(payload, {
+      owner,
+      sources: { weight: 'health_connect' },
+    }).weight_entries;
     expect(w?.body_fat_pct).toBe(0);
   });
 

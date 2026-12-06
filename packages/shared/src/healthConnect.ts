@@ -15,12 +15,7 @@
  *   Starfit app for weight even if Garmin also writes weight).
  * - A record the user deleted in Sumlife (soft delete) is never resurrected by a later import.
  */
-import type {
-  ActivityDayRecord,
-  ProfileRecord,
-  WeightEntryRecord,
-  WorkoutRecord,
-} from './schemas';
+import type { ActivityDayRecord, ProfileRecord, WeightEntryRecord, WorkoutRecord } from './schemas';
 
 // ---------------------------------------------------------------- raw payload (native → JS)
 
