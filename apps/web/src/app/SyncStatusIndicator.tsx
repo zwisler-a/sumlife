@@ -19,11 +19,17 @@ export function useOnlineStatus(): boolean {
   );
 }
 
-export type SyncStatusView = { online: boolean; pending: number; error: boolean };
+export type SyncStatusView = {
+  online: boolean;
+  pending: number;
+  error: boolean;
+  /** Error details (German), shown as tooltip and to screen readers. */
+  message?: string;
+};
 
 /**
- * Header indicator. Placeholder in T01 (only online/offline); T03 replaces the data source
- * with `useSyncStatus()` and keeps this component's look.
+ * Header indicator: Synchronisiert / Offline / n ausstehend / Fehler. The layout feeds it from
+ * `useSyncStatus()` (T03); without a `status` prop it only shows online/offline.
  */
 export function SyncStatusIndicator({ status }: { status?: SyncStatusView }) {
   const online = useOnlineStatus();
@@ -46,7 +52,8 @@ export function SyncStatusIndicator({ status }: { status?: SyncStatusView }) {
     <p
       role="status"
       className="flex items-center gap-2 text-sm text-muted"
-      aria-label={`${t('sync.label')}: ${label}`}
+      aria-label={`${t('sync.label')}: ${label}${view.error && view.message ? ` – ${view.message}` : ''}`}
+      title={view.error ? view.message : undefined}
       data-testid="sync-status"
     >
       <span aria-hidden="true" className={cn('size-2.5 rounded-full', color)} />

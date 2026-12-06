@@ -27,7 +27,10 @@ export function newRecordId(random: (length: number) => Uint8Array = cryptoBytes
 
 function cryptoBytes(length: number): Uint8Array {
   const bytes = new Uint8Array(length);
-  globalThis.crypto.getRandomValues(bytes);
+  // Web Crypto exists in browsers and Node ≥ 19; typed locally (this package has no DOM lib).
+  (
+    globalThis as unknown as { crypto: { getRandomValues(array: Uint8Array): Uint8Array } }
+  ).crypto.getRandomValues(bytes);
   return bytes;
 }
 

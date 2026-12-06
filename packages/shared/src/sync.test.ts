@@ -42,13 +42,9 @@ describe('resolveIncoming (last-write-wins)', () => {
   });
 
   it('takes the server version when the local copy is clean, even if older', () => {
-    expect(resolveIncoming({ modified_at: 10, dirty: 0 }, { modified_at: 20 })).toBe(
-      'take-remote',
-    );
+    expect(resolveIncoming({ modified_at: 10, dirty: 0 }, { modified_at: 20 })).toBe('take-remote');
     // server is the truth for clean records (e.g. a server-side correction)
-    expect(resolveIncoming({ modified_at: 30, dirty: 0 }, { modified_at: 20 })).toBe(
-      'take-remote',
-    );
+    expect(resolveIncoming({ modified_at: 30, dirty: 0 }, { modified_at: 20 })).toBe('take-remote');
   });
 
   it('keeps a dirty local copy that is newer', () => {
@@ -56,9 +52,7 @@ describe('resolveIncoming (last-write-wins)', () => {
   });
 
   it('replaces a dirty local copy that is older', () => {
-    expect(resolveIncoming({ modified_at: 10, dirty: 1 }, { modified_at: 20 })).toBe(
-      'take-remote',
-    );
+    expect(resolveIncoming({ modified_at: 10, dirty: 1 }, { modified_at: 20 })).toBe('take-remote');
   });
 
   it('keeps the dirty local copy on a tie', () => {
