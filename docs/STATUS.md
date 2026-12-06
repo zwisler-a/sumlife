@@ -1167,3 +1167,24 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     uncommitted work (onboarding, recipe import).
 - Known gaps: titles are per route, not per record (the recipe editor does not show the recipe
   name).
+
+## Integrator fix pass — Add sheet tab row (mobile)
+
+- Status: done
+- Summary:
+  - The add sheet's tab row (`features/logging/AddSheet.tsx`) no longer scrolls sideways: chips
+    wrap and grow to fill the row, so at 390 px all five (Zuletzt, Suche, Barcode, Foto, Text) are
+    on one row and at 200 % text they wrap instead of being cut off.
+  - ARIA tabs keyboard pattern: roving tabindex (only the selected tab is a Tab stop), Arrow
+    Left/Right (wrapping), Home, End move focus; Enter/Space selects (manual activation, so
+    arrowing past "Barcode" does not start the camera).
+  - Tests: `app/app.test.tsx` covers tabindex, arrow/Home/End focus moves, that focus alone does
+    not select, and Enter selecting with the panel following. `e2e/full-a11y.spec.ts` (font
+    scaling, 390 px) checks every tab is fully inside the viewport and unclipped, all on one row
+    and without sideways scroll at 100 %, and still fully shown at 200 %.
+  - ADR-0057.
+  - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes, run in a clean worktree because main has other
+    uncommitted work (recipe import).
+- Known gaps: `features/share/release3.test.tsx` "day type toggle" failed once and passed on the
+  rerun (it reads `day-type-source` right after the override is stored, before the label updates);
+  unrelated to this change, left as is.

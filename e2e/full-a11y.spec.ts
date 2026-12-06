@@ -327,6 +327,38 @@ test.describe('font scaling 200 %', () => {
     await expectFullyShown(page, nav.getByRole('button', { name: 'Hinzufügen' }), 'nav add');
   });
 
+  test('add sheet: every input tab is fully shown at phone width (ADR-0057)', async ({ page }) => {
+    const user = await createOnboardedUser();
+    await signIn(page, user);
+    await page.goto('/');
+    await waitForSyncReady(page, user.id);
+    await page
+      .getByRole('navigation', { name: 'Hauptnavigation' })
+      .getByRole('button', { name: 'Hinzufügen' })
+      .click();
+    const sheet = page.getByRole('dialog', { name: 'Hinzufügen' });
+    const tablist = sheet.getByRole('tablist', { name: 'Eingabeart' });
+    const names = ['Zuletzt', 'Suche', 'Barcode', 'Foto', 'Text'];
+
+    // at 100 % all five chips sit on one row, none cut off at the right edge
+    for (const name of names) {
+      await expectFullyShown(page, tablist.getByRole('tab', { name }), `tab ${name} at 100 %`);
+    }
+    const tops = await tablist
+      .getByRole('tab')
+      .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    expect.soft(new Set(tops).size, 'tabs on one row at 100 %').toBe(1);
+    const sideways = await tablist.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+    expect.soft(sideways, 'tab row scrolls sideways').toBe(false);
+
+    // at 200 % the chips wrap onto more rows instead of hiding off-screen
+    await scaleText(page);
+    for (const name of names) {
+      await expectFullyShown(page, tablist.getByRole('tab', { name }), `tab ${name} at 200 %`);
+    }
+    await expectNoHorizontalScroll(page, 'add sheet at 200 %');
+  });
+
   test('every app page fits the phone width', async ({ page }) => {
     test.setTimeout(120_000);
     const user = await createOnboardedUser({ name: 'Große Schrift Gabi', role: 'admin' });

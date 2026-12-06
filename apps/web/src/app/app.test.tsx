@@ -84,4 +84,39 @@ describe('app shell', () => {
       'true',
     );
   });
+
+  it('moves between add sheet tabs with the arrow keys and selects with Enter (ADR-0057)', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+    await user.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    const dialog = screen.getByRole('dialog', { name: 'Hinzufügen' });
+    const tab = (name: string) => within(dialog).getByRole('tab', { name });
+
+    // roving tabindex: only the selected tab is in the Tab order
+    expect(tab('Zuletzt')).toHaveAttribute('tabindex', '0');
+    for (const name of ['Suche', 'Barcode', 'Foto', 'Text']) {
+      expect(tab(name)).toHaveAttribute('tabindex', '-1');
+    }
+
+    tab('Zuletzt').focus();
+    await user.keyboard('{ArrowRight}');
+    expect(tab('Suche')).toHaveFocus();
+    // manual activation: focus alone does not switch the panel (no camera on "Barcode")
+    expect(tab('Zuletzt')).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(tab('Text')).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(tab('Zuletzt')).toHaveFocus();
+    await user.keyboard('{End}{ArrowLeft}');
+    expect(tab('Foto')).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    expect(tab('Foto')).toHaveAttribute('aria-selected', 'true');
+    expect(tab('Foto')).toHaveAttribute('tabindex', '0');
+    expect(tab('Zuletzt')).toHaveAttribute('tabindex', '-1');
+    expect(within(dialog).getByRole('tabpanel')).toHaveAttribute(
+      'aria-labelledby',
+      'add-tab-photo',
+    );
+  });
 });

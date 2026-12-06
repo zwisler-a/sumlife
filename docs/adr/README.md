@@ -59,3 +59,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0054](0054-toasts-move-above-open-sheets.md) | Move toasts to the top while a sheet or dialog is open; one plain confirmation at a time | Accepted | INT-TOAST-OVERLAP |
 | [0055](0055-cache-logged-foods-after-sync.md) | Cache the logged catalog foods after each sync so the offline search finds them | Accepted | INT-OFFLINE-SEARCH |
 | [0056](0056-document-title-per-route.md) | Set the document title per route ("Fortschritt – Sumlife") from a route handle | Accepted | INT-A11Y-TITLE |
+| [0057](0057-add-sheet-tabs-wrap-manual-activation.md) | Wrap the add sheet tabs instead of scrolling; ARIA tabs keyboard pattern with manual activation | Accepted | INT-ADDSHEET-TABS |

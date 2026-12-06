@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type KeyboardEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import {
   MEALS,
@@ -36,6 +36,31 @@ import {
 } from './data';
 import { PhotoPanel } from '../photo';
 import { TextPanel } from '../text-logging';
+
+/**
+ * ARIA tabs keyboard pattern with manual activation (ADR-0057): Arrow keys, Home and End move
+ * focus between the tabs; Enter/Space selects the focused tab (native button click). Focus does
+ * not select, so arrowing past "Barcode" does not start the camera.
+ */
+function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'));
+  const current = tabs.indexOf(document.activeElement as HTMLElement);
+  if (current < 0) return;
+  const last = tabs.length - 1;
+  const next =
+    event.key === 'ArrowRight'
+      ? (current + 1) % tabs.length
+      : event.key === 'ArrowLeft'
+        ? (current - 1 + tabs.length) % tabs.length
+        : event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? last
+            : null;
+  if (next === null) return;
+  event.preventDefault();
+  tabs[next]?.focus();
+}
 
 /** Add sheet opened by the central + button or a meal's "+" on the Heute view. */
 export function AddSheet() {
@@ -241,7 +266,9 @@ function AddSheetContent({
       <div
         role="tablist"
         aria-label={t('addSheet.tabsLabel')}
-        className="mb-4 flex gap-1 overflow-x-auto"
+        // wraps instead of scrolling sideways, so no chip is hidden off-screen (ADR-0057)
+        className="mb-4 flex flex-wrap gap-1"
+        onKeyDown={onTabKeyDown}
       >
         {ADD_SHEET_TABS.map((id) => (
           <button
@@ -251,9 +278,10 @@ function AddSheetContent({
             id={`add-tab-${id}`}
             aria-selected={tab === id}
             aria-controls={`add-panel-${id}`}
+            tabIndex={tab === id ? 0 : -1}
             onClick={() => setTab(id)}
             className={cn(
-              'min-h-tap shrink-0 rounded-full px-4 text-sm font-medium',
+              'min-h-tap flex-auto rounded-full px-3 text-sm font-medium',
               tab === id ? 'bg-primary text-primary-fg' : 'bg-surface-2 text-fg',
             )}
           >
