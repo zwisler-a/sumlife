@@ -154,6 +154,11 @@ export class SyncEngine {
     for (const listener of this.listeners) listener(next);
   }
 
+  /** True while realtime subscriptions are active. */
+  get realtimeActive(): boolean {
+    return this.unsubscribeRealtime !== undefined;
+  }
+
   // ------------------------------------------------------------------ lifecycle
 
   /** Starts watching local changes, timers, realtime, and runs an initial sync. */

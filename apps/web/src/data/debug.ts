@@ -13,6 +13,8 @@ export type DebugHandle = {
   repo: (collection: SyncedCollection) => unknown;
   syncNow: () => Promise<void>;
   status: () => unknown;
+  realtimeActive: () => boolean;
+  signOut: () => Promise<void>;
   enqueueAi: (kind: AiQueueKind, payload: unknown) => Promise<string>;
   aiQueue: () => Promise<unknown[]>;
 };
@@ -23,7 +25,10 @@ declare global {
   }
 }
 
-export function installDebugHandle(manager: SessionManager): void {
+export function installDebugHandle(
+  manager: SessionManager,
+  signOut: () => Promise<void>,
+): void {
   if (typeof window === 'undefined') return;
   const session = () => {
     const current = manager.get();
@@ -35,6 +40,8 @@ export function installDebugHandle(manager: SessionManager): void {
     repo: (collection) => session().repo(collection),
     syncNow: () => session().engine.syncNow(),
     status: () => manager.getStatus(),
+    realtimeActive: () => manager.get()?.engine.realtimeActive ?? false,
+    signOut,
     enqueueAi: async (kind, payload) => {
       const current = session();
       const id = await enqueueAi(current.db, kind, payload);
