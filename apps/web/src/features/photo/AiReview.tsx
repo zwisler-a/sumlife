@@ -224,7 +224,13 @@ export function AiReview({
                     label={t('aiLogging.review.name')}
                     aria-label={t('aiLogging.review.nameOf', { n: index + 1 })}
                     value={item.name}
-                    onChange={(e) => patch(item.key, { name: e.target.value })}
+                    onChange={(e) =>
+                      patch(item.key, {
+                        name: e.target.value,
+                        // a renamed AI item no longer is the matched food: it gets its own AI food
+                        ...(item.confidence ? { matched_food_id: undefined } : {}),
+                      })
+                    }
                     error={issueFor(item.key, 'name') ? t('aiLogging.review.errorName') : undefined}
                   />
                   <NumberField
