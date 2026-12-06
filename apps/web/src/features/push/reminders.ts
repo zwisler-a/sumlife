@@ -1,4 +1,5 @@
 import type { Meal, ReminderRecord } from '@sumlife/shared';
+import type { Repository } from '../../data';
 import { DEFAULT_REMINDERS } from '../onboarding/profileApi';
 
 export const REMINDER_MEALS: Meal[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
@@ -39,4 +40,18 @@ export function reminderRows(records: ReminderRecord[]): ReminderRow[] {
 
 export function isValidLocalTime(value: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+/**
+ * Updates the reminder of a meal, or creates it (switched on, default time) when there is none.
+ * Reads the current records first, so it is safe to call repeatedly in a row.
+ */
+export async function saveReminder(
+  repo: Pick<Repository<'reminders'>, 'query' | 'update' | 'put'>,
+  meal: Meal,
+  patch: Partial<Pick<ReminderRecord, 'enabled' | 'local_time'>>,
+): Promise<ReminderRecord> {
+  const row = reminderRows(await repo.query()).find((r) => r.meal === meal)!;
+  if (row.record) return repo.update(row.record.id, patch);
+  return repo.put({ meal, local_time: row.local_time, enabled: true, ...patch });
 }

@@ -89,7 +89,7 @@ routerAdd(
 );
 
 // Superuser-only: run the schedule for a given instant (operations + tests).
-// Body: { now?: epoch ms } → the run report.
+// Body: { now?: epoch ms, owner?: user id (only that user's subscriptions) } → the run report.
 routerAdd(
   'POST',
   '/api/sumlife/admin/push/run',
@@ -98,7 +98,8 @@ routerAdd(
     const body = e.requestInfo().body || {};
     const now = body.now === undefined || body.now === null ? Date.now() : Number(body.now);
     if (!isFinite(now) || now <= 0) throw new BadRequestError('Ungültiger Zeitpunkt.');
-    return e.json(200, push.runSchedule($app, now));
+    const owner = typeof body.owner === 'string' ? body.owner : '';
+    return e.json(200, push.runSchedule($app, now, owner));
   },
   $apis.requireSuperuserAuth(),
 );

@@ -1,11 +1,11 @@
-import { useId } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { Meal, ReminderRecord } from '@sumlife/shared';
 import { Button, Card, Input, Spinner, useToast } from '../../components/ui';
 import { t, type MessageKey } from '../../i18n';
 import { useLiveRecords, useRepo } from '../../data';
 import { detectPlatform } from './pushClient';
-import { reminderRows, isValidLocalTime, type ReminderRow } from './reminders';
+import { isValidLocalTime, reminderRows, saveReminder, type ReminderRow } from './reminders';
 import { usePushDevice, type PushDeviceStatus, type PushOutcome } from './usePushDevice';
 
 const STATUS_TEXT: Record<Exclude<PushDeviceStatus, 'loading'>, MessageKey> = {
@@ -122,6 +122,13 @@ function ReminderRowEditor({
 }) {
   const id = useId();
   const meal = t(`push.meals.${row.meal}`);
+  // Local copy for instant feedback (Dexie writes are async); follows the stored record
+  // whenever it changes (own write landed, or a sync from another device).
+  const source = `${row.enabled}|${row.local_time}`;
+  const [local, setLocal] = useState({ enabled: row.enabled, time: row.local_time, source });
+  if (local.source !== source) {
+    setLocal({ enabled: row.enabled, time: row.local_time, source });
+  }
   return (
     <li
       className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3 last:border-0 last:pb-0"
@@ -133,9 +140,13 @@ function ReminderRowEditor({
           type="checkbox"
           role="switch"
           className="size-5 accent-primary"
-          checked={row.enabled}
+          checked={local.enabled}
           aria-label={t('push.reminders.enabledLabel', { meal })}
-          onChange={(e) => onToggle(row, e.target.checked)}
+          onChange={(e) => {
+            const enabled = e.target.checked;
+            setLocal((l) => ({ ...l, enabled }));
+            onToggle({ ...row, local_time: local.time }, enabled);
+          }}
         />
         <label htmlFor={id} className="font-medium">
           {meal}
@@ -146,9 +157,13 @@ function ReminderRowEditor({
           type="time"
           label={t('push.reminders.time', { meal })}
           className="text-right"
-          value={row.local_time}
-          disabled={!row.enabled}
-          onChange={(e) => onTime(row, e.target.value)}
+          value={local.time}
+          disabled={!local.enabled}
+          onChange={(e) => {
+            const time = e.target.value;
+            setLocal((l) => ({ ...l, time }));
+            onTime(row, time);
+          }}
         />
       </div>
     </li>
@@ -160,25 +175,20 @@ function RemindersCard() {
   const records = useLiveRecords('reminders', (r) => r.query());
   const rows = reminderRows((records ?? []) as ReminderRecord[]);
 
-  const save = async (
-    meal: Meal,
-    record: ReminderRecord | undefined,
-    patch: Partial<ReminderRecord>,
-  ) => {
+  // Writes run one after another and look the record up again, so quick successive edits
+  // (switch on, then change the time) never create two reminders for one meal.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const save = (meal: Meal, patch: Partial<Pick<ReminderRecord, 'enabled' | 'local_time'>>) => {
     if (!repo) return;
-    if (record) {
-      await repo.update(record.id, patch);
-    } else {
-      await repo.put({ meal, local_time: '08:00', enabled: true, ...patch });
-    }
+    queue.current = queue.current.then(() => saveReminder(repo, meal, patch)).catch(() => {});
   };
 
   const onToggle = (row: ReminderRow, enabled: boolean) => {
-    void save(row.meal, row.record, { enabled, local_time: row.local_time });
+    save(row.meal, { enabled, local_time: row.local_time });
   };
   const onTime = (row: ReminderRow, time: string) => {
     if (!isValidLocalTime(time)) return;
-    void save(row.meal, row.record, { local_time: time, enabled: true });
+    save(row.meal, { local_time: time, enabled: true });
   };
 
   return (

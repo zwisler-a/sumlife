@@ -254,10 +254,34 @@ function weeklyStats(app, owner, mondayDate) {
 }
 
 /**
+ * Changes a subscription's last_sent map inside a transaction (PocketBase serialises write
+ * transactions, so this reads the latest committed value). `mutate(current)` edits the map in
+ * place and returns its result. Returns that result, or null when the subscription is gone.
+ */
+function updateLastSent(app, subscriptionId, mutate, today) {
+  const schedule = lib('pushSchedule');
+  let result = null;
+  app.runInTransaction((txApp) => {
+    let fresh;
+    try {
+      fresh = txApp.findRecordById('push_subscriptions', subscriptionId);
+    } catch {
+      return;
+    }
+    const current = plain(fresh).last_sent || {};
+    result = mutate(current);
+    fresh.set('last_sent', schedule.pruneLastSent(current, today, 14));
+    txApp.save(fresh);
+  });
+  return result;
+}
+
+/**
  * One schedule run (cron every minute, or the superuser route with a fixed `nowMs`).
+ * `owner` (optional) limits the run to one user's subscriptions (superuser route, tests).
  * Returns a report { subscriptions, sent: [{ subscription, key }], failed, removed }.
  */
-function runSchedule(app, nowMs) {
+function runSchedule(app, nowMs, owner) {
   const schedule = lib('pushSchedule');
   const messages = lib('pushMessages');
   const report = { subscriptions: 0, sent: [], failed: [], removed: 0, enabled: true };
@@ -267,7 +291,9 @@ function runSchedule(app, nowMs) {
     return report;
   }
   const clock = schedule.makeClock();
-  const subs = findAll(app, 'push_subscriptions', 'id != ""', {});
+  const subs = owner
+    ? findAll(app, 'push_subscriptions', 'owner = {:o}', { o: owner })
+    : findAll(app, 'push_subscriptions', 'id != ""', {});
   report.subscriptions = subs.length;
   const remindersByOwner = {};
 
@@ -282,12 +308,11 @@ function runSchedule(app, nowMs) {
         { o: owner },
       ).map(plain);
     }
-    const lastSent = plain(sub).last_sent || {};
     const input = {
       nowMs: nowMs,
       tz: tz,
       reminders: remindersByOwner[owner],
-      lastSent: lastSent,
+      lastSent: plain(sub).last_sent || {},
       clock: clock,
     };
     let due = schedule.dueNotifications(input);
@@ -297,8 +322,26 @@ function runSchedule(app, nowMs) {
       due = schedule.dueNotifications(input);
     }
 
-    let changed = false;
-    for (const item of due) {
+    // Claim before sending: concurrent runs (cron + manual trigger) must not send twice.
+    const today = clock(tz, nowMs).date;
+    const claimed = updateLastSent(
+      app,
+      sub.id,
+      (current) => {
+        const mine = [];
+        for (const item of due) {
+          if (current[item.key] === item.date) continue;
+          current[item.key] = item.date;
+          mine.push(item);
+        }
+        return mine;
+      },
+      today,
+    );
+    if (!claimed) continue; // subscription removed meanwhile
+
+    const release = [];
+    for (const item of claimed) {
       const payload =
         item.kind === 'weekly'
           ? messages.weeklySummary(weeklyStats(app, owner, item.date))
@@ -306,24 +349,29 @@ function runSchedule(app, nowMs) {
       const result = sendToSubscription(app, sub, payload, vapid, nowMs);
       if (result.gone) {
         report.removed++;
-        changed = false;
         break;
       }
       if (result.ok) {
         report.sent.push({ subscription: sub.id, key: item.key });
-      } else {
-        report.failed.push({ subscription: sub.id, key: item.key, error: result.error });
-        app.logger().warn('Push failed', 'subscription', sub.id, 'error', String(result.error));
-        // retry server errors / network failures next minute; client errors will not heal
-        if (result.status === 0 || result.status >= 500 || result.status === 429) continue;
+        continue;
       }
-      lastSent[item.key] = item.date;
-      changed = true;
+      report.failed.push({ subscription: sub.id, key: item.key, error: result.error });
+      app.logger().warn('Push failed', 'subscription', sub.id, 'error', String(result.error));
+      // retry server errors / network failures next minute; client errors will not heal
+      if (result.status === 0 || result.status >= 500 || result.status === 429) release.push(item);
     }
-    if (changed) {
-      const today = clock(tz, nowMs).date;
-      sub.set('last_sent', schedule.pruneLastSent(lastSent, today, 14));
-      app.save(sub);
+    if (release.length) {
+      updateLastSent(
+        app,
+        sub.id,
+        (current) => {
+          for (const item of release) {
+            if (current[item.key] === item.date) delete current[item.key];
+          }
+          return release;
+        },
+        today,
+      );
     }
   }
   return report;
