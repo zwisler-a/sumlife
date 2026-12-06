@@ -500,7 +500,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - Changing the mapping: edit `healthConnect.ts` **and** `android/.../HealthMapper.kt`, update
     `__fixtures__/health-connect-vectors.json`, run `pnpm test` and `pnpm android:test`.
   - `pnpm verify` does not run the Kotlin tests (needs a JDK); `android.yml` does.
-- ADRs: pending-T14-android-shell-health-connect.
+- ADRs: 0029 (shell loads the remote server, own Kotlin Health Connect plugin, worker, ids).
+- Merged to main.
 - Known gaps: no emulator AVD existed, so the APK and Health Connect reads were never run on a
   device (instrumented tests skipped) — see `docs/human-verification.md`. Muscle mass is derived
   from lean body mass (− bone mass); needs a check against the Starfit app. Without the keystore

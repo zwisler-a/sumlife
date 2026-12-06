@@ -1,4 +1,4 @@
-# ADR-NNNN: Android shell loads the remote server; Health Connect import via own Kotlin plugin
+# ADR-0029: Android shell loads the remote server; Health Connect import via own Kotlin plugin
 
 - Status: Accepted
 - Date: 2026-12-06

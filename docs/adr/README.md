@@ -32,3 +32,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0026](0026-logging-ui.md) | Logging UI conventions (Heute view and add sheet) | Accepted | T07 |
 | [0027](0027-ai-logging-ui.md) | Route every AI request through the offline queue and log confirmed items as AI foods | Accepted | T11 |
 | [0028](0028-nutrition-extras.md) | Nutrition extras — water goal, diet preferences, "Keine Zahlen" and quality rules | Accepted | T12 |
+| [0029](0029-android-shell-health-connect.md) | Android shell loads the remote server; Health Connect import via own Kotlin plugin | Accepted | T14 |
