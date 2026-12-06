@@ -55,7 +55,7 @@ Conventions for **synced user collections**: fields `owner` (relation → users,
 | Collection | Fields (besides id/created/updated and sync fields) | Synced to Dexie | Task |
 | --- | --- | --- | --- |
 | users (auth) | name, role (select admin, member), household (relation) | own record | T01/T02 |
-| profiles | birth_year, sex (female, male, diverse), height_cm, activity (sedentary, light, moderate, active, very_active), goal (lose, maintain, gain, balanced), pace_kg_week, show_calories (bool), no_numbers (bool), activity_adjust (off, half, full), macro_mode (grams, percent), sources (json: {weight: 'manual'\|'health_connect', activity: ...}), onboarded (bool), water_goal_ml (number, 0 = 2000), diet_prefs (json string[]: diet preferences + avoided allergens) | yes | T01/T02/T12 |
+| profiles | birth_year, sex (female, male, diverse), height_cm, activity (sedentary, light, moderate, active, very_active), goal (lose, maintain, gain, balanced), pace_kg_week, show_calories (bool), no_numbers (bool), activity_adjust (off, half, full), macro_mode (grams, percent), sources (json: {weight: 'manual'\|'health_connect', activity: ...}), onboarded (bool), water_goal_ml (number, 0 = 2000), diet_prefs (json string[]: diet preferences + avoided allergens), training_days (bool), day_type_overrides (json { 'YYYY-MM-DD': 'training' \| 'rest' }) | yes | T01/T02/T12/T16 |
 | targets | valid_from (date), kcal, protein_g, carbs_g, fat_g, fibre_g, day_type (all, training, rest) | yes | T02 |
 | foods | owner (optional — empty = global catalog), source, source_id, barcode, name_de, brand, base_unit (g, ml), nutrients_per_100 (json NutrientSet), servings (json Serving[]), allergens (json string[]), diet_flags (json string[]), image_url, verified (bool), search_text | own custom foods + every food the user has logged (cached) | T01/T04 |
 | recipes | name, yield_servings, items (json [{food_id, name, grams, nutrients_per_100}]), nutrients_per_serving (json), source_url | yes | T08 |
@@ -68,7 +68,7 @@ Conventions for **synced user collections**: fields `owner` (relation → users,
 | workouts | start, end, type, kcal, distance_m, source, external_id | yes | T14 |
 | push_subscriptions | owner, endpoint, keys (json), tz | no | T13 |
 | invites | code, created_by, expires_at, used_by | no (admin only) | T02 |
-| share_links | owner, token, expires_at, from_date, to_date | no | T16 |
+| share_links | owner, token, expires_at, from_date, to_date, tz (IANA zone of the creating device) | no | T16 |
 
 Global catalog foods (`owner` empty): list/view for any authenticated user; create/update only by hooks (superuser context). Custom foods (`owner` set) follow the synced rules.
 
@@ -102,9 +102,9 @@ All require auth unless noted. Request/response types live in `packages/shared/s
 | DELETE `/household/members/:id` | — (admin, same household) | 204, removes the member and all their records | T10 |
 | POST `/household/members/:id/reset-password` | — (admin, same household) | `{ password }` temporary password, shown once | T10 |
 | POST `/push/subscribe` | PushSubscription + tz | 204 | T13 |
-| POST `/share-links` | `{ from_date, to_date, days_valid }` | `{ url }` | T16 |
-| GET `/share/:token` | — (no auth) | read-only report JSON | T16 |
-| POST `/import/recipe-url` | `{ url }` | parsed recipe draft | T16 |
+| POST `/share-links` | `{ from_date, to_date, days_valid, tz? }` | `{ url, id, token, expires_at, from_date, to_date }` | T16 |
+| GET `/share/:token` | — (no auth) | read-only report JSON (`shareReportSchema`); 404 unknown/revoked, 410 expired | T16 |
+| POST `/import/recipe-url` | `{ url }` | parsed recipe draft `{ name, yield_servings, ingredients, source_url, image_url }`; 422 no recipe, 502 page not loadable | T16 |
 
 ```ts
 type AiItem = { name_de: string; grams: number; confidence: 'high' | 'medium' | 'low';
