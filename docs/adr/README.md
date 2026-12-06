@@ -31,3 +31,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0025](0025-account-export-deletion-members.md) | Export as JSON or CSV ZIP, hard account deletion, admin member management without email | Accepted | T10 |
 | [0026](0026-logging-ui.md) | Logging UI conventions (Heute view and add sheet) | Accepted | T07 |
 | [0027](0027-ai-logging-ui.md) | Route every AI request through the offline queue and log confirmed items as AI foods | Accepted | T11 |
+| [0028](0028-nutrition-extras.md) | Nutrition extras — water goal, diet preferences, "Keine Zahlen" and quality rules | Accepted | T12 |

@@ -1,4 +1,4 @@
-# ADR-NNNN: Nutrition extras — water goal, diet preferences, "Keine Zahlen" and quality rules
+# ADR-0028: Nutrition extras — water goal, diet preferences, "Keine Zahlen" and quality rules
 
 - Status: Accepted
 - Date: 2026-12-06

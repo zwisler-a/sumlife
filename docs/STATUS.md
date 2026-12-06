@@ -445,8 +445,9 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - Integrator: `features/profile` is outside T12's owned paths (added files only). A later
     profile/settings task should reuse `useProfile()` rather than add a duplicate hook.
   - T13 (Monday push) may want to respect `no_numbers` in its summary text.
-- ADRs: pending-T12-nutrition-extras (contract change, Keine-Zahlen semantics, quality and
+- ADRs: 0028 (contract change, Keine-Zahlen semantics, quality and
   conflict rules, reference values).
+- Merged to main.
 - Known gaps: USDA seed foods carry no allergen/diet flags (no warnings for them); quick-add,
   custom food form and targets still show kcal in Keine-Zahlen mode (deliberate data entry);
   quality rules need a human sanity check (`docs/human-verification.md`).
