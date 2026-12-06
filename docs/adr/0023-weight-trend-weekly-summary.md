@@ -1,4 +1,4 @@
-# ADR-NNNN: Weight trend by time-aware exponential smoothing; rule-based weekly summary
+# ADR-0023: Weight trend by time-aware exponential smoothing; rule-based weekly summary
 
 - Status: Accepted
 - Date: 2026-12-06

@@ -257,7 +257,7 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - T14 / ACC-9: write `weight_entries` with `source: 'health_connect' | 'csv'` and an
     `external_id`; the log shows the badge automatically.
   - T12 "Keine Zahlen" mode may want to hide kcal on the Fortschritt page.
-- ADRs: pending-T09-weight-trend-weekly-summary.
+- ADRs: 0023 (weight trend, weekly summary). Merged to main.
 - Known gaps: none known.
 
 ## T10 — Account data & admin
