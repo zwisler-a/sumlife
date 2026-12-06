@@ -846,6 +846,8 @@ function pickBestMatch(itemName, candidates) {
     let score = matchScore(itemName, c.name_de);
     if (score <= 0) continue;
     if (c.owner) score += 0.01; // prefer the user's own food on equal names
+    // exact name wins over fuzzy compound hits ("Roggenbrot" vs "Roggenbrötchen") in a large catalog
+    if (foldText(c.name_de).trim() === foldText(itemName).trim()) score += 0.02;
     if (score > bestScore) {
       bestScore = score;
       best = c;
@@ -1081,7 +1083,11 @@ function matchCatalog(app, userId, items) {
   for (const item of items) {
     try {
       const candidates = {};
-      const queries = [foldText(item.name_de).trim()].concat(candidatePrefixes(item.name_de));
+      // search_text is token-normalised (punctuation → space, T04), so fold the full name the same way
+      const full = foldText(item.name_de)
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+      const queries = [full].concat(candidatePrefixes(item.name_de));
       for (const prefix of queries) {
         if (!prefix) continue;
         const records = app.findRecordsByFilter(

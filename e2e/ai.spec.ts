@@ -125,7 +125,12 @@ test.describe('AI routes (Gemini mock)', () => {
     expect(res.status).toBe(200);
     const meal = aiMealResultSchema.parse(res.body);
     expect(meal.items[0]!.name_de).toBe('Pizza Margherita');
-    expect(meal.items.every((i) => i.matched_food_id === undefined)).toBe(true);
+    expect(meal.items[0]!.matched_food_id).toBeUndefined();
+    // the USDA generic-food seed (T04) contains "Cola", so the drink is matched
+    expect(await food(meal.items[1]!.matched_food_id, user.token)).toEqual({
+      name_de: 'Cola',
+      owner: '',
+    });
     expect(meal.notes).toMatch(/Pizza/);
   });
 
@@ -166,7 +171,8 @@ test.describe('AI routes (Gemini mock)', () => {
       matched[item.name_de] = (await food(item.matched_food_id, user.token)).name_de;
     }
     expect(matched).toEqual({
-      'Hähnchenbrust, gebraten': 'Hähnchenbrust',
+      // exact USDA seed entry (T04) beats the shorter e2e test food "Hähnchenbrust"
+      'Hähnchenbrust, gebraten': 'Hähnchenbrust, gebraten',
       'Reis, gekocht': 'Reis, gekocht',
       'Brokkoli, gedünstet': 'Brokkoli',
       Olivenöl: 'Olivenöl',
