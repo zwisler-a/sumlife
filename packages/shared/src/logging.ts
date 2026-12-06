@@ -31,7 +31,12 @@ export type LogEntryDraft = {
 };
 
 /** Minimal log entry shape used by the aggregation helpers. */
-export type LoggedEntry = LogEntryDraft & { id: string; deleted?: boolean };
+export type LoggedEntry = LogEntryDraft & {
+  id: string;
+  deleted?: boolean;
+  /** Breaks ties between entries logged in the same minute (newer edit wins). */
+  modified_at?: number;
+};
 
 /** The parts of a food needed to log it. */
 export type LoggableFood = {
@@ -268,6 +273,11 @@ export type RecentFood<T> = {
   count: number;
 };
 
+function newer(a: LoggedEntry, b: LoggedEntry): boolean {
+  if (a.logged_at !== b.logged_at) return a.logged_at > b.logged_at;
+  return (a.modified_at ?? 0) > (b.modified_at ?? 0);
+}
+
 function collect<T extends LoggedEntry>(entries: readonly T[]): RecentFood<T>[] {
   const byKey = new Map<string, RecentFood<T>>();
   for (const entry of active(entries)) {
@@ -277,7 +287,7 @@ function collect<T extends LoggedEntry>(entries: readonly T[]): RecentFood<T>[] 
     if (!item) byKey.set(key, { key, last: entry, count: 1 });
     else {
       item.count += 1;
-      if (entry.logged_at > item.last.logged_at) item.last = entry;
+      if (newer(entry, item.last)) item.last = entry;
     }
   }
   return [...byKey.values()];

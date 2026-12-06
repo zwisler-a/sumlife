@@ -13,6 +13,9 @@ import {
   type Meal,
   type TargetRecord,
 } from '@sumlife/shared';
+import { foodSchema } from '@sumlife/shared';
+import { pb } from '../../api/pocketbase';
+import type { DataSession } from '../../data';
 import { useToast } from '../../components/ui';
 import { useDataSession, useLiveRecords } from '../../data';
 import { t } from '../../i18n';
@@ -126,4 +129,21 @@ export function useLogActions() {
   );
 
   return { ready: session !== null, addEntries, updateEntry, deleteEntry, copyTo };
+}
+
+/**
+ * A food by id: from Dexie, else from the server (then cached for offline use). undefined when
+ * it is unknown or the server cannot be reached.
+ */
+export async function loadFood(session: DataSession, id: string): Promise<FoodRecord | undefined> {
+  if (!id) return undefined;
+  const local = await session.repo('foods').get(id);
+  if (local) return local;
+  try {
+    const food = foodSchema.parse(await pb.collection('foods').getOne(id, { requestKey: null }));
+    await session.repo('foods').cache(food);
+    return food;
+  } catch {
+    return undefined;
+  }
 }

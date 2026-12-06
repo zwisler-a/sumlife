@@ -208,6 +208,11 @@ describe('recent and frequent foods', () => {
     expect(recent[0]!.last).toBe(a2);
     expect(recent[0]!.count).toBe(2);
     expect(recentFoods([a1, b, a2], 1)).toHaveLength(1);
+    // same minute: the newer write is the last quantity
+    const s1 = entry({ name: 'Quark', logged_at: 900, quantity: 100, modified_at: 2 });
+    const s2 = entry({ name: 'Quark', logged_at: 900, quantity: 50, modified_at: 3 });
+    expect(recentFoods([s2, s1])[0]!.last).toBe(s2);
+    expect(recentFoods([s1, s2])[0]!.last).toBe(s2);
   });
 
   it('lists foods logged at least twice by frequency', () => {

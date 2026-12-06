@@ -114,6 +114,9 @@ export function QuantityForm({
           value={unit}
           options={units.map((u) => ({ value: u, label: t(`logging.units.${u}`) }))}
           onChange={(u) => {
+            // keep the amount meaningful: 1 piece/serving, or the current amount in g/ml
+            const grams = preview ? Math.round(preview.grams) : 0;
+            setQuantity(u === 'piece' || u === 'serving' ? 1 : grams > 0 ? grams : 100);
             setUnit(u);
             setError(undefined);
           }}

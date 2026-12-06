@@ -13,7 +13,7 @@ import { useDataSession } from '../../data';
 import { t } from '../../i18n';
 import { QuantityForm } from './QuantityForm';
 import { QuickAddForm } from './QuickAddForm';
-import { loggedAt, useLogActions } from './data';
+import { loadFood, loggedAt, useLogActions } from './data';
 
 export type EditEntrySheetProps = {
   entry: LogEntryRecord | null;
@@ -39,12 +39,9 @@ function EditEntryContent({ entry, onClose }: { entry: LogEntryRecord; onClose: 
   useEffect(() => {
     if (!entry.food || !session) return;
     let active = true;
-    void session
-      .repo('foods')
-      .get(entry.food)
-      .then((f) => {
-        if (active) setFood(f ?? null);
-      });
+    void loadFood(session, entry.food).then((f) => {
+      if (active) setFood(f ?? null);
+    });
     return () => {
       active = false;
     };

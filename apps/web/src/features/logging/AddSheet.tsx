@@ -26,7 +26,7 @@ import { QuantityForm, type QuantitySubmit } from './QuantityForm';
 import { QuickAddForm, type QuickAddSubmit } from './QuickAddForm';
 import { RecentPanel } from './RecentPanel';
 import { SearchPanel } from './SearchPanel';
-import { loggedAt, parseDateParam, useLatestEntries, useLogActions } from './data';
+import { loadFood, loggedAt, parseDateParam, useLatestEntries, useLogActions } from './data';
 
 /** Add sheet opened by the central + button or a meal's "+" on the Heute view. */
 export function AddSheet() {
@@ -104,7 +104,7 @@ function AddSheetContent({
   };
 
   const adjust = async (entry: LogEntryRecord) => {
-    const record = entry.food && session ? await session.repo('foods').get(entry.food) : undefined;
+    const record = session ? await loadFood(session, entry.food) : undefined;
     const food =
       record ??
       foodFromEntry(entry, `1 ${t('common.units.piece')}`, `1 ${t('common.units.serving')}`);
