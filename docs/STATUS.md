@@ -239,8 +239,9 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     quantity) and "Menge anpassen"; quick-add (kcal + optional macros); search (local Dexie foods
     ranked instantly, server results merged, Open Food Facts on demand, offline hint); barcode tab
     (T06 scanner → local foods → `/off/barcode` → quantity screen; unknown → "Etikett
-    fotografieren" via `registerUnknownBarcodeFlow` registry, disabled with hint until T11/T08
-    register, plus quick-add). Quantity screen with unit/serving, live preview, meal and time.
+    fotografieren" via `registerUnknownBarcodeFlow` registry: T08's custom food form inline,
+    prefilled with the barcode (`customFoodFlow.tsx`) until T11 registers the photo flow; plus
+    quick-add). Quantity screen with unit/serving, live preview, meal and time.
     Logged catalog foods are cached into Dexie `foods`.
   - Edit sheet (quantity/meal/time or quick-add values; original food from Dexie or server,
     otherwise derived from the entry so it works offline), delete with 5 s "Rückgängig" toast,
@@ -249,13 +250,15 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     formatting); e2e `logging.spec.ts` (search, recent ≤ 3 taps, adjust, quick-add, edit,
     delete + undo, copy day/meal, day switch/target, full offline flow with reload and sync),
     `logging-barcode.spec.ts` (fake camera → known product → logged) and
-    `logging-barcode-unknown.spec.ts` (unknown code → disabled label photo + quick-add).
+    `logging-barcode-unknown.spec.ts` (unknown code → quick-add; custom food form → logged).
 - Notes for later tasks:
-  - T08/T11: `registerUnknownBarcodeFlow({ kind: 'custom-food' | 'label-photo', render })` from
-    `features/logging/extensions.ts` enables "Etikett fotografieren"; call `onCreated(food)` to
-    continue with the quantity screen. T11 fills the Foto/Text tabs in `AddSheet.tsx`.
+  - T11: `registerUnknownBarcodeFlow({ kind: 'label-photo', render })` from
+    `features/logging/extensions.ts` replaces the custom food fallback behind "Etikett
+    fotografieren"; call `onCreated(food)` to continue with the quantity screen. T11 fills the Foto/Text tabs in `AddSheet.tsx`.
   - T08 (recipes/templates): write entries with `useLogActions().addEntries(drafts)` from
     `features/logging/data.ts`; recipe entries appear in Zuletzt keyed by `recipe` id.
+  - Shared types: T07 reuses T08's `LogEntryDraft` (recipes.ts); its per-day progress type is
+    `DayProgress` (T09 owns `DaySummary` in trends.ts).
   - T09/T12: reuse `daySummary`, `groupByMeal`, `totalNutrients`; hooks `useDayEntries(date)`,
     `useTargetForDate(date)`, `useLatestEntries()`.
   - e2e helpers: `e2e/fixtures/logging.ts` (`seedLogEntry`, `serverEntries`, `expectDayKcal`,

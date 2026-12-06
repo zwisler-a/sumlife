@@ -7,6 +7,7 @@ import { useDataSession } from '../../data';
 import { t } from '../../i18n';
 import { BarcodeScanner } from '../barcode';
 import { unknownBarcodeFlow } from './extensions';
+import './customFoodFlow';
 
 type State =
   | { step: 'scan' }
@@ -42,7 +43,8 @@ export function BarcodeCode({ code }: { code: string }) {
 
 /**
  * "Barcode" tab: scanner (T06) → local foods → `/off/barcode` lookup (T04) → quantity screen.
- * Unknown products offer "Etikett fotografieren" (T11/T08 flow when registered).
+ * Unknown products offer "Etikett fotografieren": the T11 photo flow when registered, else the
+ * T08 custom food form (customFoodFlow.tsx).
  */
 export function BarcodePanel({ onFound, onQuickAdd }: BarcodePanelProps) {
   const session = useDataSession();

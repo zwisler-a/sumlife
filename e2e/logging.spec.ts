@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addDays, toLocalDateInZone } from '@sumlife/shared';
+import { addDays, formatDateLongDe, toLocalDateInZone } from '@sumlife/shared';
 import {
   api,
   createOnboardedUser,
@@ -334,8 +334,18 @@ test.describe('logging', () => {
       .getByRole('navigation', { name: 'Hauptnavigation' })
       .getByRole('button', { name: 'Hinzufügen' })
       .click();
-    await expect(sheet(page)).toContainText('Für ');
-    await page.keyboard.press('Escape');
+    const yesterday = addDays(today(), -1);
+    const s = sheet(page);
+    await expect(s).toContainText(`Für ${formatDateLongDe(yesterday)}`);
+    await s.getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
+    await s.getByLabel('Kalorien').fill('320');
+    await s.getByRole('button', { name: 'Eintragen' }).click();
+    await expect(s).toBeHidden();
+    await expect(page.getByTestId('today-date')).toHaveText('Gestern');
+    await expectDayKcal(page, '320');
+    await expect
+      .poll(async () => (await serverEntries(user)).map((e) => `${e.date}/${e.nutrients.kcal}`))
+      .toEqual([`${yesterday}/320`]);
     await page.getByRole('button', { name: 'Zu heute' }).click();
     await expect(page.getByTestId('today-date')).toHaveText('Heute');
     await expectDayKcal(page, '0', '2.000');

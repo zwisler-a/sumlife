@@ -32,8 +32,12 @@ when the original food is not stored locally.
 - **Barcode**: local foods with that barcode win (works offline), then `/off/barcode/:code`.
   The scanned code stays visible on every following step. Unknown codes show "Etikett
   fotografieren", backed by a registry (`features/logging/extensions.ts`): T11 registers a
-  `label-photo` flow, T08 a `custom-food` flow; photo wins. Without either the button is disabled
-  with a hint and quick-add is offered.
+  `label-photo` flow, a `custom-food` flow wraps the T08 custom food form; photo wins. Since T08
+  landed first, T07 registers the `custom-food` flow itself (`features/logging/customFoodFlow.tsx`):
+  the T08 form opens inline in the add sheet, prefilled with the barcode, and after saving the
+  sheet continues with the quantity screen. Inline instead of navigating to `/lebensmittel/neu`
+  keeps the chosen day/meal and saves a round trip. Without any flow the button is disabled with a
+  hint; quick-add is always offered.
 - **Editing** uses the original food when it is local or fetchable (then cached); otherwise a food
   is derived from the entry (nutrients per 100 g from the logged amount, the logged piece/serving
   size as a serving), so editing works offline. Delete is a soft delete with a 5 s
@@ -54,8 +58,8 @@ when the original food is not stored locally.
   work offline.
 
 ## Consequences
-- T08/T11 call `registerUnknownBarcodeFlow()` at module load (e.g. from a module imported by the
-  router) to enable the button; the add sheet continues with the quantity screen via `onCreated`.
+- T11 calls `registerUnknownBarcodeFlow({ kind: 'label-photo', … })` at module load (e.g. from a
+  module imported by the router) to replace the custom food fallback; the add sheet continues with the quantity screen via `onCreated`.
 - T11 fills the Foto/Text tabs in `features/logging/AddSheet.tsx` (still placeholders).
 - T09/T12 can reuse `daySummary()`, `groupByMeal()` and `totalNutrients()` from `@sumlife/shared`.
 - "Keine Zahlen" (NUT-8) and training/rest day targets (NUT-9) are not handled yet; the Heute view
