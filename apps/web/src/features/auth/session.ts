@@ -13,6 +13,7 @@ import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { pb } from '../../api/pocketbase';
 import { registerAccount } from '../../api/sumlife';
 import { signOut } from '../../data/session';
+import { releasePushSubscription } from '../push/pushClient';
 import type { RegisterRequest } from '@sumlife/shared';
 import { t } from '../../i18n';
 
@@ -146,13 +147,15 @@ export function googleError(err: unknown): string {
 }
 
 /**
- * Explicit sign-out: clears the session and deletes all local data on this device, including
+ * Explicit sign-out: removes this device's push subscription (best effort, while the token is
+ * still valid, ADR-0067), clears the session and deletes all local data on this device, including
  * unsynced changes (callers confirm first, see `sessionManager().unsyncedCount()`).
  */
-export function logout(): Promise<void> {
+export async function logout(): Promise<void> {
   signedOutExplicitly = true;
   sessionExpired = false;
-  return signOut(pb);
+  await releasePushSubscription();
+  await signOut(pb);
 }
 
 let refreshPromise: Promise<void> | null = null;

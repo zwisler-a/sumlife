@@ -14,13 +14,18 @@ import {
   enablePush,
   disablePush,
   pushApisAvailable,
+  PUSH_OWNER_KEY,
   refreshPushSubscription,
+  releasePushSubscription,
   subscriptionToRequest,
   urlBase64ToUint8Array,
 } from './pushClient';
 import { reminderRows, saveReminder, DEFAULT_REMINDER_TIMES } from './reminders';
 import { unsupportedStatus } from './usePushDevice';
 import RemindersPage from './RemindersPage';
+import { pb } from '../../api/pocketbase';
+import { currentUser, logout } from '../auth/session';
+import { resetSession, signInForTest } from '../../test/auth';
 
 vi.mock('../../data/session', async (importOriginal) => {
   const mod = await importOriginal<typeof SessionModule>();
@@ -131,6 +136,7 @@ describe('enable / disable push', () => {
   } | null;
   let permission: NotificationPermission;
   const subscribe = vi.fn();
+  const getRegistration = vi.fn();
 
   beforeEach(() => {
     subscription = null;
@@ -154,6 +160,8 @@ describe('enable / disable push', () => {
     const registration = {
       pushManager: { subscribe, getSubscription: async () => subscription },
     };
+    getRegistration.mockReset();
+    getRegistration.mockResolvedValue(registration);
     vi.stubGlobal('PushManager', function PushManager() {});
     vi.stubGlobal('Notification', {
       get permission() {
@@ -163,7 +171,7 @@ describe('enable / disable push', () => {
     });
     Object.defineProperty(navigator, 'serviceWorker', {
       configurable: true,
-      value: { ready: Promise.resolve(registration) },
+      value: { ready: Promise.resolve(registration), getRegistration },
     });
     vi.mocked(api.fetchPushConfig).mockResolvedValue({ enabled: true, public_key: VAPID_KEY });
     vi.mocked(api.savePushSubscription).mockResolvedValue();
@@ -174,6 +182,81 @@ describe('enable / disable push', () => {
     vi.unstubAllGlobals();
     Reflect.deleteProperty(navigator, 'serviceWorker');
     vi.clearAllMocks();
+    resetSession();
+  });
+
+  it('explicit sign-out removes the subscription on the server and in the browser', async () => {
+    // ADR-0067: otherwise the device keeps receiving the signed-out user's reminders and
+    // weekly summary (personal data) after sign-out.
+    signInForTest({ id: 'userA0000000001' });
+    permission = 'granted';
+    await enablePush();
+    expect(localStorage.getItem(PUSH_OWNER_KEY)).toBe('userA0000000001');
+    let tokenAtDelete: string | null = null;
+    vi.mocked(api.deletePushSubscription).mockImplementation(async () => {
+      tokenAtDelete = pb.authStore.token;
+    });
+    await logout();
+    expect(api.deletePushSubscription).toHaveBeenCalledWith('https://push.example/abc');
+    // the server call ran with the signed-out user's token (only the owner may delete the row)
+    expect(tokenAtDelete).toBeTruthy();
+    expect(subscription).toBeNull();
+    expect(localStorage.getItem(PUSH_OWNER_KEY)).toBeNull();
+    expect(currentUser()).toBeNull();
+  });
+
+  it('sign-out still unsubscribes and completes when the server is unreachable or hangs', async () => {
+    signInForTest({ id: 'userA0000000001' });
+    permission = 'granted';
+    await enablePush();
+    const sub = subscription!;
+    vi.mocked(api.deletePushSubscription).mockRejectedValue(new Error('offline'));
+    await logout();
+    expect(sub.unsubscribe).toHaveBeenCalledOnce();
+    expect(currentUser()).toBeNull();
+
+    signInForTest({ id: 'userA0000000001' });
+    await enablePush();
+    vi.mocked(api.deletePushSubscription).mockImplementation(() => new Promise(() => {}));
+    await releasePushSubscription(20);
+    expect(subscription).toBeNull();
+  });
+
+  it('sign-out without a push subscription or push APIs does nothing', async () => {
+    signInForTest();
+    await logout();
+    expect(api.deletePushSubscription).not.toHaveBeenCalled();
+    getRegistration.mockClear();
+    vi.unstubAllGlobals();
+    await expect(releasePushSubscription()).resolves.toBeUndefined();
+    expect(getRegistration).not.toHaveBeenCalled();
+  });
+
+  it('unsubscribes a subscription left by a different account instead of moving it', async () => {
+    // userA's session expired (auth store cleared, no explicit sign-out), userB signs in and
+    // never turns push on: the device must not keep or take over userA's subscription.
+    signInForTest({ id: 'userA0000000001' });
+    permission = 'granted';
+    await enablePush();
+    vi.mocked(api.savePushSubscription).mockClear();
+    pb.authStore.clear();
+    signInForTest({ id: 'userB0000000002' });
+    await expect(refreshPushSubscription('userB0000000002')).resolves.toBe(false);
+    expect(api.savePushSubscription).not.toHaveBeenCalled();
+    expect(subscription).toBeNull();
+    expect(localStorage.getItem(PUSH_OWNER_KEY)).toBeNull();
+  });
+
+  it('refresh keeps the own subscription and claims one without an owner marker', async () => {
+    signInForTest({ id: 'userA0000000001' });
+    permission = 'granted';
+    await enablePush();
+    await expect(refreshPushSubscription('userA0000000001')).resolves.toBe(true);
+    expect(subscription).not.toBeNull();
+    // stored before ADR-0067: no marker → claimed by the signed-in user
+    localStorage.removeItem(PUSH_OWNER_KEY);
+    await expect(refreshPushSubscription('userA0000000001')).resolves.toBe(true);
+    expect(localStorage.getItem(PUSH_OWNER_KEY)).toBe('userA0000000001');
   });
 
   it('subscribes with the server key and stores the subscription with the time zone', async () => {

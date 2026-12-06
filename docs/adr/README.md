@@ -70,3 +70,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0064](0064-e2e-wait-for-seeded-form.md) | E2e tests wait for the synced, seeded form value before typing | Accepted | INT-E2E-TARGETS-FLAKE |
 | [0065](0065-docker-arch-independent-stages-on-build-platform.md) | Run the web build and the PocketBase download on `$BUILDPLATFORM`; only the runtime stage is built per target | Accepted | INT-DOCKER-BUILDPLATFORM |
 | [0066](0066-ai-review-keine-zahlen.md) | Hide kcal and macros on the AI review (photo, text, voice) in "Keine Zahlen" mode | Accepted | INT-NUT8-AI-REVIEW |
+| [0067](0067-release-push-subscription-on-sign-out.md) | Unsubscribe Web Push on sign-out (server + browser) and when a different account signs in | Accepted | INT-SIGNOUT-PUSH |

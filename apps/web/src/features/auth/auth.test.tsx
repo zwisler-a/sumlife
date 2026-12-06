@@ -182,10 +182,10 @@ describe('session helpers', () => {
     });
   });
 
-  it('logout clears the session', () => {
+  it('logout clears the session', async () => {
     signInForTest();
     expect(currentUser()?.id).toBe('testuser0000001');
-    logout();
+    await logout();
     expect(currentUser()).toBeNull();
   });
 });

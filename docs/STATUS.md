@@ -1383,3 +1383,24 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: the public redirect-to-loopback case was only run against fakes and the e2e mock
   (public redirect services refuse loopback targets). Public addresses that route internally and
   public-host port probing stay possible, as recorded in ADR-0040.
+
+## Integrator fix pass — push subscription survives sign-out (INT-SIGNOUT-PUSH)
+- Status: done
+- Summary:
+  - Major: an explicit sign-out deleted the local databases but left the Web Push subscription,
+    so the device kept receiving the signed-out user's reminders and weekly summary (personal
+    data), also after another user signed in. `logout()` now calls
+    `releasePushSubscription()` (`features/push/pushClient.ts`) before clearing the auth store:
+    it calls `/api/sumlife/push/unsubscribe` with the old token and unsubscribes the browser
+    subscription, best effort and bounded by 3 s. The browser remembers the subscribing account
+    (`sumlife.push.owner`); `PushRefresher` unsubscribes a subscription left by a different
+    account instead of moving it to the new user. Account deletion goes through `logout()` too.
+    ADR-0067.
+  - Tests: `push.test.tsx` covers sign-out deleting the server row with the still valid token
+    and unsubscribing the browser, sign-out with a failing or hanging server, sign-out without a
+    subscription or push APIs, the account switch unsubscribing instead of re-saving, and the
+    own/legacy subscription still being refreshed. `auth.test.tsx` awaits the now async logout.
+- Known gaps: offline sign-out leaves the server row until the next send gets 404/410 from the
+  push service; a subscription stored before ADR-0067 (no owner marker) is claimed once by the
+  next signed-in user. Real push delivery after sign-out needs a phone
+  (`docs/human-verification.md`, INT-SIGNOUT-PUSH).

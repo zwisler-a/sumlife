@@ -3,6 +3,7 @@
  * service worker's PushManager, and keeping the stored subscription (incl. time zone) fresh.
  */
 import type { PushSubscribeRequest } from '@sumlife/shared';
+import { pb } from '../../api/pocketbase';
 import { deletePushSubscription, fetchPushConfig, savePushSubscription } from '../../api/sumlife';
 
 export type PlatformInfo = { ios: boolean; standalone: boolean };
@@ -80,6 +81,44 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
   return registration.pushManager.getSubscription();
 }
 
+// ---------------------------------------------------------------- owner marker (ADR-0067)
+
+/** localStorage key: id of the account this browser's push subscription was stored for. */
+export const PUSH_OWNER_KEY = 'sumlife.push.owner';
+
+function readPushOwner(): string | null {
+  try {
+    return localStorage.getItem(PUSH_OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writePushOwner(userId: string | null | undefined): void {
+  try {
+    if (userId) localStorage.setItem(PUSH_OWNER_KEY, userId);
+    else localStorage.removeItem(PUSH_OWNER_KEY);
+  } catch {
+    // storage unavailable — the marker is a best-effort guard
+  }
+}
+
+function signedInUserId(): string | null {
+  const record = pb.authStore.token ? pb.authStore.record : null;
+  return record?.collectionName === 'users' && typeof record.id === 'string' ? record.id : null;
+}
+
+/** Resolves with `promise`, or with `fallback` after `ms` (rejections become `fallback` too). */
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise.catch(() => fallback),
+    new Promise<T>((resolve) => {
+      timer = setTimeout(() => resolve(fallback), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 export type EnableResult = 'enabled' | 'denied' | 'unsupported' | 'not_configured';
 
 /**
@@ -106,6 +145,7 @@ export async function enablePush(): Promise<EnableResult> {
     applicationServerKey: key,
   });
   await savePushSubscription(subscriptionToRequest(subscription, currentTimeZone()));
+  writePushOwner(signedInUserId());
   return 'enabled';
 }
 
@@ -122,19 +162,65 @@ export async function disablePush(): Promise<void> {
   if (!subscription) return;
   const endpoint = subscription.endpoint;
   await subscription.unsubscribe();
+  writePushOwner(null);
   await deletePushSubscription(endpoint);
 }
 
 /**
- * Re-sends an existing subscription (e.g. on app start) so the server knows the current time
- * zone and still has the subscription after the user switched accounts. Errors are ignored.
+ * Explicit sign-out (ADR-0067): removes this browser's subscription on the server (with the still
+ * valid token) and unsubscribes it in the browser, so the device stops receiving the signed-out
+ * user's reminders and weekly summary. Best effort and bounded by `timeoutMs`: offline the server
+ * row stays, but the unsubscribed endpoint answers 404/410 and the server drops it on the next
+ * send. Never throws. Call it before the auth store is cleared.
  */
-export async function refreshPushSubscription(): Promise<boolean> {
+export async function releasePushSubscription(timeoutMs = 3000): Promise<void> {
+  writePushOwner(null);
   try {
-    if (!pushApisAvailable() || Notification.permission !== 'granted') return false;
+    if (!pushApisAvailable()) return;
+    const container = navigator.serviceWorker;
+    const registration = await withTimeout<ServiceWorkerRegistration | null | undefined>(
+      container.getRegistration ? container.getRegistration() : container.ready,
+      timeoutMs,
+      null,
+    );
+    const subscription = registration
+      ? await withTimeout(registration.pushManager.getSubscription(), timeoutMs, null)
+      : null;
+    if (!subscription) return;
+    const endpoint = subscription.endpoint;
+    await Promise.allSettled([
+      withTimeout(deletePushSubscription(endpoint), timeoutMs, undefined),
+      withTimeout(subscription.unsubscribe(), timeoutMs, false),
+    ]);
+  } catch {
+    // sign-out must not fail because of push
+  }
+}
+
+/**
+ * Re-sends an existing subscription (e.g. on app start) so the server knows the current time
+ * zone. A subscription stored for a different account (its session expired and someone else
+ * signed in on this device) is unsubscribed instead of being moved to the new user, who never
+ * turned push on (ADR-0067). Subscriptions without an owner marker (stored before ADR-0067) are
+ * claimed by the signed-in user. Errors are ignored.
+ */
+export async function refreshPushSubscription(
+  userId: string | null = signedInUserId(),
+): Promise<boolean> {
+  try {
+    if (!pushApisAvailable()) return false;
+    const owner = readPushOwner();
+    const switched = !!userId && !!owner && owner !== userId;
+    if (!switched && Notification.permission !== 'granted') return false;
     const subscription = await currentSubscription();
     if (!subscription) return false;
+    if (switched) {
+      writePushOwner(null);
+      await subscription.unsubscribe();
+      return false;
+    }
     await savePushSubscription(subscriptionToRequest(subscription, currentTimeZone()));
+    writePushOwner(userId);
     return true;
   } catch {
     return false;
