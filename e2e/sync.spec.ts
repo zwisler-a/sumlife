@@ -2,6 +2,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { emptyNutrients } from '@sumlife/shared';
 import {
   api,
+  newId,
   createUser,
   signInContext,
   waitForDataSession,
@@ -215,5 +216,33 @@ test.describe('offline', () => {
     expect(await page.evaluate(() => window.__sumlife!.userId())).toBeNull();
     expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
     await context.close();
+  });
+});
+
+test.describe('server contract used by the sync engine', () => {
+  test('creating an existing id fails with validation_not_unique, stale updates with 409', async () => {
+    const user = await createUser();
+    const body = {
+      ...entryInput(),
+      id: newId(),
+      owner: user.id,
+      modified_at: 2000,
+      deleted: false,
+    };
+    const first = await api('/api/collections/log_entries/records', { token: user.token, body });
+    expect(first.status).toBe(200);
+    const again = await api<{ data: Record<string, { code: string }> }>(
+      '/api/collections/log_entries/records',
+      { token: user.token, body },
+    );
+    expect(again.status).toBe(400);
+    expect(again.body.data.id?.code).toBe('validation_not_unique');
+
+    const stale = await api(`/api/collections/log_entries/records/${body.id}`, {
+      method: 'PATCH',
+      token: user.token,
+      body: { ...body, modified_at: 1000 },
+    });
+    expect(stale.status).toBe(409);
   });
 });

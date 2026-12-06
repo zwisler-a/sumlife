@@ -25,10 +25,7 @@ declare global {
   }
 }
 
-export function installDebugHandle(
-  manager: SessionManager,
-  signOut: () => Promise<void>,
-): void {
+export function installDebugHandle(manager: SessionManager, signOut: () => Promise<void>): void {
   if (typeof window === 'undefined') return;
   const session = () => {
     const current = manager.get();
