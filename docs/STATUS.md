@@ -231,7 +231,34 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Status: todo
 
 ## T09 — Weight & insights
-- Status: todo
+- Status: done
+- Summary:
+  - `packages/shared/src/trends.ts`: time-aware exponential weight smoothing (α 0.1/day),
+    `trendOnDate`, `weeklyTrendDelta`, `loggingStreak`, `topFoods`, `weeklyFocus` (rule-based:
+    no_data, log_more, protein_low, kcal_over, kcal_under, fibre_low, on_track; thresholds in
+    `FOCUS_RULES`), `weeklySummary` (Mon–Sun: avg kcal vs versioned target over logged days, macro
+    energy split vs target, streak, top 5 foods, weight trend delta, focus) — 28 unit tests.
+  - `features/weight`: `/fortschritt/gewicht` with add/edit/delete dialog (weight required, body
+    fat and muscle optional, date/time, no future dates), soft delete with confirmation, range
+    select (30/90/365 days/all), list with source badge (manuell / Health Connect / CSV);
+    `WeightChart` (plain SVG: dots + trend line, text summary as accessible description);
+    `WeightCard` on Fortschritt (latest value, trend, 30-day chart, add button). All via Dexie
+    repositories (offline, synced).
+  - `features/insights`: Fortschritt page with weekly summary (stats, daily kcal bar chart with
+    target markers and text alternative, macro split, top foods, focus), week navigation
+    (prev/next/current, `?woche=YYYY-MM-DD`), `useWeeklySummary()` live from Dexie.
+  - Strings: `i18n/de/weight.ts`, `i18n/de/insights.ts`. Route `fortschritt/gewicht` appended.
+  - Tests: web unit (`weight.test.tsx`, `insights.test.tsx`, fake sync server), e2e
+    `weight.spec.ts` (add weights → trend shown and synced; edit/delete) and `insights.spec.ts`
+    (seeded week → every summary value, week navigation).
+- Notes for later tasks:
+  - T13 (Monday push): `weeklySummary({ date, entries, targets, weights, today })` from
+    `@sumlife/shared` gives all numbers; focus texts are in `i18n/de/insights.ts` (`focus.*`).
+  - T14 / ACC-9: write `weight_entries` with `source: 'health_connect' | 'csv'` and an
+    `external_id`; the log shows the badge automatically.
+  - T12 "Keine Zahlen" mode may want to hide kcal on the Fortschritt page.
+- ADRs: pending-T09-weight-trend-weekly-summary.
+- Known gaps: none known.
 
 ## T10 — Account data & admin
 - Status: todo
