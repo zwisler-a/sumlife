@@ -26,7 +26,14 @@ import { QuantityForm, type QuantitySubmit } from './QuantityForm';
 import { QuickAddForm, type QuickAddSubmit } from './QuickAddForm';
 import { RecentPanel } from './RecentPanel';
 import { SearchPanel } from './SearchPanel';
-import { loadFood, loggedAt, parseDateParam, useLatestEntries, useLogActions } from './data';
+import {
+  aiLoggedMessage,
+  loadFood,
+  loggedAt,
+  parseDateParam,
+  useLatestEntries,
+  useLogActions,
+} from './data';
 import { PhotoPanel } from '../photo';
 import { TextPanel } from '../text-logging';
 
@@ -101,10 +108,7 @@ function AddSheetContent({
   const finishAi = useCallback(
     (saved: LogEntryRecord[]) => {
       toast.show({
-        message:
-          saved.length === 1
-            ? t('aiLogging.review.loggedOne', { name: saved[0]!.name })
-            : t('aiLogging.review.logged', { count: saved.length }),
+        message: aiLoggedMessage(saved),
         variant: 'success',
         duration: 2500,
       });

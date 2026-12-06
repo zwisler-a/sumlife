@@ -196,7 +196,8 @@ describe('Keine Zahlen', () => {
     await seedDay();
     renderAt(<ProgressPage />, '/fortschritt');
     const card = await screen.findByTestId('week-micros');
-    await waitFor(() => expect(card).toHaveTextContent('Ø pro Tag an 1 eingetragenen Tagen'));
+    await waitFor(() => expect(card).toHaveTextContent('Ø pro Tag an 1 eingetragenen Tag'));
+    expect(card).not.toHaveTextContent('eingetragenen Tagen');
     expect(within(card).getByTestId('micro-fibre_g')).toHaveTextContent('26 g');
   });
 });

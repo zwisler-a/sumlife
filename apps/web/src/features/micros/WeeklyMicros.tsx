@@ -43,7 +43,11 @@ export function WeeklyMicrosCard({ weekStart }: { weekStart: string }) {
         <p className="text-sm text-muted">{t('micros.weekEmpty')}</p>
       ) : (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted">{t('micros.weekHint', { count: result.loggedDays })}</p>
+          <p className="text-sm text-muted">
+            {result.loggedDays === 1
+              ? t('micros.weekHintOne')
+              : t('micros.weekHint', { count: result.loggedDays })}
+          </p>
           <MicroTable totals={result.average} fibreTarget={target?.fibre_g} />
         </div>
       )}

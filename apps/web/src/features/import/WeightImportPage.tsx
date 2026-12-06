@@ -54,7 +54,10 @@ export default function WeightImportPage() {
     setError(null);
     try {
       const count = await importWeightRows(session, result.rows);
-      toast.show({ message: t('imports.weight.done', { count }), variant: 'success' });
+      toast.show({
+        message: count === 1 ? t('imports.weight.doneOne') : t('imports.weight.done', { count }),
+        variant: 'success',
+      });
       void navigate(WEIGHT_PATH);
     } catch {
       setError(t('imports.weight.error'));

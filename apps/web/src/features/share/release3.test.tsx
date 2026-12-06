@@ -193,6 +193,7 @@ describe('CSV weight import page', () => {
     expect(within(table).getByText('Ungültiges Datum')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '1 Eintrag importieren' }));
     expect(await screen.findByText('Gewichtsseite')).toBeInTheDocument();
+    expect(screen.getByText('1 Gewichtseintrag importiert')).toBeInTheDocument();
     const stored = await session.repo('weight_entries').query();
     expect(stored).toHaveLength(2);
     expect(stored.find((w) => w.source === 'csv')).toMatchObject({

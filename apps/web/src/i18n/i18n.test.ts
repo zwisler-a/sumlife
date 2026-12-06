@@ -17,6 +17,12 @@ describe('t()', () => {
     expect(t('sync.pending', { count: 3 })).toBe('3 ausstehend');
     expect(t('sync.pending', { count: 1234 })).toBe('1.234 ausstehend');
   });
+  it('has singular variants for count strings', () => {
+    expect(t('micros.weekHintOne')).toBe('Ø pro Tag an 1 eingetragenen Tag');
+    expect(t('micros.weekHint', { count: 3 })).toBe('Ø pro Tag an 3 eingetragenen Tagen');
+    expect(t('imports.weight.doneOne')).toBe('1 Gewichtseintrag importiert');
+    expect(t('imports.weight.done', { count: 2 })).toBe('2 Gewichtseinträge importiert');
+  });
   it('returns the key for unknown keys', () => {
     expect(t('does.not.exist' as MessageKey)).toBe('does.not.exist');
   });

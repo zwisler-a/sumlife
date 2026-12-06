@@ -6,6 +6,7 @@ import { QuantityForm } from './QuantityForm';
 import { QuickAddForm } from './QuickAddForm';
 import { registerUnknownBarcodeFlow, unknownBarcodeFlow } from './extensions';
 import { formatAmount, formatKcal } from './format';
+import { aiLoggedMessage } from './data';
 
 const quark: LoggableFood = {
   id: 'quark0000000001',
@@ -112,5 +113,12 @@ describe('formatting', () => {
     expect(formatAmount(1.5, 'serving')).toBe('1,5 Portion');
     expect(formatAmount(2, 'piece')).toBe('2 Stück');
     expect(formatKcal(1234.6)).toBe('1.235 kcal');
+  });
+});
+
+describe('aiLoggedMessage', () => {
+  it('names a single entry and counts several', () => {
+    expect(aiLoggedMessage([{ name: 'Apfel' }])).toBe('Apfel eingetragen');
+    expect(aiLoggedMessage([{ name: 'Apfel' }, { name: 'Brot' }])).toBe('2 Einträge gespeichert');
   });
 });

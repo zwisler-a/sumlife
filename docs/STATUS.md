@@ -1017,3 +1017,25 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: main's working tree holds uncommitted changes from an earlier pass (Dockerfile,
   `recipeImport.js`, `import.pb.js`, ADR-0040, `recipe-import-ssrf.test.ts`, ADR-0032/README,
   operations.md) that fail lint (`no-control-regex` in `recipeImport.js:146`); left untouched.
+
+## Integrator fix pass — German grammar (singular counts)
+- Status: done
+- Fixes:
+  - Fortschritt > Mikronährstoffe read "Ø pro Tag an 1 eingetragenen Tagen" after one logged
+    day. Added `micros.weekHintOne` ("… an 1 eingetragenen Tag"); `WeeklyMicrosCard` uses it
+    when `loggedDays === 1`.
+  - CSV weight import toast read "1 Gewichtseinträge importiert". Added
+    `imports.weight.doneOne` ("1 Gewichtseintrag importiert"); `WeightImportPage` uses it for a
+    count of 1.
+  - `aiLogging.review.logged` already had a singular path (`loggedOne`, names the entry) in
+    `AddSheet`; moved the choice into `aiLoggedMessage()` in `features/logging/data.ts` so it is
+    unit-tested.
+  - Tests: `nutritionExtras.test.tsx` expects the singular hint (and not "Tagen");
+    `release3.test.tsx` expects the "1 Gewichtseintrag importiert" toast; `logging.test.tsx`
+    covers `aiLoggedMessage` for one and two entries; `i18n.test.ts` checks singular and plural
+    strings.
+  - No ADR (plain i18n fix).
+  - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (183 e2e), run in a clean worktree because main
+    still has the unrelated uncommitted recipe-import changes noted above.
+- Known gaps: the uncommitted recipe-import changes on main (lint error in
+  `recipeImport.js:146`) are still left untouched.

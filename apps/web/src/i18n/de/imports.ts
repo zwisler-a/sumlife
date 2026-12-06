@@ -37,6 +37,7 @@ export const imports = {
     importOne: '1 Eintrag importieren',
     nothingNew: 'Keine neuen Einträge zum Importieren.',
     done: '{count} Gewichtseinträge importiert',
+    doneOne: '1 Gewichtseintrag importiert',
     error: 'Der Import ist fehlgeschlagen.',
     readError: 'Die Datei konnte nicht gelesen werden.',
     kg: '{value} kg',

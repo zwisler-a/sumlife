@@ -4,6 +4,7 @@ export const micros = {
   dayToggle: 'Ballaststoffe, Zucker, Salz & mehr',
   weekTitle: 'Mikronährstoffe',
   weekHint: 'Ø pro Tag an {count} eingetragenen Tagen',
+  weekHintOne: 'Ø pro Tag an 1 eingetragenen Tag',
   weekEmpty: 'Keine Einträge in dieser Woche.',
   vitaminsTitle: 'Vitamine & Mineralstoffe',
   vitaminsEmpty: 'Keine Angaben in den eingetragenen Lebensmitteln.',

@@ -22,6 +22,13 @@ import { useDataSession, useLiveRecords } from '../../data';
 import { t } from '../../i18n';
 import { useDayTargetContext } from '../training-days/useDayType';
 
+/** Toast after saving AI-recognised entries: names a single entry, counts several. */
+export function aiLoggedMessage(saved: readonly Pick<LogEntryRecord, 'name'>[]): string {
+  return saved.length === 1
+    ? t('aiLogging.review.loggedOne', { name: saved[0]!.name })
+    : t('aiLogging.review.logged', { count: saved.length });
+}
+
 /** How many of the latest entries feed the Zuletzt/Häufig lists. */
 const RECENT_WINDOW = 400;
 
