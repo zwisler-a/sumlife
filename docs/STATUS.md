@@ -1312,3 +1312,16 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `docker compose config` to confirm `host_ip: 127.0.0.1`. The port tests fail against the old
     file.
 - Known gaps: none.
+
+## Integrator fix pass — flaky targets e2e (INT-E2E-TARGETS-FLAKE)
+- Status: done
+- Summary:
+  - 'rejects implausible calorie targets in German' (`e2e/targets.spec.ts`) was flaky in the
+    container CI run: it typed "300" before the first sync had brought the stored target, the
+    form then seeded itself with 2000 kcal, the save succeeded and the range error never showed.
+    The test now waits for `waitForSyncReady` and the seeded value `2000`, checks that "300" stuck
+    before submitting, and checks the rejected value stays in the field. ADR-0064.
+  - Tests: the test ran 20 times in a row with `--retries=0` without failure; `pnpm verify`
+    (186 passed) and the container e2e run (`DOCKER_E2E=1 CI=1`, fresh image: 165 passed,
+    21 skipped, no flaky) are green.
+- Known gaps: none.

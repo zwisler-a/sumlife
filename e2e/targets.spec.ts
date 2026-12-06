@@ -102,11 +102,19 @@ test.describe('Einstellungen → Ziele', () => {
     const user = await createOnboardedUser();
     await signIn(page, user);
     await page.goto('/einstellungen/ziele');
-    await page.getByLabel('Kalorien pro Tag').fill('300');
+    // The form seeds itself from the local target once the first sync has pulled it. Filling
+    // before that races the seeding (the typed value was lost and 2000 got saved), so wait for
+    // the synced target to be shown first and check the typed value stuck before submitting.
+    await waitForSyncReady(page, user.id);
+    const kcal = page.getByLabel('Kalorien pro Tag');
+    await expect(kcal).toHaveValue('2000');
+    await kcal.fill('300');
+    await expect(kcal).toHaveValue('300');
     await page.getByRole('button', { name: 'Neue Ziele speichern' }).click();
     await expect(
       page.getByText('Bitte gib einen Wert zwischen 800 und 6000 kcal ein.'),
     ).toBeVisible();
+    await expect(kcal).toHaveValue('300'); // the rejected input is kept for correction
     expect(await listTargets(user)).toHaveLength(1);
   });
 
