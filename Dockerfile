@@ -1,8 +1,12 @@
 # syntax=docker/dockerfile:1
 # Sumlife: one image = PocketBase (API, auth, realtime, hooks) serving the built PWA.
 
+# Stages 1 and 2 run on the build machine's own platform ($BUILDPLATFORM), also in the multi-arch
+# release build: their output (static PWA files, a downloaded binary for $TARGETARCH) does not
+# depend on the CPU they run on, so they skip QEMU emulation. Only stage 3 runs per target (ADR-0065).
+
 # ---------------------------------------------------------------- 1. build the PWA
-FROM node:22-alpine AS web
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
@@ -15,7 +19,8 @@ COPY apps/web apps/web
 RUN pnpm --filter @sumlife/web build
 
 # ---------------------------------------------------------------- 2. fetch pinned PocketBase
-FROM alpine:3.22 AS pocketbase
+FROM --platform=$BUILDPLATFORM alpine:3.22 AS pocketbase
+# the architecture of the image being built, not of this stage
 ARG TARGETARCH
 RUN apk add --no-cache curl unzip
 COPY server/POCKETBASE_VERSION /src/server/POCKETBASE_VERSION

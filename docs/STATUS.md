@@ -1325,3 +1325,19 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     (186 passed) and the container e2e run (`DOCKER_E2E=1 CI=1`, fresh image: 165 passed,
     21 skipped, no flaky) are green.
 - Known gaps: none.
+
+## Integrator fix pass — multi-arch Docker build time (INT-DOCKER-BUILDPLATFORM)
+- Status: done
+- Summary:
+  - The release builds `linux/amd64,linux/arm64` with QEMU, and the `web` and `pocketbase`
+    stages had no platform pin, so pnpm install and the Vite build also ran emulated for arm64.
+    Both stages now use `FROM --platform=$BUILDPLATFORM`: they run natively once, the
+    `pocketbase` stage still downloads the binary for `$TARGETARCH`, and only the runtime stage
+    is built per target. ADR-0065.
+  - Tests: `server/tests/dockerfile-platforms.test.ts` checks the stage platforms, the
+    `TARGETARCH` download and the release platforms; the platform tests fail against the old
+    Dockerfile. With `SUMLIFE_DOCKER_BUILD_TEST=1` it cross-builds the `pocketbase` stage for the
+    other architecture and checks the ELF machine of the binary (passed locally, amd64 from an
+    arm64 host). A local `docker buildx build --platform linux/amd64,linux/arm64` ran the web
+    stage once (build platform) and the runtime stage per target; `pnpm docker:test` passes.
+- Known gaps: the release job itself is not run here (no Actions runner).

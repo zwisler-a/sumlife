@@ -67,3 +67,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0062](0062-android-asset-names-signing.md) | Name the Android release asset `sumlife-<version>.apk`; mark debug-signed builds in the name and release body | Accepted | INT-APK-ASSET |
 | [0063](0063-compose-example-loopback-port.md) | Publish PocketBase on `127.0.0.1:8090` in the example compose file; VPN address for VPN-only setups | Accepted | INT-COMPOSE-EXPOSURE |
 | [0064](0064-e2e-wait-for-seeded-form.md) | E2e tests wait for the synced, seeded form value before typing | Accepted | INT-E2E-TARGETS-FLAKE |
+| [0065](0065-docker-arch-independent-stages-on-build-platform.md) | Run the web build and the PocketBase download on `$BUILDPLATFORM`; only the runtime stage is built per target | Accepted | INT-DOCKER-BUILDPLATFORM |
