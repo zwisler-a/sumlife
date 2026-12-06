@@ -23,6 +23,7 @@ import { useNumbersVisible } from '../numbers/useNumbersVisible';
 import { QualityFeedback } from '../numbers/QualityFeedback';
 import { WaterCard } from '../water/WaterCard';
 import { DayMicros } from '../micros/DayMicros';
+import { DayTypeToggle } from '../training-days/DayTypeToggle';
 
 /** Heute view (NUT-3): date switcher, remaining kcal + macros, four meals with entries. */
 export default function TodayPage() {
@@ -49,6 +50,7 @@ export default function TodayPage() {
   return (
     <div className="flex flex-col gap-4">
       <DateSwitcher date={date} today={today} onChange={goTo} />
+      <DayTypeToggle date={date} />
       {numbers ? (
         <DaySummaryCard summary={summary} hasTarget={target !== undefined} />
       ) : (

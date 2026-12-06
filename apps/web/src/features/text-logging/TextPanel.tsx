@@ -6,10 +6,15 @@ import { t } from '../../i18n';
 import { AiItemView, AiQueueList } from '../photo/AiQueueViews';
 import type { AiPanelProps } from '../photo/PhotoPanel';
 import { enqueueAiRequest } from '../photo/queue';
+import { VoiceButton, appendTranscript } from '../voice';
 
 export const MAX_TEXT_LENGTH = 2000;
 
-/** "Text" tab (LOG-10): free text → /ai/text (queued like photos) → the same review list. */
+/**
+ * "Text" tab (LOG-10): free text → /ai/text (queued like photos) → the same review list.
+ * T16 (LOG-12): a microphone button (only where the Web Speech API exists) fills the text;
+ * entries from dictated text are logged with input method "voice".
+ */
 export function TextPanel({ date, meal, initialItemId, onLogged, onClose }: AiPanelProps) {
   const session = useDataSession();
   const id = useId();
@@ -17,6 +22,7 @@ export function TextPanel({ date, meal, initialItemId, onLogged, onClose }: AiPa
   const [error, setError] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(initialItemId ?? null);
   const [busy, setBusy] = useState(false);
+  const [dictated, setDictated] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -33,9 +39,14 @@ export function TextPanel({ date, meal, initialItemId, onLogged, onClose }: AiPa
     setError(null);
     setBusy(true);
     try {
-      const itemId = await enqueueAiRequest(session, 'text', parsed.data, { date, meal });
+      const itemId = await enqueueAiRequest(session, 'text', parsed.data, {
+        date,
+        meal,
+        ...(dictated ? { input: 'voice' as const } : {}),
+      });
       setActiveId(itemId);
       setText('');
+      setDictated(false);
     } finally {
       setBusy(false);
     }
@@ -70,7 +81,10 @@ export function TextPanel({ date, meal, initialItemId, onLogged, onClose }: AiPa
           placeholder={t('aiLogging.text.placeholder')}
           aria-describedby={error ? `${hintId} ${errorId}` : hintId}
           aria-invalid={error ? true : undefined}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            if (e.target.value.trim() === '') setDictated(false);
+          }}
           className={cn(
             'min-h-24 w-full rounded-xl border border-border bg-surface px-3 py-2 text-base text-fg',
             'focus-visible:outline-2 focus-visible:outline-focus',
@@ -85,6 +99,14 @@ export function TextPanel({ date, meal, initialItemId, onLogged, onClose }: AiPa
             {error}
           </p>
         )}
+        <VoiceButton
+          disabled={busy}
+          onTranscript={(spoken) => {
+            setText((current) => appendTranscript(current, spoken).slice(0, MAX_TEXT_LENGTH));
+            setDictated(true);
+            setError(null);
+          }}
+        />
         <Button type="submit" loading={busy} className="self-start">
           {t('aiLogging.text.submit')}
         </Button>

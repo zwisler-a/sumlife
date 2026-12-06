@@ -253,7 +253,7 @@ describe('CSV weight import', () => {
   });
 
   it('handles BOM, CRLF, blank lines and empty input', () => {
-    const r = parseWeightCsv('﻿date,weight\r\n\r\n2026-03-01,80\r\n', [], '2026-03-10');
+    const r = parseWeightCsv('\uFEFFdate,weight\r\n\r\n2026-03-01,80\r\n', [], '2026-03-10');
     expect(r.counts.new).toBe(1);
     expect(parseWeightCsv('', []).rows).toEqual([]);
   });

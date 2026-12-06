@@ -25,8 +25,11 @@ export type AiOutcome<R> = { ok: true; data: R } | AiFailure;
 export type MealOutcome = AiOutcome<AiMealResult>;
 export type LabelOutcome = AiOutcome<AiLabelResult>;
 
-/** Where the request was made (the review logs to this date/meal by default). */
-export type AiRequestContext = { date: string; meal: string };
+/**
+ * Where the request was made (the review logs to this date/meal by default). `input: 'voice'`
+ * (T16) marks text that was dictated, so its entries get input method "voice".
+ */
+export type AiRequestContext = { date: string; meal: string; input?: 'voice' };
 
 export type MealQueueItem = AiQueueItem<PhotoPayload | TextPayload, MealOutcome>;
 export type LabelQueueItem = AiQueueItem<LabelPayload, LabelOutcome>;
@@ -129,5 +132,6 @@ export function itemContext(item: AiQueueItem): Partial<AiRequestContext> {
   return {
     date: typeof ctx.date === 'string' ? ctx.date : undefined,
     meal: typeof ctx.meal === 'string' ? ctx.meal : undefined,
+    input: ctx.input === 'voice' ? 'voice' : undefined,
   };
 }

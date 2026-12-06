@@ -73,6 +73,10 @@ function RecipeList() {
       <Link to={RECIPE_NEW_PATH} className={linkButton}>
         {t('recipes.list.newRecipe')}
       </Link>
+      {/* T16 (DB-6): import from a URL */}
+      <Link to="/rezepte/import" className="self-start text-sm text-primary underline">
+        {t('imports.recipe.link')}
+      </Link>
       {recipes === undefined ? (
         <Loading />
       ) : recipes.length === 0 ? (

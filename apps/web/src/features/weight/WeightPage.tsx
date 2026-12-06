@@ -89,6 +89,13 @@ export default function WeightPage() {
           <h1 className="text-2xl font-bold">{t('weight.title')}</h1>
           <Button onClick={() => setEditing('new')}>{t('weight.add')}</Button>
         </div>
+        {/* T16 (ACC-9): CSV import */}
+        <Link
+          to="/fortschritt/gewicht/import"
+          className="self-start text-sm text-primary underline"
+        >
+          {t('imports.weight.link')}
+        </Link>
       </div>
       {!points ? (
         <Spinner />

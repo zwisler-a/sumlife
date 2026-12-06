@@ -18,7 +18,7 @@ export type ConfirmContext = {
   date: string;
   meal: Meal;
   logged_at: number;
-  input_method: Extract<InputMethod, 'photo' | 'text'>;
+  input_method: Extract<InputMethod, 'photo' | 'text' | 'voice'>;
 };
 
 /** An own AI food with the same name, else a new one. */

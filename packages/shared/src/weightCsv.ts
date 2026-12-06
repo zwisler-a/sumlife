@@ -182,7 +182,7 @@ export function parseWeightCsv(
   today: string = toLocalDate(),
 ): WeightCsvResult {
   const lines = text
-    .replace(/^﻿/, '')
+    .replace(/^\uFEFF/, '')
     .split(/\r\n|\n|\r/)
     .map((l, i) => ({ text: l, line: i + 1 }))
     .filter((l) => l.text.trim() !== '');

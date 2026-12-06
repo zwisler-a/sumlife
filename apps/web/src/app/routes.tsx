@@ -16,6 +16,11 @@ import MembersPage from '../features/account/MembersPage';
 import NutritionSettingsPage from '../features/profile/NutritionSettingsPage';
 import HealthConnectPage from '../features/health-connect/HealthConnectPage';
 import RemindersPage from '../features/push/RemindersPage';
+import TrainingDaysPage from '../features/training-days/TrainingDaysPage';
+import WeightImportPage from '../features/import/WeightImportPage';
+import RecipeImportPage from '../features/import/RecipeImportPage';
+import ShareLinksPage from '../features/share/ShareLinksPage';
+import ShareReportPage from '../features/share/ShareReportPage';
 
 /**
  * Route registry. Additive edits only: append routes, never reorder others.
@@ -40,6 +45,10 @@ export const appRoutes: RouteObject[] = [
   { path: 'einstellungen/ernaehrung', element: <NutritionSettingsPage /> },
   { path: 'einstellungen/health-connect', element: <HealthConnectPage /> },
   { path: 'einstellungen/erinnerungen', element: <RemindersPage /> },
+  { path: 'einstellungen/trainingstage', element: <TrainingDaysPage /> },
+  { path: 'fortschritt/gewicht/import', element: <WeightImportPage /> },
+  { path: 'rezepte/import', element: <RecipeImportPage /> },
+  { path: 'einstellungen/teilen', element: <ShareLinksPage /> },
 ];
 
 /** Pages without navigation. */
@@ -47,6 +56,8 @@ export const bareRoutes: RouteObject[] = [
   { path: 'login', element: <LoginPage /> },
   { path: 'registrieren', element: <RegisterPage /> },
   { path: 'onboarding', element: <OnboardingPage /> },
+  // T16: public read-only report (no session needed)
+  { path: 'share/:token', element: <ShareReportPage /> },
 ];
 
 export const paths = {
@@ -67,4 +78,8 @@ export const paths = {
   settingsNutrition: '/einstellungen/ernaehrung',
   settingsHealthConnect: '/einstellungen/health-connect',
   settingsReminders: '/einstellungen/erinnerungen',
+  settingsTrainingDays: '/einstellungen/trainingstage',
+  weightImport: '/fortschritt/gewicht/import',
+  recipeImport: '/rezepte/import',
+  settingsShare: '/einstellungen/teilen',
 } as const;

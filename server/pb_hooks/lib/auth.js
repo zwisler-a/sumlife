@@ -241,4 +241,5 @@ module.exports = {
   registerUser,
   createInvite,
   householdOverview,
+  appBaseUrl,
 };

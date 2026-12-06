@@ -5,7 +5,8 @@ import {
   copyEntries,
   formatDateDe,
   isLocalDate,
-  targetForDate,
+  dayTypeFor,
+  targetForDay,
   toLocalDate,
   type FoodRecord,
   type LogEntryDraft,
@@ -19,6 +20,7 @@ import type { DataSession } from '../../data';
 import { useToast } from '../../components/ui';
 import { useDataSession, useLiveRecords } from '../../data';
 import { t } from '../../i18n';
+import { useDayTargetContext } from '../training-days/useDayType';
 
 /** How many of the latest entries feed the Zuletzt/Häufig lists. */
 const RECENT_WINDOW = 400;
@@ -45,10 +47,17 @@ export function useTargets(): TargetRecord[] | undefined {
   return useLiveRecords('targets', (r) => r.query(), []);
 }
 
-/** The target valid on `date`. */
+/**
+ * The target valid on `date`. T16 (NUT-9): with training/rest days on, the target of the day's
+ * type wins (falls back to the general one).
+ */
 export function useTargetForDate(date: string): TargetRecord | undefined {
   const targets = useTargets();
-  return useMemo(() => (targets ? targetForDate(targets, date) : undefined), [targets, date]);
+  const dayCtx = useDayTargetContext();
+  return useMemo(
+    () => (targets ? targetForDay(targets, date, dayTypeFor(date, dayCtx)) : undefined),
+    [targets, date, dayCtx],
+  );
 }
 
 /** Every food stored locally: own custom foods and every food the user has logged (live). */
