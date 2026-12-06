@@ -163,7 +163,7 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Summary:
   - Routes `POST /api/sumlife/ai/photo|label|text` (`server/pb_hooks/ai.pb.js`), logic in
     `server/pb_hooks/lib/gemini.js`: German prompts tuned for portion estimation, `responseSchema`
-    for AiMealResult/AiLabelResult, response validation + normalisation (kJ derived, clamps,
+    for AiFoodsResult/AiLabelResult, response validation + normalisation (kJ derived, clamps,
     implausible items dropped), catalog matching for `matched_food_id` (own foods win), retries
     with backoff on 429/5xx (Retry-After honoured), invalid output retried once, per-user limit
     10 requests/min, German errors `{ status, message, data: { code } }`, images only in memory
@@ -378,10 +378,10 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 ## T11 — AI logging UI
 - Status: done
 - Summary:
-  - `packages/shared/src/ai.ts`: review rows from `AiMealResult`, per-row nutrients/totals,
+  - `packages/shared/src/ai.ts`: review rows from `AiFoodsResult`, per-row nutrients/totals,
     validation, low-confidence check, `downscaleSize` (≤ 1600 px), AI food fields (`source: 'ai'`),
     `buildAiEntry`. Unit tested.
-  - Web wrappers `analyzeMealPhoto`, `analyzeLabelPhoto`, `analyzeMealText` in `api/sumlife.ts`.
+  - Web wrappers `analyzeFoodPhoto`, `analyzeLabelPhoto`, `analyzeFoodText` in `api/sumlife.ts`.
   - `features/photo`: Foto tab (take/pick → canvas downscale to JPEG 0.8 → `ai_queue` → live status
     → review list); "Nährwert-Etikett fotografieren" → `/lebensmittel/neu` prefilled via T08's
     `customFoodFormLocation`; review list (edit name/grams, remove, add via search, confidence
@@ -1437,3 +1437,33 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `SUMLIFE_PORT_BASE=8800 pnpm verify` is green (188 e2e).
 - Known gaps: CI on Ubuntu still has to confirm green after push. Hyphenation (`hyphens: auto`)
   is not used, so long words break without a hyphen at 200 %.
+
+## Post-build change — no meal categories, no water tracking (ADR-0070)
+- Status: done
+- Summary:
+  - Owner decision after the build: entries are no longer split into Frühstück/Mittagessen/
+    Abendessen/Snacks, and water is not tracked at all. Spec: LOG-4, LOG-6, DB-5, NUT-3, ACC-8
+    reworded, LOG-11 retired, both added to the non-goals.
+  - Heute shows one chronological list (time per entry). The add sheet has an "Uhrzeit" field
+    (default now) instead of a meal picker; quantity, quick-add, edit, AI review, recipe and
+    Vorlage dialogs take a time. A selection mode ("Auswählen") copies selected entries to
+    another date or saves them as a Vorlage; "Tag kopieren" copies the whole day.
+  - Vorlagen (collection `meal_templates`) are named sets of foods, created from a Heute
+    selection and logged from Rezepte → Vorlagen at a chosen date and time.
+  - Reminders are times with an optional label; any number; never skipped because something was
+    logged. Push title = label, else "Zeit zum Erfassen".
+  - Water card, goal setting, `water_entries` sync/export/deletion and strings removed.
+  - Data: new migration `1797100000_no_meals_no_water.js` (drops `meal`, converts reminders to
+    label-less times, drops `profiles.water_goal_ml` and `water_entries`); Dexie schema v2 drops
+    the meal indexes and the water table and strips stale properties. The share report shows the
+    entry time instead of the meal.
+  - Tests: shared (chronological list, selection copy, stale `meal` ignored, reminder schema),
+    web (Heute list/selection/copy/Vorlage, reminders page, Dexie v1→v2 upgrade with meals and
+    water), server (reminder schedule/messages, share report times, a migration test that runs
+    PocketBase on old-style data), e2e (logging, recipes, AI, push, full journey, removal of
+    water on server and UI).
+  - `pnpm verify`: shared 316, server 182 (+3 skipped live tests), web 363, e2e 187 — all
+    passing. `pnpm docker:test` passes.
+- Known gaps: water data and meal assignments of existing installs are deleted by the migration
+  (backup first, see docs/operations.md). The real-phone push check in human-verification.md
+  still applies (now with a chosen-time reminder).

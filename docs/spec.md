@@ -13,7 +13,7 @@ A private, installable web app (PWA) for logging food in under 10 seconds per it
 - Private by default: data lives on the user's devices and a self-hosted server; only Gemini and Open Food Facts are called externally.
 - Run at €0/month (existing VPS, Gemini free tier).
 
-**Non-goals:** monetisation, native app-store apps, medical advice, social features, exercise tracking beyond importing data.
+**Non-goals:** monetisation, native app-store apps, medical advice, social features, exercise tracking beyond importing data, meal categories (Frühstück/Mittagessen/…), water tracking (owner decision, ADR-0070).
 
 ## Users
 
@@ -29,14 +29,14 @@ Priorities: **Must** = MVP, **Should** = Release 2, **Could** = Release 3. All t
 | LOG-1 | Search foods by name with typo tolerance; results in < 300 ms | Must |
 | LOG-2 | Scan an EAN/UPC barcode with the camera in the browser (BarcodeDetector API where supported, zxing-wasm fallback) | Must |
 | LOG-3 | Log by quantity in grams, ml, pieces or servings; metric by default | Must |
-| LOG-4 | Assign entries to a meal (Frühstück, Mittagessen, Abendessen, Snacks) with editable time | Must |
+| LOG-4 | Entries form one chronological list per day (no meal categories), each with an editable time | Must |
 | LOG-5 | Recent and frequent foods shown first; one-tap re-log | Must |
-| LOG-6 | Copy a meal or a whole day to another date | Must |
+| LOG-6 | Copy selected entries or a whole day to another date | Must |
 | LOG-7 | Quick-add calories/macros without a food item | Must |
 | LOG-8 | Edit and delete any entry; undo for 5 seconds | Must |
 | LOG-9 | Photo logging via Google Gemini: recognises foods, estimates grams and nutrition; user confirms before saving | Must |
 | LOG-10 | Natural-language logging via Gemini ("2 Eier und eine Scheibe Roggenbrot") | Should |
-| LOG-11 | Water intake tracking | Should |
+| ~~LOG-11~~ | ~~Water intake tracking~~ — removed (non-goal, ADR-0070); the ID stays retired | — |
 | LOG-12 | Voice logging via the Web Speech API (de-DE), feeding LOG-10 | Could |
 
 ### Food database and recipes
@@ -46,7 +46,7 @@ Priorities: **Must** = MVP, **Should** = Release 2, **Could** = Release 3. All t
 | DB-2 | Generic foods (Apfel, Reis, Eier) from USDA FoodData Central (public domain), with German names | Must |
 | DB-3 | Create custom foods with nutrition label values; a label photo read by Gemini pre-fills the form | Must |
 | DB-4 | Recipes from ingredients with yield; nutrition per serving calculated | Must |
-| DB-5 | Saved meals (fixed combinations of foods) | Must |
+| DB-5 | Vorlagen: named sets of foods, saved from selected entries and logged again at a chosen time | Must |
 | DB-6 | Import a recipe from a URL (schema.org Recipe JSON-LD) | Could |
 
 ### Nutrition, goals and insights
@@ -54,7 +54,7 @@ Priorities: **Must** = MVP, **Should** = Release 2, **Could** = Release 3. All t
 | --- | --- | --- |
 | NUT-1 | Daily calorie target from age, sex, height, weight, activity and goal (Mifflin-St Jeor) | Must |
 | NUT-2 | Macro targets (protein, carbs, fat) as grams or percentages, user-editable | Must |
-| NUT-3 | Today view: remaining calories and macros, entries per meal | Must |
+| NUT-3 | Today view: remaining calories and macros, the day's entries in time order | Must |
 | NUT-4 | Weight log with trend line (smoothed moving average) | Must |
 | NUT-5 | Weekly summary: average intake vs target, streak, top foods, one suggested focus | Must |
 | NUT-6 | Micronutrients: fibre, sugar, salt, saturated fat (vitamins/minerals when data exists) | Should |
@@ -72,7 +72,7 @@ Priorities: **Must** = MVP, **Should** = Release 2, **Could** = Release 3. All t
 | ACC-5 | Export all data as CSV/JSON; delete account and all data | Must |
 | ACC-6 | German UI only | Must |
 | ACC-7 | Household: the owner (admin) invites family members via invite link/code; each person has a separate private account; nothing is shared | Should |
-| ACC-8 | Meal reminders + Monday weekly summary via Web Push | Should |
+| ACC-8 | Reminders at chosen times (optional label) + Monday weekly summary via Web Push | Should |
 | ACC-9 | Weight import from CSV | Could |
 | ACC-10 | Share a read-only report (time-limited link) with a dietitian or coach | Could |
 
@@ -93,15 +93,17 @@ Garmin writes after each watch sync: steps, active/total calories, heart rate, s
 
 **Onboarding (< 2 min):** register/sign in → goal (abnehmen, halten, zunehmen, ausgewogener essen) → age, sex, height, weight, activity; optional target weight and pace 0.25–1 kg/week → review targets → reminders + show calories? → install prompt → Today view. A second device skips straight to Today with synced data.
 
-**Log a food (< 10 s known food):** tap + on a meal → recent list (default) / search / barcode / photo → select (last quantity pre-filled) → confirm; totals update instantly, offline too. Unknown barcode → photograph the nutrition label → Gemini pre-fills a custom food.
+**Log a food (< 10 s known food):** tap + (time defaults to now, editable) → recent list (default) / search / barcode / photo → select (last quantity pre-filled) → confirm; totals update instantly, offline too. Unknown barcode → photograph the nutrition label → Gemini pre-fills a custom food.
 
-**Photo logging:** photo → server hook sends to Gemini with structured output → list of foods with grams, nutrition, confidence → user corrects, low-confidence flagged → confirmed items logged; image discarded. Offline: photo queued, analysed on reconnect.
+**Copy or reuse entries:** Heute → Auswählen → tick entries → Kopieren (pick a date; times kept) or Als Vorlage speichern (name it). "Tag kopieren" copies the whole day. A Vorlage is logged from Rezepte → Vorlagen → Eintragen at a chosen date and time.
+
+**Photo logging:** photo → server hook sends to Gemini with structured output → list of foods with grams, nutrition, confidence → user corrects, low-confidence flagged → confirmed items logged at the chosen time; image discarded. Offline: photo queued, analysed on reconnect.
 
 **Weekly review:** Monday push "Deine Woche" → average kcal vs target, macro split, weight trend, streak → one suggested focus.
 
 ## Data model (summary — exact schema in docs/architecture.md)
 
-Nutrition stored per 100 g/ml; log entries keep a nutrient snapshot. Entities: users, profiles, targets (versioned by valid_from), foods (source: off, usda, user, ai), servings, recipes, meal_templates, log_entries, weight_entries (source: manual, health_connect, csv), water_entries, reminders, activity_days, workouts, push_subscriptions, households/invites, share_links.
+Nutrition stored per 100 g/ml; log entries keep a nutrient snapshot. Entities: users, profiles, targets (versioned by valid_from), foods (source: off, usda, user, ai), servings, recipes, meal_templates (Vorlagen), log_entries, weight_entries (source: manual, health_connect, csv), reminders, activity_days, workouts, push_subscriptions, households/invites, share_links.
 
 Nutrients from day one: energy (kcal, kJ), protein, carbohydrates, sugars, fat, saturates, fibre, salt (EU label, Reg. 1169/2011).
 
@@ -129,4 +131,4 @@ Details deferred. Plan: multi-stage Dockerfile (node build → alpine runtime wi
 
 ## Success criteria
 
-Logging ≥ 5 days/week; < 10 s per recent food; photo-to-confirmed meal < 30 s; ≥ 70 % of Gemini items accepted unedited; barcode hit rate ≥ 85 % for German products; sync < 5 s; €0/month.
+Logging ≥ 5 days/week; < 10 s per recent food; photo-to-confirmed entries < 30 s; ≥ 70 % of Gemini items accepted unedited; barcode hit rate ≥ 85 % for German products; sync < 5 s; €0/month.

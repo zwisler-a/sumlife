@@ -1,6 +1,6 @@
 # ADR-0053: One meal picker while an AI request is open in the add sheet
 
-- Status: Accepted
+- Status: Accepted; partly superseded by ADR-0070 (meal picker)
 - Date: 2026-12-06
 - Task: INT-AI-REVIEW-MEAL
 - Deciders: agent

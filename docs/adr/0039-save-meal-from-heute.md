@@ -1,6 +1,6 @@
 # ADR-0039: Save a meal as a template from its Heute meal section
 
-- Status: Accepted
+- Status: Accepted; partly superseded by ADR-0070 (save from the meal section)
 - Date: 2026-12-06
 - Task: INT-DB5
 - Deciders: agent

@@ -1,6 +1,6 @@
 # Sumlife
 
-A private, local-first food diary for a household. Log a meal in seconds (recent foods, search,
+A private, local-first food diary for a household. Log what you eat in seconds (recent foods, search,
 barcode, photo, free text or voice), compare it with your daily targets, follow your weight
 trend and weekly summary — on the phone and the laptop, online or offline. German UI, no ads, no
 app store, self-hosted at €0/month.
@@ -8,7 +8,7 @@ app store, self-hosted at €0/month.
 - **PWA** (React 19, Vite, Tailwind, Dexie): installable, works offline; every change is stored
   locally first and synced (last-write-wins per record).
 - **One Docker image**: PocketBase (auth, REST, realtime, JS hooks) serving the built app.
-- **AI logging** with Google Gemini (Flash, free tier): photo of a meal or a nutrition label, or
+- **AI logging** with Google Gemini (Flash, free tier): photo of your plate or a nutrition label, or
   a sentence like "2 Eier und eine Scheibe Roggenbrot". Mocked when no key is set.
 - **Food data**: ~2,000 generic foods (USDA, German names) + Open Food Facts for barcodes.
 - **Android shell** (Capacitor) only for Health Connect (scale weight, Garmin activity).

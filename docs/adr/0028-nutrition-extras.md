@@ -1,6 +1,6 @@
 # ADR-0028: Nutrition extras — water goal, diet preferences, "Keine Zahlen" and quality rules
 
-- Status: Accepted
+- Status: Accepted; partly superseded by ADR-0070 (water goal)
 - Date: 2026-12-06
 - Task: T12
 - Deciders: agent

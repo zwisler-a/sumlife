@@ -33,7 +33,7 @@ sumlife.example.de {
 
 Realtime sync uses server-sent events (`/api/realtime`): proxies must not buffer responses
 (Caddy and Traefik don't; for nginx set `proxy_buffering off;` and `proxy_read_timeout 1h;` on
-that location). Uploads go up to 10 MB (meal photos are downscaled to ~1600 px by the app before
+that location). Uploads go up to 10 MB (food photos are downscaled to ~1600 px by the app before
 upload), so allow at least that body size (`client_max_body_size 10m;` in nginx).
 
 **Client IPs and rate limits:** logins, registration and share links are rate limited per
@@ -72,6 +72,12 @@ HTTPS certificates).
 
 Migrations in `/pb/pb_migrations` run automatically on every start; the generic food catalog is
 seeded by a migration on the first start (takes a few seconds).
+
+Upgrading past migration `1797100000_no_meals_no_water` (ADR-0070) removes meal categories and
+water tracking for good: the `meal` field of entries, Vorlagen and reminders, the water goal and
+all water entries are deleted (entries keep their time; reminders keep time and on/off state).
+Take a backup first if you might want that data back. The app upgrades each device's local
+database on the next start.
 
 ## Creating the superuser
 
@@ -146,7 +152,7 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 
 ## Push notifications
 
-Meal reminders and the Monday summary "Deine Woche" are sent with Web Push (T13).
+Reminders at the times each user picks (optional label, Einstellungen → Erinnerungen) and the Monday summary "Deine Woche" are sent with Web Push (T13, ADR-0070).
 
 1. Generate a key pair once: `pnpm vapid mailto:you@example.com` (or any machine with Node 22:
    `node scripts/vapid.mjs`). Put the three printed lines into `.env` and restart the container.

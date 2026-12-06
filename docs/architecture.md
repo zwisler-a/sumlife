@@ -35,7 +35,6 @@ export type NutrientSet = {
   fat_g: number; sat_fat_g: number; fibre_g: number; salt_g: number;
   micros?: Record<string, number>; // e.g. { vitamin_c_mg: 12 }
 };
-export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
 export type Unit = 'g' | 'ml' | 'piece' | 'serving';
 export type InputMethod = 'search' | 'barcode' | 'photo' | 'text' | 'voice' | 'quick_add' | 'copy' | 'recipe' | 'template';
 export type FoodSource = 'off' | 'usda' | 'user' | 'ai';
@@ -55,15 +54,14 @@ Conventions for **synced user collections**: fields `owner` (relation → users,
 | Collection | Fields (besides id/created/updated and sync fields) | Synced to Dexie | Task |
 | --- | --- | --- | --- |
 | users (auth) | name, role (select admin, member), household (relation) | own record | T01/T02 |
-| profiles | birth_year, sex (female, male, diverse), height_cm, activity (sedentary, light, moderate, active, very_active), goal (lose, maintain, gain, balanced), pace_kg_week, show_calories (bool), no_numbers (bool), activity_adjust (off, half, full), macro_mode (grams, percent), sources (json: {weight: 'manual'\|'health_connect', activity: ...}), onboarded (bool), water_goal_ml (number, 0 = 2000), diet_prefs (json string[]: diet preferences + avoided allergens), training_days (bool), day_type_overrides (json { 'YYYY-MM-DD': 'training' \| 'rest' }) | yes | T01/T02/T12/T16 |
+| profiles | birth_year, sex (female, male, diverse), height_cm, activity (sedentary, light, moderate, active, very_active), goal (lose, maintain, gain, balanced), pace_kg_week, show_calories (bool), no_numbers (bool), activity_adjust (off, half, full), macro_mode (grams, percent), sources (json: {weight: 'manual'\|'health_connect', activity: ...}), onboarded (bool), diet_prefs (json string[]: diet preferences + avoided allergens), training_days (bool), day_type_overrides (json { 'YYYY-MM-DD': 'training' \| 'rest' }) | yes | T01/T02/T12/T16 |
 | targets | valid_from (date), kcal, protein_g, carbs_g, fat_g, fibre_g, day_type (all, training, rest) | yes | T02 |
 | foods | owner (optional — empty = global catalog), source, source_id, barcode, name_de, brand, base_unit (g, ml), nutrients_per_100 (json NutrientSet), servings (json Serving[]), allergens (json string[]), diet_flags (json string[]), image_url, verified (bool), search_text | own custom foods + every food the user has logged (cached) | T01/T04 |
 | recipes | name, yield_servings, items (json [{food_id, name, grams, nutrients_per_100, allergens?, diet_flags?}]), nutrients_per_serving (json), source_url | yes | T08 |
-| meal_templates | name, meal, items (json [{food_id, name, quantity, unit, grams, nutrients}]) | yes | T08 |
-| log_entries | date, meal, logged_at, food (relation, optional), recipe (relation, optional), name, quantity, unit, grams, nutrients (json NutrientSet for the logged amount), input_method | yes | T01/T07 |
+| meal_templates | Vorlagen (named sets of foods, ADR-0070): name, items (json [{food_id, name, quantity, unit, grams, nutrients}]) | yes | T08 |
+| log_entries | date, logged_at (orders the day, ADR-0070), food (relation, optional), recipe (relation, optional), name, quantity, unit, grams, nutrients (json NutrientSet for the logged amount), input_method | yes | T01/T07 |
 | weight_entries | measured_at, weight_kg, body_fat_pct, muscle_mass_kg, source (manual, health_connect, csv), external_id | yes | T09/T14 |
-| water_entries | date, ml | yes | T12 |
-| reminders | meal, local_time (HH:MM), enabled | yes | T13 |
+| reminders | label (text ≤ 60, optional, '' = none), local_time (HH:MM), enabled | yes | T13 |
 | activity_days | date, active_kcal, total_kcal, steps, source, external_id | yes | T14 |
 | workouts | start, end, type, kcal, distance_m, source, external_id | yes | T14 |
 | push_subscriptions | owner, endpoint, keys (json), tz | no | T13 |
@@ -76,7 +74,7 @@ Search: `foods_fts` — SQLite FTS5 virtual table over `name_de`, `brand`, `sear
 
 ## Sync protocol (T03)
 
-- Dexie DB name `sumlife-<userId>`; one table per synced collection with the same field names, plus `dirty` (0/1) index; table `meta` (pull cursors per collection); table `ai_queue` (offline AI requests).
+- Dexie DB name `sumlife-<userId>`; one table per synced collection with the same field names, plus `dirty` (0/1) index; table `meta` (pull cursors per collection); table `ai_queue` (offline AI requests). Schema v2 (ADR-0070) dropped the meal indexes and the old `water_entries` table and strips stale `meal`/`water_goal_ml` properties on upgrade.
 - **Writes** always go to Dexie first through repositories (`repo('log_entries').put(record)`), which set `modified_at = Date.now()`, `dirty = 1`. UI reads only from Dexie (`useLiveQuery`).
 - **Push**: for each dirty record → upsert to PocketBase (create with client id, or update). Server hook `onRecordUpdateRequest` rejects an update whose `modified_at` is older than the stored one (last-write-wins); the client then accepts the server version. Deletes are soft (`deleted = true`) and purged server-side after 30 days.
 - **Pull**: per collection, list records with `updated >= cursor − 60 s` (server timestamps; the overlap catches saves that commit after their `updated` stamp, unchanged rows are skipped locally, ADR-0049), sorted by `updated,id`; next pages continue by keyset after the last row (`updated > u || (updated = u && id > id)`, ADR-0046), never by offset; store and advance cursor. Runs on app start, on reconnect, every 60 s, and on realtime events. If the last complete pull of a collection started more than `PURGE_AFTER_DAYS − 1` days ago, the next pull is a full pull and clean server-confirmed rows the server no longer returns are dropped locally; an update that gets 404 re-creates the record only when the local change is newer than the purge window (ADR-0047).
@@ -92,9 +90,9 @@ All require auth unless noted. Request/response types live in `packages/shared/s
 | GET `/foods/search` | `q`, `limit` (default 20) | `Food[]` ranked: own custom → recently used → catalog | T04 |
 | GET `/off/barcode/:code` | — | `Food` (cached into catalog) or 404 | T04 |
 | GET `/off/search` | `q` | `Food[]` from Open Food Facts (de), cached | T04 |
-| POST `/ai/photo` | multipart `image` | `AiMealResult` | T05 |
+| POST `/ai/photo` | multipart `image` | `AiFoodsResult` | T05 |
 | POST `/ai/label` | multipart `image` | `AiLabelResult` | T05 |
-| POST `/ai/text` | `{ text }` | `AiMealResult` | T05 |
+| POST `/ai/text` | `{ text }` | `AiFoodsResult` | T05 |
 | POST `/invites` | — (admin) | `{ code, url, expires_at }` | T02 |
 | POST `/register` | `{ email, password, name, invite_code? }` (no auth) | auth token; first user becomes admin, later users need a valid invite | T02 |
 | PocketBase POST `/api/collections/users/auth-with-oauth2` | `{ provider: "google", …, createData: { invite_code?, name? } }` | only when `GOOGLE_CLIENT_ID/SECRET` are set; new accounts follow the `/register` rules (ADR-0036) | INT-ACC1 |
@@ -110,7 +108,7 @@ All require auth unless noted. Request/response types live in `packages/shared/s
 ```ts
 type AiItem = { name_de: string; grams: number; confidence: 'high' | 'medium' | 'low';
                 nutrients_per_100: NutrientSet; matched_food_id?: string };
-type AiMealResult = { items: AiItem[]; notes?: string };
+type AiFoodsResult = { items: AiItem[]; notes?: string };
 type AiLabelResult = { name_de?: string; brand?: string; base_unit: 'g' | 'ml';
                        nutrients_per_100: NutrientSet; servings?: Serving[] };
 ```

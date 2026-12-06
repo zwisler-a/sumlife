@@ -1,6 +1,6 @@
 # ADR-0026: Logging UI conventions (Heute view and add sheet)
 
-- Status: Accepted
+- Status: Accepted; partly superseded by ADR-0070 (meal defaults and meal copy)
 - Date: 2026-12-06
 - Task: T07
 - Deciders: agent

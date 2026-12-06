@@ -27,13 +27,13 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0021](0021-generic-food-seed.md) | Curated USDA seed (SR Legacy + Foundation) with a committed translation table | Accepted | T04 |
 | [0022](0022-open-food-facts.md) | Open Food Facts access, mapping and recorded fixtures | Accepted | T04 |
 | [0023](0023-weight-trend-weekly-summary.md) | Weight trend by time-aware exponential smoothing; rule-based weekly summary | Accepted | T09 |
-| [0024](0024-recipes-saved-meals-custom-foods.md) | Snapshot recipes and saved meals; integrate with Heute through exported components | Accepted | T08 |
+| [0024](0024-recipes-saved-meals-custom-foods.md) | Snapshot recipes and saved meals; integrate with Heute through exported components | Accepted; partly superseded by ADR-0070 | T08 |
 | [0025](0025-account-export-deletion-members.md) | Export as JSON or CSV ZIP, hard account deletion, admin member management without email | Accepted | T10 |
-| [0026](0026-logging-ui.md) | Logging UI conventions (Heute view and add sheet) | Accepted | T07 |
+| [0026](0026-logging-ui.md) | Logging UI conventions (Heute view and add sheet) | Accepted; partly superseded by ADR-0070 | T07 |
 | [0027](0027-ai-logging-ui.md) | Route every AI request through the offline queue and log confirmed items as AI foods | Accepted | T11 |
-| [0028](0028-nutrition-extras.md) | Nutrition extras — water goal, diet preferences, "Keine Zahlen" and quality rules | Accepted | T12 |
+| [0028](0028-nutrition-extras.md) | Nutrition extras — water goal, diet preferences, "Keine Zahlen" and quality rules | Accepted; partly superseded by ADR-0070 | T12 |
 | [0029](0029-android-shell-health-connect.md) | Android shell loads the remote server; Health Connect import via own Kotlin plugin | Accepted | T14 |
-| [0030](0030-web-push.md) | Send Web Push from the PocketBase JSVM with a plain-JS VAPID/RFC 8291 implementation | Accepted | T13 |
+| [0030](0030-web-push.md) | Send Web Push from the PocketBase JSVM with a plain-JS VAPID/RFC 8291 implementation | Accepted; partly superseded by ADR-0070 | T13 |
 | [0031](0031-activity-adjusted-target.md) | Raise only the kcal target by active calories, per day, computed on the client | Accepted | T15 |
 | [0032](0032-release-3-features.md) | Release 3 features — training days, recipe URL import, voice, CSV weights, share links | Accepted | T16 |
 | [0033](0033-release-hardening.md) | Release hardening: test suites, invite scoping, label-in-name rows | Accepted | T17 |
@@ -42,7 +42,7 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0036](0036-optional-google-sign-in.md) | Optional Google sign-in, configured by environment variables, with invite rules | Accepted | INT-ACC1 |
 | [0037](0037-flags-on-own-foods-and-recipes.md) | Let users set allergen/diet flags on own foods; derive recipe flags from ingredients | Accepted | INT-NUT7 |
 | [0038](0038-one-day-target-rule-for-weekly-views.md) | Use Heute's per-day target (versions, day types, activity bonus) in Fortschritt and the Monday push | Accepted | INT-INT4-NUT9 |
-| [0039](0039-save-meal-from-heute.md) | Save a meal as a template from its Heute meal section | Accepted | INT-DB5 |
+| [0039](0039-save-meal-from-heute.md) | Save a meal as a template from its Heute meal section | Accepted; partly superseded by ADR-0070 | INT-DB5 |
 | [0040](0040-recipe-import-fetch-via-curl.md) | Fetch recipe pages through curl with per-hop checks, resolved-address checks and a pinned address | Accepted | INT-SSRF |
 | [0041](0041-login-rate-limits.md) | Switch on PocketBase rate limits for logins, registration and share links | Accepted | INT-BRUTEFORCE |
 | [0042](0042-registration-invite-before-email.md) | Check the invite before the email on registration (no account enumeration) | Accepted | INT-ENUM |
@@ -56,7 +56,7 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0050](0050-prompted-service-worker-updates.md) | Prompt for service-worker updates ("Update verfügbar") instead of reloading open tabs | Accepted | INT-SW-UPDATE |
 | [0051](0051-reflow-at-200-percent-text.md) | Reflow layouts at 200 % text size (Heute summary, bottom nav, wrap rules) | Accepted | INT-A11Y-FONT |
 | [0052](0052-du-form-for-user-messages.md) | Address the user in du-form in all messages; button labels stay infinitive | Accepted | INT-DE-DUFORM |
-| [0053](0053-one-meal-picker-in-ai-review.md) | Hide the add sheet's meal picker while an AI request is open; the review keeps its own | Accepted | INT-AI-REVIEW-MEAL |
+| [0053](0053-one-meal-picker-in-ai-review.md) | Hide the add sheet's meal picker while an AI request is open; the review keeps its own | Accepted; partly superseded by ADR-0070 | INT-AI-REVIEW-MEAL |
 | [0054](0054-toasts-move-above-open-sheets.md) | Move toasts to the top while a sheet or dialog is open; one plain confirmation at a time | Accepted | INT-TOAST-OVERLAP |
 | [0055](0055-cache-logged-foods-after-sync.md) | Cache the logged catalog foods after each sync so the offline search finds them | Accepted | INT-OFFLINE-SEARCH |
 | [0056](0056-document-title-per-route.md) | Set the document title per route ("Fortschritt – Sumlife") from a route handle | Accepted | INT-A11Y-TITLE |
@@ -73,3 +73,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0067](0067-release-push-subscription-on-sign-out.md) | Unsubscribe Web Push on sign-out (server + browser) and when a different account signs in | Accepted | INT-SIGNOUT-PUSH |
 | [0068](0068-add-sheet-step-focus.md) | Move focus to the Menge field, the Quick-Add field or back to search/tab when the add sheet switches steps | Accepted | INT-A11Y-STEP-FOCUS |
 | [0069](0069-wide-font-in-200-percent-text-tests.md) | Test 200 % text with a wide font; header row wraps, long words break, flex text children get min-w-0 | Accepted | INT-CI-FONT-REFLOW |
+| [0070](0070-no-meal-categories-no-water-tracking.md) | No meal categories and no water tracking: one chronological day, Vorlagen from a selection, reminders at chosen times | Accepted | POST-BUILD |

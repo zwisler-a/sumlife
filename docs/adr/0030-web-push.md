@@ -1,6 +1,6 @@
 # ADR-0030: Send Web Push from the PocketBase JSVM with a plain-JS VAPID/RFC 8291 implementation
 
-- Status: Accepted
+- Status: Accepted; partly superseded by ADR-0070 (per-meal reminders)
 - Date: 2026-12-06
 - Task: T13
 - Deciders: agent

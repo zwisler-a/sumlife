@@ -1,6 +1,6 @@
 # ADR-0024: Snapshot recipes and saved meals; integrate with Heute through exported components
 
-- Status: Accepted
+- Status: Accepted; partly superseded by ADR-0070 (saved meals per meal and saved from Rezepte)
 - Date: 2026-12-06
 - Task: T08
 - Deciders: agent
