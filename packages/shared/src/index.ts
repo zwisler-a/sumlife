@@ -18,3 +18,4 @@ export * from './flags';
 export * from './micros';
 export * from './quality';
 export * from './healthConnect';
+export * from './activity';
