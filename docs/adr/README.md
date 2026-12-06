@@ -21,3 +21,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0015](0015-foundation-toolchain.md) | Foundation toolchain versions and test harness | Accepted | T01 |
 | [0016](0016-barcode-scanning.md) | Scan barcodes with BarcodeDetector, self-hosted zxing-wasm and GTIN-13 normalisation | Accepted | T06 |
 | [0017](0017-sync-engine.md) | Sync engine details (scoped foods pull, local bookkeeping, debug handle) | Accepted | T03 |
+| [0018](0018-registration-sessions-targets.md) | Registration via invite route, local-first sessions and target math conventions | Accepted | T02 |

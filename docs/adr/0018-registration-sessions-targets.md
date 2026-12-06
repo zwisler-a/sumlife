@@ -1,4 +1,4 @@
-# ADR-NNNN: Registration via invite route, local-first sessions and target math conventions
+# ADR-0018: Registration via invite route, local-first sessions and target math conventions
 
 - Status: Accepted
 - Date: 2026-12-06

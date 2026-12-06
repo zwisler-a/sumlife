@@ -74,7 +74,12 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - T07/T09: current target = `targetForDate(targets, date)` from `@sumlife/shared`.
   - T10: household members via `fetchHousehold()`; settings hub links live in `SETTINGS_LINKS`
     (`features/settings/SettingsPage.tsx`) — append entries.
-- ADRs: `pending-T02-registration-sessions-targets.md`.
+- ADRs: 0018 (registration, sessions, target math). Merged to main.
+- Merge note (integrator): T03 merged first. Its `SessionManager` already clears the local
+  database when `pb.authStore` empties, so logout is covered; `profileApi.ts`/`targetsApi.ts` still
+  talk to PocketBase directly (switch to repositories is open). Sync/barcode e2e now sign in
+  onboarded users (`createOnboardedUser()`; `signInContext()` also sets the onboarded cache); web
+  unit tests stub `EventSource` in `src/test/setup.ts`.
 - Known gaps: the "first user becomes admin" e2e is skipped in `DOCKER_E2E` mode (needs an empty
   server; covered locally and in CI's local e2e run). Native install dialog needs a real device
   (`docs/human-verification.md`).
