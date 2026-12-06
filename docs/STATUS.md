@@ -1099,6 +1099,20 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     the unrelated uncommitted recipe-import changes.
 - Known gaps: none for this area.
 
+## Integrator fix pass — Onboarding polish
+- Status: done
+- Fixes:
+  - Step 1 showed "Was ist dein Ziel?" twice (step h2 and fieldset legend), and screen readers
+    read it twice. `ChoiceGroup` now takes either `legend` or `labelledBy`; the goal group passes
+    `labelledBy={STEP_TITLE_ID}`, so the fieldset is named by the h2 via `aria-labelledby` and
+    renders no legend. The sex group on step 2 keeps its visible legend.
+  - Tests: `onboarding.test.tsx` adds a case that checks the question text appears once, the
+    radio group is named "Was ist dein Ziel?", has no legend and holds the four goal radios.
+  - No ADR (plain accessibility fix).
+  - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes, run in a clean worktree at the commit because
+    main still has the unrelated uncommitted recipe-import changes.
+- Known gaps: none for this area.
+
 ## Integrator fix pass — AI review meal picker and confirm label
 - Status: done
 - Fixes:

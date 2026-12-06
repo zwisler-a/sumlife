@@ -37,6 +37,19 @@ afterEach(() => {
 });
 
 describe('onboarding', () => {
+  it('names the goal choices by the step heading without repeating it', async () => {
+    mockNoProfile();
+    signInForTest({ onboarded: false });
+    renderAt('/onboarding');
+
+    await screen.findByRole('heading', { level: 2, name: 'Was ist dein Ziel?' });
+    // the question is shown once (as the h2), not again as a visible legend
+    expect(screen.getAllByText('Was ist dein Ziel?')).toHaveLength(1);
+    const group = screen.getByRole('group', { name: 'Was ist dein Ziel?' });
+    expect(group.querySelector('legend')).toBeNull();
+    expect(within(group).getAllByRole('radio')).toHaveLength(4);
+  });
+
   it('walks through all steps and saves profile, targets, weight and reminders', async () => {
     mockNoProfile();
     const calls = mockCreates();

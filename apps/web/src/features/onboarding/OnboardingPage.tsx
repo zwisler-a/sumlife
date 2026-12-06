@@ -25,6 +25,8 @@ import { promptInstall, useInstallState } from './installPrompt';
 import { saveOnboarding, useOnboardingStatus } from './profileApi';
 
 const STEPS = ['goal', 'body', 'review', 'prefs', 'install'] as const;
+/** Id of the current step's h2; the step section and the goal choice group are named by it. */
+const STEP_TITLE_ID = 'onboarding-step-title';
 const GOAL_OPTIONS: readonly Goal[] = ['lose', 'maintain', 'gain', 'balanced'];
 const SEX_OPTIONS: readonly Sex[] = ['female', 'male', 'diverse'];
 const PACE_OPTIONS = ['0.25', '0.5', '0.75', '1'] as const;
@@ -62,26 +64,29 @@ function validateBody(body: Body): BodyErrors {
   return errors;
 }
 
-/** Radio group rendered as large tappable cards. */
+/**
+ * Radio group rendered as large tappable cards. Pass `labelledBy` instead of `legend` when a
+ * visible heading already names the group, so the name is neither shown nor announced twice.
+ */
 function ChoiceGroup<V extends string>({
   legend,
+  labelledBy,
   value,
   options,
   onChange,
   error,
   columns = 1,
 }: {
-  legend: string;
   value: V | null;
   options: readonly { value: V; label: string; hint?: string }[];
   onChange: (value: V) => void;
   error?: string;
   columns?: 1 | 3;
-}) {
+} & ({ legend: string; labelledBy?: never } | { labelledBy: string; legend?: never })) {
   const name = useId();
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium">{legend}</legend>
+    <fieldset className="flex flex-col gap-2" aria-labelledby={labelledBy}>
+      {legend && <legend className="mb-1 text-sm font-medium">{legend}</legend>}
       <div className={cn('grid gap-2', columns === 3 ? 'grid-cols-3' : 'grid-cols-1')}>
         {options.map((o) => (
           <label
@@ -163,7 +168,7 @@ function StepFrame({
   footer: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-5" aria-labelledby="onboarding-step-title">
+    <section className="flex flex-col gap-5" aria-labelledby={STEP_TITLE_ID}>
       <div className="flex flex-col gap-2">
         <p className="text-sm text-muted">
           {t('onboarding.progress', { step: step + 1, total: STEPS.length })}
@@ -174,7 +179,7 @@ function StepFrame({
             style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
           />
         </div>
-        <h2 id="onboarding-step-title" className="text-xl font-semibold">
+        <h2 id={STEP_TITLE_ID} className="text-xl font-semibold">
           {title}
         </h2>
       </div>
@@ -304,7 +309,7 @@ export default function OnboardingPage() {
       content = (
         <StepFrame title={t('onboarding.goal.title')} step={step} footer={nextButton(nextFromGoal)}>
           <ChoiceGroup
-            legend={t('onboarding.goal.title')}
+            labelledBy={STEP_TITLE_ID}
             value={goal}
             onChange={(g) => {
               setGoal(g);
