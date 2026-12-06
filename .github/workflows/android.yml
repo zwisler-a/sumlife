@@ -36,6 +36,10 @@ jobs:
           java-version: 21
           cache: gradle
       - uses: android-actions/setup-android@v3
+        with:
+          # The default ('tools platform-tools') fails: the legacy 'tools' package no longer
+          # exists. The runner already ships the SDK; this only accepts licenses + platform-tools.
+          packages: platform-tools
       - run: pnpm install --frozen-lockfile
 
       - name: Shared mapping tests (TypeScript)
