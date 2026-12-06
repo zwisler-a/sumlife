@@ -137,12 +137,53 @@ test.describe('registration on an empty server (API)', () => {
     expect(expired.status).toBe(400);
     expect(expired.body.data.invite_code?.message).toBe('Dieser Einladungscode ist abgelaufen.');
 
-    // duplicate email and short password are rejected in German
-    const dup = await pb.api<ErrorBody>('/api/sumlife/register', {
+    // no account enumeration (ADR 0042): without a valid invite, a known and an unknown email
+    // get the same answer; the invite is checked before the email
+    const knownNoInvite = await pb.api<ErrorBody>('/api/sumlife/register', {
       body: { email: 'anna@sumlife.invalid', password, name: 'Anna 2' },
+    });
+    const unknownNoInvite = await pb.api<ErrorBody>('/api/sumlife/register', {
+      body: { email: 'niemand@sumlife.invalid', password, name: 'Niemand' },
+    });
+    expect(knownNoInvite.status).toBe(400);
+    expect(unknownNoInvite.status).toBe(400);
+    expect(knownNoInvite.body).toEqual(unknownNoInvite.body);
+    expect(knownNoInvite.body.data.invite_code?.code).toBe('required');
+    expect(knownNoInvite.body.data.email).toBeUndefined();
+    const knownWrong = await pb.api<ErrorBody>('/api/sumlife/register', {
+      body: { email: 'anna@sumlife.invalid', password, name: 'Anna 2', invite_code: 'FALSCH1234' },
+    });
+    expect(knownWrong.status).toBe(400);
+    expect(knownWrong.body.data.invite_code?.code).toBe('invalid');
+    expect(knownWrong.body.data.email).toBeUndefined();
+
+    // with a valid invite a duplicate email is rejected in German and the invite stays usable
+    const dupInvite = await pb.api<{ code: string }>('/api/sumlife/invites', {
+      method: 'POST',
+      token: admin.token,
+    });
+    const dup = await pb.api<ErrorBody>('/api/sumlife/register', {
+      body: {
+        email: 'anna@sumlife.invalid',
+        password,
+        name: 'Anna 2',
+        invite_code: dupInvite.body.code,
+      },
     });
     expect(dup.status).toBe(400);
     expect(dup.body.data.email?.message).toBe('Diese E-Mail-Adresse ist bereits registriert.');
+    const afterDup = await pb.api<AuthBody>('/api/sumlife/register', {
+      body: {
+        email: 'emil@sumlife.invalid',
+        password,
+        name: 'Emil',
+        invite_code: dupInvite.body.code,
+      },
+    });
+    expect(afterDup.status).toBe(200);
+    expect(afterDup.body.record.household).toBe(admin.record.household);
+
+    // short password is rejected in German
     const short = await pb.api<ErrorBody>('/api/sumlife/register', {
       body: { email: 'x@sumlife.invalid', password: 'kurz', name: 'X' },
     });
@@ -158,6 +199,7 @@ test.describe('registration on an empty server (API)', () => {
     expect(overview.body.members.map((m) => [m.name, m.role])).toEqual([
       ['Anna', 'admin'],
       ['Ben', 'member'],
+      ['Emil', 'member'],
     ]);
   });
 });

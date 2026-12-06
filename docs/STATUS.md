@@ -803,3 +803,16 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - ADR: ADR-0041 (`0041-login-rate-limits.md`).
 - Known gaps: distributed guessing from many IPs is not stopped (ADR-0010 scope).
 
+## Integrator fix pass — registration email enumeration
+- Status: done
+- Fixes:
+  - `POST /api/sumlife/register` revealed without an invite whether an email has an account
+    (`email.code = taken` vs. `invite_code.code = required`) and hashed the password before the
+    invite was checked. `registerUser` (`server/pb_hooks/lib/auth.js`) now validates the invite
+    first once users exist, then checks the email, then hashes the password. A taken email with
+    a valid invite still gets the German "bereits registriert" message; the invite stays usable.
+  - Tests: `e2e/auth.spec.ts` (known vs. unknown email without invite → identical response;
+    wrong invite + known email → `invalid`; valid invite + taken email → `taken`, invite then
+    still registers a new member).
+  - ADR: ADR-0042 (`0042-registration-invite-before-email.md`).
+- Known gaps: an invite holder can still test whether one address is registered (intended).

@@ -74,6 +74,10 @@ function findInvite(app, code) {
  * Creates the user inside a transaction. The very first user becomes admin of a new household;
  * every later user needs a valid, unexpired, unused invite and joins the inviter's household.
  * Returns the created user record.
+ *
+ * Order matters (ADR 0042): once users exist, the invite is checked first, and only then is the
+ * email checked and the password hashed. Without a valid invite the answer is the same for known
+ * and unknown addresses (no account enumeration), and no bcrypt work is done.
  */
 function registerUser(app, input) {
   let created = null;
@@ -84,30 +88,10 @@ function registerUser(app, input) {
     failure = { field: field, code: code, message: message };
   };
   app.runInTransaction((txApp) => {
-    let existing = null;
-    try {
-      existing = txApp.findAuthRecordByEmail('users', input.email);
-    } catch {
-      existing = null;
-    }
-    if (existing) return fail('email', 'taken', 'Diese E-Mail-Adresse ist bereits registriert.');
-
-    const users = txApp.findCollectionByNameOrId('users');
-    const user = new Record(users);
-    user.setEmail(input.email);
-    user.setPassword(input.password);
-    user.setVerified(true);
-    user.set('name', input.name);
-
     const isFirst = txApp.countRecords('users') === 0;
     let invite = null;
-    if (isFirst) {
-      const household = new Record(txApp.findCollectionByNameOrId('households'));
-      household.set('name', 'Haushalt von ' + input.name);
-      txApp.save(household);
-      user.set('role', 'admin');
-      user.set('household', household.id);
-    } else {
+    let householdId = '';
+    if (!isFirst) {
       if (!input.inviteCode) {
         return fail(
           'invite_code',
@@ -123,13 +107,36 @@ function registerUser(app, input) {
       if (pbDateToMs(invite.getString('expires_at')) <= Date.now()) {
         return fail('invite_code', 'expired', 'Dieser Einladungscode ist abgelaufen.');
       }
-      let householdId = '';
       try {
         const inviter = txApp.findRecordById('users', invite.getString('created_by'));
         householdId = inviter.getString('household');
       } catch {
         householdId = '';
       }
+    }
+
+    let existing = null;
+    try {
+      existing = txApp.findAuthRecordByEmail('users', input.email);
+    } catch {
+      existing = null;
+    }
+    if (existing) return fail('email', 'taken', 'Diese E-Mail-Adresse ist bereits registriert.');
+
+    const users = txApp.findCollectionByNameOrId('users');
+    const user = new Record(users);
+    user.setEmail(input.email);
+    user.setPassword(input.password);
+    user.setVerified(true);
+    user.set('name', input.name);
+
+    if (isFirst) {
+      const household = new Record(txApp.findCollectionByNameOrId('households'));
+      household.set('name', 'Haushalt von ' + input.name);
+      txApp.save(household);
+      user.set('role', 'admin');
+      user.set('household', household.id);
+    } else {
       user.set('role', 'member');
       user.set('household', householdId);
     }
