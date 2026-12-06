@@ -138,7 +138,7 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | `PUSH_ALLOW_HTTP` | unset | `1` accepts plain-http push endpoints on any host (tests with a mock push service only). Unset, only the browser push services' hosts are accepted (ADR-0043). |
 | `AI_RATE_LIMIT_PER_MINUTE` | `10` | AI requests (photo/label/text) per user and minute; protects the Gemini free tier. |
 | `GEMINI_API_BASE` | Google endpoint | Override the Gemini REST base URL (proxies, tests). |
-| `RECIPE_IMPORT_ALLOW_PRIVATE` | unset | `1` lets recipe import fetch private/loopback addresses. Tests only — keep unset in production (SSRF protection). |
+| `RECIPE_IMPORT_ALLOW_PRIVATE` | unset | `1` lets recipe import fetch private/loopback addresses. Tests only — keep unset in production (SSRF protection: resolved addresses are checked and every redirect hop is re-checked, see ADR-0040). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Google OAuth client. Both set → "Mit Google anmelden" is offered; empty → off. See "Google sign-in". |
 | `GOOGLE_AUTH_URL`, `GOOGLE_TOKEN_URL`, `GOOGLE_USERINFO_URL` | Google endpoints | Override the Google OAuth endpoints. Tests with a mock provider only — keep unset in production. |
 | `SUMLIFE_DATA_DIR` | `/pb/data` | Seed data directory read by the food catalog migration. |

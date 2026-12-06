@@ -1016,7 +1016,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     has unrelated uncommitted recipe-import changes (see below).
 - Known gaps: main's working tree holds uncommitted changes from an earlier pass (Dockerfile,
   `recipeImport.js`, `import.pb.js`, ADR-0040, `recipe-import-ssrf.test.ts`, ADR-0032/README,
-  operations.md) that fail lint (`no-control-regex` in `recipeImport.js:146`); left untouched.
+  operations.md) that fail lint (`no-control-regex` in `recipeImport.js:146`); left untouched. Since
+  landed in the recipe-import SSRF pass (INT-SSRF).
 
 ## Integrator fix pass — German grammar (singular counts)
 - Status: done
@@ -1354,3 +1355,31 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     (the hiding tests fail without the fix). `e2e/nutrition.spec.ts` switches on Keine Zahlen in
     Einstellungen, runs the mocked text analysis and checks the review and Heute have no kcal.
 - Known gaps: none.
+
+## Integrator fix pass — recipe import SSRF (INT-SSRF)
+- Status: done
+- Summary:
+  - Blocker: committed main checked only the host string against a short blocklist, then fetched
+    with `$http.send`, which follows redirects and never checks the resolved address. A signed-in
+    user could reach loopback/LAN (`127.0.0.1.nip.io`, `localhost.` with trailing dot, a public
+    redirect to `127.0.0.1`) and scan ports via 422 vs. 502. `lib/recipeImport.js` now fetches
+    with curl (`--max-redirs 0`, `--proto =http,https`, `--noproxy '*'`, `-q`, size/time limits),
+    follows redirects by hand (max 5) and re-checks every hop; each name is resolved
+    (`getent ahosts` in the image, `dscacheutil` on macOS), every address must be public, and
+    curl is pinned to a checked address with `--connect-to`. `checkUrl` refuses numeric
+    shorthands, trailing-dot `localhost.`, embedded private IPv4 names, control characters and
+    backslashes. A blocked hop answers 400 `blocked_url` (`import.pb.js`). The runtime image
+    installs curl. ADR-0040 (supersedes the fetch-safety part of ADR-0032).
+  - The control-character check is a char-code loop instead of a regex (`no-control-regex`).
+  - Tests: `server/tests/recipe-import-ssrf.test.ts` (URL check incl. both repro hosts, address
+    check, resolver parsing, curl args/pinning, blocked redirect and private-resolving names never
+    reach curl, hop limit); `e2e/recipe-import.spec.ts` adds a followed relative redirect, redirects
+    to `gopher:`/`file:` (400 `blocked_url`) and a loop (502) through the real route and curl;
+    `dockerfile-platforms.test.ts` checks the runtime stage installs curl.
+  - Checked against the built image (private hosts not allowed): `127.0.0.1.nip.io:8090`,
+    `localhost.:8090`, `127.0.0.1.nip.io:8096` and `localtest.me` all answer 400 `blocked_url`;
+    `http://example.com/` and a public redirect to `https://example.com/` still answer 422
+    `no_recipe`. `pnpm docker:test` passes; `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (187 e2e).
+- Known gaps: the public redirect-to-loopback case was only run against fakes and the e2e mock
+  (public redirect services refuse loopback targets). Public addresses that route internally and
+  public-host port probing stay possible, as recorded in ADR-0040.

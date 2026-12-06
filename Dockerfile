@@ -29,7 +29,8 @@ RUN PB_BIN_DIR=/out sh /src/server/scripts/fetch-pocketbase.sh linux "${TARGETAR
 
 # ---------------------------------------------------------------- 3. runtime
 FROM alpine:3.22
-RUN apk add --no-cache ca-certificates tzdata \
+# curl: recipe import fetches pages with it (no redirects followed, pinned address; ADR-0040)
+RUN apk add --no-cache ca-certificates tzdata curl \
   && addgroup -S -g 1000 sumlife \
   && adduser -S -D -H -u 1000 -G sumlife sumlife
 WORKDIR /pb

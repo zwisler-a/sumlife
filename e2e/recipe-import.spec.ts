@@ -42,11 +42,24 @@ const PAGES: Record<string, string> = {
   '/kein-rezept.html': '<!doctype html><html><body><p>Hier gibt es kein Rezept.</p></body></html>',
 };
 
+const REDIRECTS: Record<string, string> = {
+  '/weiter': '/pfannkuchen.html',
+  '/zu-gopher': 'gopher://127.0.0.1:70/',
+  '/zu-file': 'file:///etc/passwd',
+  '/schleife': '/schleife',
+};
+
 let server: Server;
 let base = '';
 
 test.beforeAll(async () => {
   server = createServer((req, res) => {
+    // redirects: the server follows checked hops itself, curl never does (ADR-0040)
+    const target = REDIRECTS[req.url ?? ''];
+    if (target) {
+      res.writeHead(302, { Location: target }).end();
+      return;
+    }
     const body = PAGES[req.url ?? ''];
     if (!body) {
       res.writeHead(404).end('not found');
@@ -139,6 +152,31 @@ test.describe('Rezept-Import per URL (DB-6)', () => {
       body: { url: 'ftp://example.com/x' },
     });
     expect(invalid.status).toBe(400);
+    // a relative redirect is followed as a checked hop
+    const redirected = await api<{ name: string; source_url: string }>(
+      '/api/sumlife/import/recipe-url',
+      { token: user.token, body: { url: `${base}/weiter` } },
+    );
+    expect(redirected.status).toBe(200);
+    expect(redirected.body).toMatchObject({
+      name: 'Pfannkuchen & Sirup',
+      source_url: `${base}/weiter`,
+    });
+    // a redirect to another scheme is refused as blocked_url, without fetching it
+    for (const path of ['/zu-gopher', '/zu-file']) {
+      const blocked = await api<{ data: { url?: { code: string } } }>(
+        '/api/sumlife/import/recipe-url',
+        { token: user.token, body: { url: `${base}${path}` } },
+      );
+      expect(blocked.status, path).toBe(400);
+      expect(blocked.body.data.url?.code, path).toBe('blocked_url');
+    }
+    // a redirect loop stops at the hop limit
+    const loop = await api('/api/sumlife/import/recipe-url', {
+      token: user.token,
+      body: { url: `${base}/schleife` },
+    });
+    expect(loop.status).toBe(502);
     const anonymous = await api('/api/sumlife/import/recipe-url', {
       body: { url: `${base}/pfannkuchen.html` },
     });

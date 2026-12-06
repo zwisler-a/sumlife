@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 // Recipe import from a URL (T16, DB-6). Logic in lib/recipeImport.js.
 // POST /api/sumlife/import/recipe-url { url } → { name, yield_servings, ingredients, source_url,
-// image_url }. 400 invalid/blocked URL, 502 page not loadable, 422 no schema.org Recipe found.
+// image_url }. 400 invalid/blocked URL (also a blocked redirect target or resolved address), 502 page not loadable, 422 no schema.org Recipe found.
 
 routerAdd(
   'POST',
@@ -9,17 +9,23 @@ routerAdd(
   (e) => {
     const lib = require(`${__hooks}/lib/recipeImport.js`);
     const body = e.requestInfo().body || {};
-    const checked = lib.checkUrl(body.url, lib.allowPrivateHosts());
+    const allowPrivate = lib.allowPrivateHosts();
+    const checked = lib.checkUrl(body.url, allowPrivate);
     if (!checked.ok) {
       const message = lib.ERRORS[checked.code];
       throw new BadRequestError(message, { url: new ValidationError(checked.code, message) });
     }
     let page;
     try {
-      page = lib.fetchPage(checked.url);
+      // checks every redirect hop and every resolved address (see lib/recipeImport.js)
+      page = lib.fetchPage(checked.url, allowPrivate);
     } catch (err) {
       $app.logger().warn('Recipe import fetch failed', 'detail', String(err));
       page = null;
+    }
+    if (page && !page.ok) {
+      const message = lib.ERRORS[page.code];
+      throw new BadRequestError(message, { url: new ValidationError(page.code, message) });
     }
     if (!page || page.status < 200 || page.status >= 300) {
       throw new ApiError(502, lib.ERRORS.fetch_failed, {

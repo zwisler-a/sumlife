@@ -1,6 +1,6 @@
 # ADR-0032: Release 3 features — training days, recipe URL import, voice, CSV weights, share links
 
-- Status: Accepted
+- Status: Accepted (server-side fetch safety superseded by ADR-0040)
 - Date: 2026-12-06
 - Task: T16
 - Deciders: agent
