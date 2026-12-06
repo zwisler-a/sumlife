@@ -15,6 +15,7 @@ import { KcalWeekChart } from './KcalWeekChart';
 import { useWeeklySummary } from './useWeeklySummary';
 import { useNumbersVisible } from '../numbers/useNumbersVisible';
 import { WeeklyMicrosCard, WeeklyQualityCard } from '../micros/WeeklyMicros';
+import { ActivityWeekCard } from '../activity/ActivityWeekCard';
 
 const RANGE_DATE = new Intl.DateTimeFormat('de-DE', {
   day: 'numeric',
@@ -247,6 +248,7 @@ export default function ProgressPage() {
         )}
         {summary ? <WeeklySummaryView summary={summary} numbers={numbers} /> : <Spinner />}
       </Card>
+      <ActivityWeekCard weekStart={weekStart} days={summary?.days} numbers={numbers} />
       {numbers ? (
         <WeeklyMicrosCard weekStart={weekStart} />
       ) : (

@@ -46,6 +46,11 @@ const SETTINGS_LINKS: {
     label: () => t('push.settingsLink'),
     hint: () => t('push.settingsLinkHint'),
   },
+  {
+    to: '/einstellungen/aktivitaet',
+    label: () => t('activity.settings.link'),
+    hint: () => t('activity.settings.linkHint'),
+  },
 ];
 
 export default function SettingsPage() {
