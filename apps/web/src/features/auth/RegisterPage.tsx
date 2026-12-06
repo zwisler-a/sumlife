@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Button, Input } from '../../components/ui';
 import { t } from '../../i18n';
+import { GoogleSignIn } from './GoogleSignIn';
 import {
   authErrors,
   register,
@@ -99,6 +100,11 @@ export default function RegisterPage() {
           {t('auth.register.submit')}
         </Button>
       </form>
+      <GoogleSignIn
+        mode="register"
+        createData={() => ({ inviteCode: code, name })}
+        onSignedIn={({ isNew }) => void navigate(isNew ? '/onboarding' : '/', { replace: true })}
+      />
       <p className="text-sm text-muted">
         {t('auth.register.haveAccount')}{' '}
         <Link className="font-medium text-primary underline" to="/login">

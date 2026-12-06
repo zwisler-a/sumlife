@@ -69,6 +69,8 @@ const pocketbaseGlobals = Object.fromEntries(
     'onRecordAfterDeleteSuccess',
     'onRecordsListRequest',
     'onRecordViewRequest',
+    'onCollectionUpdate',
+    'onRecordAuthWithOAuth2Request',
     'console',
   ].map((name) => [name, 'readonly']),
 );

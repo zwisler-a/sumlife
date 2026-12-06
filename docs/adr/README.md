@@ -39,3 +39,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0033](0033-release-hardening.md) | Release hardening: test suites, invite scoping, label-in-name rows | Accepted | T17 |
 | [0034](0034-isolated-perf-tests.md) | Run latency budgets in an isolated Playwright project; wait for loaded data in tests | Accepted | INT-4 |
 | [0035](0035-show-total-kcal.md) | Show total kcal on Heute and Fortschritt; 0 means "not reported" | Accepted | INT-3 |
+| [0036](0036-optional-google-sign-in.md) | Optional Google sign-in, configured by environment variables, with invite rules | Accepted | INT-ACC1 |

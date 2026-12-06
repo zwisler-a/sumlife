@@ -97,6 +97,7 @@ All require auth unless noted. Request/response types live in `packages/shared/s
 | POST `/ai/text` | `{ text }` | `AiMealResult` | T05 |
 | POST `/invites` | — (admin) | `{ code, url, expires_at }` | T02 |
 | POST `/register` | `{ email, password, name, invite_code? }` (no auth) | auth token; first user becomes admin, later users need a valid invite | T02 |
+| PocketBase POST `/api/collections/users/auth-with-oauth2` | `{ provider: "google", …, createData: { invite_code?, name? } }` | only when `GOOGLE_CLIENT_ID/SECRET` are set; new accounts follow the `/register` rules (ADR-0036) | INT-ACC1 |
 | GET `/export` | `format=json\|csv` | file download (all own data) | T10 |
 | POST `/account/delete` | `{ password }` | 204, removes all own records | T10 |
 | DELETE `/household/members/:id` | — (admin, same household) | 204, removes the member and all their records | T10 |

@@ -85,6 +85,29 @@ dashboard can read and change every record.
   and delete their account under Einstellungen → Konto & Daten. If the admin deletes their
   account, the longest-standing member becomes admin.
 
+## Google sign-in (optional, off by default)
+
+People can additionally sign in with Google ("Mit Google anmelden" on the login and registration
+pages). It is off unless both variables below are set (ADR-0036).
+
+1. Google Cloud Console → APIs & Services → Credentials → "Create credentials" → OAuth client ID
+   → type "Web application". Authorised redirect URI: `https://<host>/api/oauth2-redirect` (the
+   address you open the app with). Configure the OAuth consent screen (scopes: email, profile).
+2. Put the client ID and secret into `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and
+   restart the container. The log shows "Google sign-in enabled". Remove both and restart to turn
+   it off again. The `.env` file is the only switch: the OAuth2 settings of the `users`
+   collection in the dashboard are overwritten on every start and every save.
+3. The same household rules apply: the first account on the server becomes admin, everybody else
+   needs an invite. New people enter the invite code on the registration page first and then
+   press "Mit Google registrieren". Without a code Google sign-in answers "Für die Registrierung
+   brauchst du einen Einladungscode." An existing account with the same email address is linked,
+   so people who registered with a password can use either way.
+4. Accounts created with Google have a random password. Deleting the account or changing the
+   password asks for it, so reset it first: members via the admin's "Passwort zurücksetzen", the
+   admin via the dashboard (see above).
+
+The server needs outbound HTTPS to `oauth2.googleapis.com` and `www.googleapis.com`.
+
 ## Environment variables
 
 Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env`.
@@ -100,6 +123,8 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | `AI_RATE_LIMIT_PER_MINUTE` | `10` | AI requests (photo/label/text) per user and minute; protects the Gemini free tier. |
 | `GEMINI_API_BASE` | Google endpoint | Override the Gemini REST base URL (proxies, tests). |
 | `RECIPE_IMPORT_ALLOW_PRIVATE` | unset | `1` lets recipe import fetch private/loopback addresses. Tests only — keep unset in production (SSRF protection). |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Google OAuth client. Both set → "Mit Google anmelden" is offered; empty → off. See "Google sign-in". |
+| `GOOGLE_AUTH_URL`, `GOOGLE_TOKEN_URL`, `GOOGLE_USERINFO_URL` | Google endpoints | Override the Google OAuth endpoints. Tests with a mock provider only — keep unset in production. |
 | `SUMLIFE_DATA_DIR` | `/pb/data` | Seed data directory read by the food catalog migration. |
 | `TZ` | `Europe/Berlin` (compose file) | Server time zone for cron jobs (purge at 03:30). |
 

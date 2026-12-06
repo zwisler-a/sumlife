@@ -34,6 +34,13 @@ export const auth = {
     tooManyRequests: 'Zu viele Versuche. Bitte warte kurz und versuche es erneut.',
     generic: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
   },
+  google: {
+    login: 'Mit Google anmelden',
+    register: 'Mit Google registrieren',
+    or: 'oder',
+    registerHint: 'Gib vorher deinen Einladungscode ein, falls du einen hast.',
+    failed: 'Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es erneut.',
+  },
   logout: 'Abmelden',
   checking: 'Anmeldung wird geprüft …',
 } as const;

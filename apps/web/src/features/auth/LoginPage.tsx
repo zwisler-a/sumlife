@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Button, Input } from '../../components/ui';
 import { t } from '../../i18n';
+import { GoogleSignIn } from './GoogleSignIn';
 import { safeNext } from './redirects';
 import {
   authErrors,
@@ -73,6 +74,7 @@ export default function LoginPage() {
           {t('auth.login.submit')}
         </Button>
       </form>
+      <GoogleSignIn mode="login" onSignedIn={() => void navigate(next, { replace: true })} />
       <p className="text-sm text-muted">
         {t('auth.login.noAccount')}{' '}
         <Link className="font-medium text-primary underline" to="/registrieren">

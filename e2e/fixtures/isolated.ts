@@ -17,13 +17,17 @@ export type IsolatedPocketBase = {
 /**
  * Starts a second, empty PocketBase (fresh data dir, migrations, e2e superuser) for tests that
  * need a server without any users, e.g. "the first user becomes admin". Port: base + `offset`.
+ * `env` adds environment variables (e.g. Google OAuth settings pointing at a mock provider).
  */
-export async function startIsolatedPocketBase(offset = 7): Promise<IsolatedPocketBase> {
+export async function startIsolatedPocketBase(
+  offset = 7,
+  env: Record<string, string> = {},
+): Promise<IsolatedPocketBase> {
   const port = portBase + offset;
   const url = `http://127.0.0.1:${port}`;
   const child: ChildProcess = spawn('node', ['e2e/scripts/start-pocketbase.mjs'], {
     cwd: repoRoot,
-    env: { ...process.env, SUMLIFE_PORT_BASE: String(port) },
+    env: { ...process.env, ...env, SUMLIFE_PORT_BASE: String(port) },
     stdio: 'ignore',
   });
 

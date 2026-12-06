@@ -704,3 +704,25 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `e2e/activity.spec.ts` checks 2.600 kcal on Heute and in Fortschritt.
   - ADR: ADR-0035 (`0035-show-total-kcal.md`).
   - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (165 e2e).
+
+## Integrator fix pass — optional Google sign-in (ACC-1)
+- Status: done
+- Fixes:
+  - Google sign-in is configurable: on only when `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are
+    set (`server/pb_hooks/lib/oauth.js`, hooks in `auth.pb.js`). The environment is the only
+    switch: every save of the `users` collection (migrations, dashboard) and every server start
+    applies it, so enabling OAuth2 in the dashboard alone has no effect.
+  - New Google accounts go through `registerUser()` (first user → admin + household, later users
+    need a valid invite in `createData.invite_code`, German field errors); PocketBase only links
+    the identity. Existing accounts with the same email are linked.
+  - Web: "Mit Google anmelden" (login) and "Mit Google registrieren" (registration, sends invite
+    code + name) appear only when the server offers Google (`GoogleSignIn.tsx`).
+  - Docs: `docs/operations.md` ("Google sign-in", env table), `.env.example`, architecture route
+    table, human-verification line for a real Google client.
+  - Tests: `e2e/auth-google.spec.ts` (off by default, dashboard toggle ignored, no buttons; with a
+    local mock Google provider on an isolated PocketBase: first user admin, invite required /
+    invalid / used, member joins the inviter's household, re-sign-in, linking a password account);
+    `GoogleSignIn.test.tsx` (button visibility, createData, navigation, German errors).
+  - ADR: ADR-0036 (`0036-optional-google-sign-in.md`).
+- Known gaps: real Google sign-in not tested (no OAuth client; human-verification). Google-created
+  accounts need a password reset before account deletion or password change (ADR-0036).

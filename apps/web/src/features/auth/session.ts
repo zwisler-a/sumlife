@@ -82,6 +82,56 @@ export async function register(input: RegisterRequest): Promise<SessionUser> {
   return user;
 }
 
+// ---------------------------------------------------------------- Google sign-in (ADR-0036)
+
+/**
+ * True when the server offers Google sign-in (GOOGLE_CLIENT_ID/SECRET set, off by default).
+ * False when it does not or cannot be asked (offline).
+ */
+export async function googleSignInAvailable(): Promise<boolean> {
+  try {
+    const methods = await pb.collection('users').listAuthMethods({ requestKey: null });
+    return methods.oauth2.enabled && methods.oauth2.providers.some((p) => p.name === 'google');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Signs in with Google (popup flow of the PocketBase SDK). New accounts follow the registration
+ * rules on the server: `inviteCode` is required unless this is the first user.
+ */
+export async function loginWithGoogle(
+  options: { inviteCode?: string; name?: string } = {},
+): Promise<{ user: SessionUser; isNew: boolean }> {
+  const createData: Record<string, string> = {};
+  if (options.inviteCode?.trim()) createData.invite_code = options.inviteCode.trim();
+  if (options.name?.trim()) createData.name = options.name.trim();
+  // A second click cancels a pending flow (e.g. after the user closed the popup window).
+  const res = await pb
+    .collection('users')
+    .authWithOAuth2({ provider: 'google', createData, requestKey: 'sumlife-google' });
+  signedOutExplicitly = false;
+  const user = toSessionUser(res.record);
+  if (!user) throw new Error('unexpected auth record');
+  return { user, isNew: res.meta?.isNew === true };
+}
+
+/** German error for a failed Google sign-in; empty when the user closed the window. */
+export function googleError(err: unknown): string {
+  if (err instanceof ClientResponseError) {
+    if (err.isAbort) return '';
+    if (err.status === 0) return t('auth.errors.network');
+    if (err.status === 429) return t('auth.errors.tooManyRequests');
+    const data = (err.response?.data ?? {}) as Record<string, { code?: string; message?: string }>;
+    const field = Object.values(data).find(
+      (v) => v?.message && v.code && REGISTER_CODES.has(v.code),
+    );
+    if (field?.message) return field.message;
+  }
+  return t('auth.google.failed');
+}
+
 export function logout(): void {
   signedOutExplicitly = true;
   pb.authStore.clear();
