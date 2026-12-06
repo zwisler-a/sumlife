@@ -1,4 +1,4 @@
-# ADR-NNNN: Sync engine details (scoped foods pull, local bookkeeping, debug handle)
+# ADR-0017: Sync engine details (scoped foods pull, local bookkeeping, debug handle)
 
 - Status: Accepted
 - Date: 2026-12-06

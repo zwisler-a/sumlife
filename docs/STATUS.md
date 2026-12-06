@@ -78,7 +78,7 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - E2E: `signInContext(context, user)` + `waitForSyncReady(page, user.id)` in
     `e2e/fixtures/session.ts`; `window.__sumlife` gives repo access in the browser.
   - The LWW server hook from T01 needed no change (verified by the contract test).
-- ADRs: pending-T03-sync-engine.
+- ADRs: 0017 (sync engine). Merged to main.
 - Known gaps: clock skew between devices can reorder LWW (accepted in ADR-0004).
 
 ## T04 — Food data & search
