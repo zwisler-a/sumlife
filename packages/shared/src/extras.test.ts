@@ -105,9 +105,9 @@ describe('flags', () => {
       'glutenfrei',
       'senf',
     ]);
-    expect(foodFlags({ allergens: ['milch', 'gluten', 'foo'], diet_flags: ['bio', 'vegan'] })).toEqual(
-      { allergens: ['gluten', 'milch'], diet: ['vegan', 'bio'] },
-    );
+    expect(
+      foodFlags({ allergens: ['milch', 'gluten', 'foo'], diet_flags: ['bio', 'vegan'] }),
+    ).toEqual({ allergens: ['gluten', 'milch'], diet: ['vegan', 'bio'] });
   });
 });
 
@@ -169,9 +169,21 @@ describe('quality', () => {
       { protein_g: 120, fibre_g: 30 },
     );
     expect(good.every((i) => i.level === 'good')).toBe(true);
-    const bad = rateQuality(n({ kcal: 2000, protein_g: 20, fibre_g: 5, sugar_g: 120, salt_g: 12 }), 0);
-    expect(bad.map((i) => i.level)).toEqual(['improve', 'improve', 'improve', 'improve', 'improve']);
-    const ok = rateQuality(n({ kcal: 1000, protein_g: 35, fibre_g: 18, sugar_g: 60, salt_g: 7 }), 1);
+    const bad = rateQuality(
+      n({ kcal: 2000, protein_g: 20, fibre_g: 5, sugar_g: 120, salt_g: 12 }),
+      0,
+    );
+    expect(bad.map((i) => i.level)).toEqual([
+      'improve',
+      'improve',
+      'improve',
+      'improve',
+      'improve',
+    ]);
+    const ok = rateQuality(
+      n({ kcal: 1000, protein_g: 35, fibre_g: 18, sugar_g: 60, salt_g: 7 }),
+      1,
+    );
     expect(ok.map((i) => i.level)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok']);
   });
 

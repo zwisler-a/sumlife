@@ -13,6 +13,7 @@ import RecipeEditorPage from '../features/recipes/RecipeEditorPage';
 import CustomFoodPage from '../features/foods/CustomFoodPage';
 import AccountPage from '../features/account/AccountPage';
 import MembersPage from '../features/account/MembersPage';
+import NutritionSettingsPage from '../features/profile/NutritionSettingsPage';
 
 /**
  * Route registry. Additive edits only: append routes, never reorder others.
@@ -34,6 +35,7 @@ export const appRoutes: RouteObject[] = [
   { path: 'lebensmittel/:id', element: <CustomFoodPage /> },
   { path: 'einstellungen/konto', element: <AccountPage /> },
   { path: 'einstellungen/haushalt/mitglieder', element: <MembersPage /> },
+  { path: 'einstellungen/ernaehrung', element: <NutritionSettingsPage /> },
 ];
 
 /** Pages without navigation. */
@@ -58,4 +60,5 @@ export const paths = {
   customFoodNew: '/lebensmittel/neu',
   settingsAccount: '/einstellungen/konto',
   settingsMembers: '/einstellungen/haushalt/mitglieder',
+  settingsNutrition: '/einstellungen/ernaehrung',
 } as const;

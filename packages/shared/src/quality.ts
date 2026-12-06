@@ -135,7 +135,10 @@ export function rateQuality(
 type QualityEntry = { name: string; nutrients: NutrientSet; deleted?: boolean; date?: string };
 
 /** Feedback for one day's entries; empty when nothing is logged. */
-export function dayQuality(entries: readonly QualityEntry[], target?: QualityTargets): QualityItem[] {
+export function dayQuality(
+  entries: readonly QualityEntry[],
+  target?: QualityTargets,
+): QualityItem[] {
   const active = entries.filter((e) => !e.deleted);
   if (active.length === 0) return [];
   const totals = sumNutrients(active.map((e) => e.nutrients));

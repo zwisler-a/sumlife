@@ -20,7 +20,12 @@ export const MICRO_REFERENCES: Record<MainMicroKey, { value: number; kind: 'min'
   salt_g: { value: 6, kind: 'max' },
 };
 
-export const MAIN_MICRO_KEYS: readonly MainMicroKey[] = ['fibre_g', 'sugar_g', 'sat_fat_g', 'salt_g'];
+export const MAIN_MICRO_KEYS: readonly MainMicroKey[] = [
+  'fibre_g',
+  'sugar_g',
+  'sat_fat_g',
+  'salt_g',
+];
 
 export type MainMicroRow = {
   key: MainMicroKey;

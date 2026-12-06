@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   addDays,
+  dayQuality,
   daySummary,
   formatDateLongDe,
   groupByMeal,
@@ -18,6 +19,10 @@ import { EditEntrySheet } from '../logging/EditEntrySheet';
 import { parseDateParam, useDayEntries, useTargetForDate } from '../logging/data';
 import { formatAmount, formatKcal } from '../logging/format';
 import { DaySummaryCard } from './DaySummaryCard';
+import { useNumbersVisible } from '../numbers/useNumbersVisible';
+import { QualityFeedback } from '../numbers/QualityFeedback';
+import { WaterCard } from '../water/WaterCard';
+import { DayMicros } from '../micros/DayMicros';
 
 /** Heute view (NUT-3): date switcher, remaining kcal + macros, four meals with entries. */
 export default function TodayPage() {
@@ -28,6 +33,11 @@ export default function TodayPage() {
   const target = useTargetForDate(date);
   const summary = useMemo(() => daySummary(entries ?? [], target), [entries, target]);
   const groups = useMemo(() => groupByMeal(entries ?? []), [entries]);
+  const numbers = useNumbersVisible();
+  const quality = useMemo(
+    () => (numbers ? [] : dayQuality(entries ?? [], target)),
+    [numbers, entries, target],
+  );
   const [editing, setEditing] = useState<LogEntryRecord | null>(null);
   const [copy, setCopy] = useState<CopyRequest | null>(null);
 
@@ -39,7 +49,11 @@ export default function TodayPage() {
   return (
     <div className="flex flex-col gap-4">
       <DateSwitcher date={date} today={today} onChange={goTo} />
-      <DaySummaryCard summary={summary} hasTarget={target !== undefined} />
+      {numbers ? (
+        <DaySummaryCard summary={summary} hasTarget={target !== undefined} />
+      ) : (
+        <QualityFeedback title={t('quality.dayTitle')} items={quality} testId="day-quality" />
+      )}
       {entries === undefined ? (
         <Spinner />
       ) : (
@@ -48,11 +62,14 @@ export default function TodayPage() {
             key={group.meal}
             date={date}
             group={group}
+            numbers={numbers}
             onEdit={setEditing}
             onCopy={() => setCopy({ fromDate: date, entries: group.entries, meal: group.meal })}
           />
         ))
       )}
+      <WaterCard date={date} />
+      {numbers && <DayMicros totals={summary.totals} fibreTarget={target?.fibre_g} />}
       {entries && entries.length > 0 && (
         <Button
           variant="secondary"
@@ -135,11 +152,13 @@ function DateSwitcher({
 function MealSection({
   date,
   group,
+  numbers,
   onEdit,
   onCopy,
 }: {
   date: string;
   group: MealGroup<LogEntryRecord>;
+  numbers: boolean;
   onEdit: (entry: LogEntryRecord) => void;
   onCopy: () => void;
 }) {
@@ -152,9 +171,11 @@ function MealSection({
       title={mealName}
       actions={
         <div className="flex items-center gap-1">
-          <span className="text-sm text-muted" data-testid={`meal-${group.meal}-kcal`}>
-            {t('today.mealTotal', { kcal: Math.round(group.totals.kcal) })}
-          </span>
+          {numbers && (
+            <span className="text-sm text-muted" data-testid={`meal-${group.meal}-kcal`}>
+              {t('today.mealTotal', { kcal: Math.round(group.totals.kcal) })}
+            </span>
+          )}
           {group.entries.length > 0 && (
             <Button
               variant="ghost"
@@ -209,9 +230,11 @@ function MealSection({
                     </span>
                   )}
                 </span>
-                <span className="shrink-0 text-sm text-muted">
-                  {formatKcal(entry.nutrients.kcal)}
-                </span>
+                {numbers && (
+                  <span className="shrink-0 text-sm text-muted">
+                    {formatKcal(entry.nutrients.kcal)}
+                  </span>
+                )}
               </button>
             </li>
           ))}

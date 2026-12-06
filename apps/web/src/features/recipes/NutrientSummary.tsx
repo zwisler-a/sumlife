@@ -1,5 +1,6 @@
 import type { NutrientSet } from '@sumlife/shared';
 import { formatNumber, t } from '../../i18n';
+import { useNumbersVisible } from '../numbers/useNumbersVisible';
 
 /** Compact kcal + macro overview (rounded for display only). */
 export function NutrientSummary({
@@ -11,6 +12,9 @@ export function NutrientSummary({
   nutrients: NutrientSet;
   testId?: string;
 }) {
+  // "Keine Zahlen" mode (T12): no kcal/macro overview at all
+  const numbers = useNumbersVisible();
+  if (!numbers) return null;
   const g = (v: number) => `${formatNumber(v, { maximumFractionDigits: 1 })} g`;
   const rows = [
     [t('recipes.macros.kcal'), `${formatNumber(Math.round(nutrients.kcal))} kcal`],
