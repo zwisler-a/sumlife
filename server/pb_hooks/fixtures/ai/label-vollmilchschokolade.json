@@ -1,0 +1,25 @@
+{
+  "description": "Rückseite einer Tafel Vollmilchschokolade",
+  "result": {
+    "name_de": "Alpenvollmilch Schokolade",
+    "brand": "Beispielmarke",
+    "base_unit": "g",
+    "nutrients_per_100": {
+      "kcal": 535,
+      "kj": 2238,
+      "protein_g": 6.3,
+      "carbs_g": 57,
+      "sugar_g": 56,
+      "fat_g": 31,
+      "sat_fat_g": 19,
+      "fibre_g": 1.8,
+      "salt_g": 0.24
+    },
+    "servings": [
+      {
+        "label": "1 Riegel (4 Stücke)",
+        "grams": 25
+      }
+    ]
+  }
+}

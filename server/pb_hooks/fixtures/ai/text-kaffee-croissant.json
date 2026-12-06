@@ -1,0 +1,38 @@
+{
+  "input": "Ein Cappuccino und ein Butter-Croissant",
+  "keywords": ["Kaffee", "Cappuccino", "Latte", "Croissant", "Hörnchen"],
+  "result": {
+    "items": [
+      {
+        "name_de": "Cappuccino",
+        "grams": 200,
+        "confidence": "medium",
+        "nutrients_per_100": {
+          "kcal": 31,
+          "protein_g": 1.7,
+          "carbs_g": 2.6,
+          "sugar_g": 2.6,
+          "fat_g": 1.6,
+          "sat_fat_g": 1,
+          "fibre_g": 0,
+          "salt_g": 0.1
+        }
+      },
+      {
+        "name_de": "Croissant",
+        "grams": 60,
+        "confidence": "high",
+        "nutrients_per_100": {
+          "kcal": 406,
+          "protein_g": 8.2,
+          "carbs_g": 45,
+          "sugar_g": 11,
+          "fat_g": 21,
+          "sat_fat_g": 12,
+          "fibre_g": 2.6,
+          "salt_g": 1
+        }
+      }
+    ]
+  }
+}

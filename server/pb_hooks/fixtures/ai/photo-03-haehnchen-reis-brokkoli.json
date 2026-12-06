@@ -1,0 +1,68 @@
+{
+  "description": "Hähnchenbrust mit Reis und Brokkoli",
+  "result": {
+    "items": [
+      {
+        "name_de": "Hähnchenbrust, gebraten",
+        "grams": 150,
+        "confidence": "high",
+        "nutrients_per_100": {
+          "kcal": 165,
+          "protein_g": 31,
+          "carbs_g": 0,
+          "sugar_g": 0,
+          "fat_g": 3.6,
+          "sat_fat_g": 1,
+          "fibre_g": 0,
+          "salt_g": 0.18
+        }
+      },
+      {
+        "name_de": "Reis, gekocht",
+        "grams": 180,
+        "confidence": "high",
+        "nutrients_per_100": {
+          "kcal": 130,
+          "protein_g": 2.7,
+          "carbs_g": 28,
+          "sugar_g": 0.1,
+          "fat_g": 0.3,
+          "sat_fat_g": 0.1,
+          "fibre_g": 0.4,
+          "salt_g": 0
+        }
+      },
+      {
+        "name_de": "Brokkoli, gedünstet",
+        "grams": 120,
+        "confidence": "high",
+        "nutrients_per_100": {
+          "kcal": 35,
+          "protein_g": 2.4,
+          "carbs_g": 7.2,
+          "sugar_g": 1.4,
+          "fat_g": 0.4,
+          "sat_fat_g": 0.1,
+          "fibre_g": 3.3,
+          "salt_g": 0.1
+        }
+      },
+      {
+        "name_de": "Olivenöl",
+        "grams": 8,
+        "confidence": "low",
+        "nutrients_per_100": {
+          "kcal": 884,
+          "protein_g": 0,
+          "carbs_g": 0,
+          "sugar_g": 0,
+          "fat_g": 100,
+          "sat_fat_g": 14,
+          "fibre_g": 0,
+          "salt_g": 0
+        }
+      }
+    ],
+    "notes": "Bratfett geschätzt."
+  }
+}

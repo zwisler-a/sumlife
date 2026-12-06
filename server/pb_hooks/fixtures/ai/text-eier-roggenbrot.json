@@ -1,0 +1,38 @@
+{
+  "input": "2 Eier und eine Scheibe Roggenbrot",
+  "keywords": ["Ei", "Eier", "Spiegelei", "Roggenbrot", "Brot"],
+  "result": {
+    "items": [
+      {
+        "name_de": "Ei, gekocht",
+        "grams": 116,
+        "confidence": "high",
+        "nutrients_per_100": {
+          "kcal": 155,
+          "protein_g": 13,
+          "carbs_g": 1.1,
+          "sugar_g": 1.1,
+          "fat_g": 11,
+          "sat_fat_g": 3.3,
+          "fibre_g": 0,
+          "salt_g": 0.31
+        }
+      },
+      {
+        "name_de": "Roggenbrot",
+        "grams": 45,
+        "confidence": "high",
+        "nutrients_per_100": {
+          "kcal": 259,
+          "protein_g": 8.5,
+          "carbs_g": 48,
+          "sugar_g": 3.9,
+          "fat_g": 3.3,
+          "sat_fat_g": 0.6,
+          "fibre_g": 5.8,
+          "salt_g": 1.5
+        }
+      }
+    ]
+  }
+}

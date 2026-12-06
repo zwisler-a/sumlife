@@ -1,0 +1,68 @@
+{
+  "description": "Currywurst mit Pommes frites und Currysoße auf Pappschale",
+  "result": {
+    "items": [
+      {
+        "name_de": "Bratwurst, gebraten",
+        "grams": 150,
+        "confidence": "medium",
+        "nutrients_per_100": {
+          "kcal": 297,
+          "protein_g": 13,
+          "carbs_g": 1.5,
+          "sugar_g": 0.5,
+          "fat_g": 26,
+          "sat_fat_g": 9.6,
+          "fibre_g": 0,
+          "salt_g": 2
+        }
+      },
+      {
+        "name_de": "Currysoße",
+        "grams": 50,
+        "confidence": "medium",
+        "nutrients_per_100": {
+          "kcal": 110,
+          "protein_g": 1.2,
+          "carbs_g": 22,
+          "sugar_g": 19,
+          "fat_g": 1.5,
+          "sat_fat_g": 0.2,
+          "fibre_g": 0.8,
+          "salt_g": 2.3
+        }
+      },
+      {
+        "name_de": "Pommes frites",
+        "grams": 150,
+        "confidence": "medium",
+        "nutrients_per_100": {
+          "kcal": 291,
+          "protein_g": 3.4,
+          "carbs_g": 36,
+          "sugar_g": 0.3,
+          "fat_g": 15,
+          "sat_fat_g": 1.5,
+          "fibre_g": 3.5,
+          "salt_g": 0.5
+        }
+      },
+      {
+        "name_de": "Mayonnaise",
+        "grams": 20,
+        "confidence": "low",
+        "nutrients_per_100": {
+          "kcal": 680,
+          "protein_g": 1.1,
+          "carbs_g": 3,
+          "sugar_g": 2,
+          "fat_g": 75,
+          "sat_fat_g": 6,
+          "fibre_g": 0,
+          "salt_g": 1.3
+        }
+      }
+    ],
+    "notes": "Mayonnaise unter den Pommes vermutet."
+  }
+}
