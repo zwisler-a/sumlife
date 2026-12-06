@@ -1,6 +1,6 @@
 # ADR-0019: Gemini service design: transport-level mock, shared retry core, in-memory images
 
-- Status: Accepted
+- Status: Accepted (default model superseded by ADR-0071)
 - Date: 2026-12-06
 - Task: T05
 - Deciders: agent

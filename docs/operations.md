@@ -137,7 +137,7 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | empty | Google Gemini key for AI logging. Empty → mocked answers. |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Override the Flash model. |
+| `GEMINI_MODEL` | `gemini-3.6-flash` | Override the Flash model. If AI calls fail with `http 404: models/… is not found`, the model was retired — set a current one (ADR-0071). |
 | `GEMINI_MOCK` | unset | `1` forces mocked AI answers (tests). |
 | `OFF_MOCK` | unset | `1` answers Open Food Facts lookups from recorded fixtures (tests only). |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | empty | Web Push keys (T13). Generate with `pnpm vapid`; empty → reminders off. See "Push notifications". |

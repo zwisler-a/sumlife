@@ -74,3 +74,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0068](0068-add-sheet-step-focus.md) | Move focus to the Menge field, the Quick-Add field or back to search/tab when the add sheet switches steps | Accepted | INT-A11Y-STEP-FOCUS |
 | [0069](0069-wide-font-in-200-percent-text-tests.md) | Test 200 % text with a wide font; header row wraps, long words break, flex text children get min-w-0 | Accepted | INT-CI-FONT-REFLOW |
 | [0070](0070-no-meal-categories-no-water-tracking.md) | No meal categories and no water tracking: one chronological day, Vorlagen from a selection, reminders at chosen times | Accepted | POST-BUILD |
+| [0071](0071-gemini-default-model-3-6-flash.md) | Default to gemini-3.6-flash (2.5-flash retired) and log Google's error message | Accepted | POST-BUILD |

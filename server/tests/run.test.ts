@@ -123,6 +123,38 @@ describe('runGemini', () => {
     expect(!r2.ok && r2.error).toMatchObject({ code: 'misconfigured', status: 500 });
   });
 
+  it("puts Google's error message into the detail (e.g. a 404 for a retired model)", () => {
+    const t = scripted([
+      {
+        statusCode: 404,
+        json: {
+          error: {
+            code: 404,
+            message: 'models/gemini-old is not found for API version v1beta.',
+            status: 'NOT_FOUND',
+          },
+        },
+        headers: {},
+      },
+    ]);
+    const r = gemini.runGemini('text', { text: 'x' }, t.deps);
+    expect(!r.ok && r.error.code).toBe('rejected');
+    expect(!r.ok && r.detail).toBe(
+      'http 404: models/gemini-old is not found for API version v1beta.',
+    );
+    const long = scripted([
+      { statusCode: 400, json: { error: { message: 'x'.repeat(1000) } }, headers: {} },
+    ]);
+    const r2 = gemini.runGemini('text', { text: 'x' }, long.deps);
+    expect(!r2.ok && r2.detail.length).toBeLessThan(320);
+  });
+
+  it('defaults to a current Flash model', () => {
+    const t = scripted([ok()]);
+    gemini.runGemini('text', { text: 'x' }, t.deps);
+    expect(t.requests[0]?.url).toContain('/models/gemini-3.6-flash:generateContent');
+  });
+
   it('reports safety blocks without retrying', () => {
     const t = scripted([
       { statusCode: 200, json: { promptFeedback: { blockReason: 'SAFETY' } }, headers: {} },

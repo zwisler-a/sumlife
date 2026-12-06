@@ -30,7 +30,7 @@ const ALLERGEN_KEYS = [
   'weichtiere',
 ];
 const DIET_FLAG_KEYS = ['vegan', 'vegetarisch', 'glutenfrei', 'laktosefrei', 'bio'];
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.6-flash';
 const DEFAULT_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const TIMEOUT_SECONDS = 30;
 /** Transport attempts for 429 / 5xx / network errors (1 try + 2 retries). */
@@ -553,6 +553,20 @@ function headerValue(headers, name) {
 }
 
 /**
+ * "http <status>" plus Google's error message (error.message in the JSON body), truncated, so a
+ * log line like a 404 for a retired model explains itself. Never contains the API key: Google's
+ * error bodies don't echo request headers.
+ */
+function httpDetail(res) {
+  const body = res && res.json;
+  const message =
+    body && body.error && typeof body.error.message === 'string' ? body.error.message : '';
+  const text = message.replace(/\s+/g, ' ').trim();
+  if (!text) return 'http ' + res.statusCode;
+  return 'http ' + res.statusCode + ': ' + (text.length > 300 ? text.slice(0, 300) + '…' : text);
+}
+
+/**
  * The request/retry/validation flow as a generator, so one implementation serves the synchronous
  * JSVM ($http.send, sleep) and async Node callers (eval script, live test).
  *
@@ -598,7 +612,7 @@ function* geminiSteps(kind, input, options) {
         ok: false,
         error: aiError('rejected'),
         attempts: attempts,
-        detail: 'http ' + status,
+        detail: httpDetail(res),
       };
     }
     if (status === 401 || status === 403) {
@@ -606,11 +620,11 @@ function* geminiSteps(kind, input, options) {
         ok: false,
         error: aiError('misconfigured'),
         attempts: attempts,
-        detail: 'http ' + status,
+        detail: httpDetail(res),
       };
     }
     // 429, 5xx, other statuses and network errors are retried with backoff
-    if (res) detail = 'http ' + status;
+    if (res) detail = httpDetail(res);
     lastCode = status === 429 ? 'rate_limited' : 'unavailable';
     transportFailures += 1;
     if (transportFailures >= MAX_ATTEMPTS) break;
