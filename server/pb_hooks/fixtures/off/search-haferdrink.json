@@ -2,9 +2,7 @@
   "hits": [
     {
       "code": "2200279930956",
-      "brands": [
-        "xx:bioprimo"
-      ],
+      "brands": ["xx:bioprimo"],
       "quantity": "1l",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",
@@ -28,9 +26,7 @@
     },
     {
       "code": "4021851146415",
-      "brands": [
-        "xx:dennree"
-      ],
+      "brands": ["xx:dennree"],
       "quantity": "1l",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",
@@ -55,9 +51,7 @@
     },
     {
       "code": "4021851596715",
-      "brands": [
-        "xx:dennree"
-      ],
+      "brands": ["xx:dennree"],
       "nutrition_data_per": "100g",
       "nutriments": {
         "energy-kcal_100g": 42,
@@ -80,10 +74,7 @@
     },
     {
       "code": "4047247827096",
-      "brands": [
-        "xx:aldi",
-        "xx:My Vay"
-      ],
+      "brands": ["xx:aldi", "xx:My Vay"],
       "quantity": "1000 ml",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",
@@ -112,9 +103,7 @@
     },
     {
       "code": "0053026764005",
-      "brands": [
-        "xx:hamfelder-hof"
-      ],
+      "brands": ["xx:hamfelder-hof"],
       "quantity": "1 l",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",
@@ -127,9 +116,7 @@
     },
     {
       "code": "23071476",
-      "brands": [
-        "xx:Food for Future"
-      ],
+      "brands": ["xx:Food for Future"],
       "serving_quantity": 250,
       "serving_size": "250 g",
       "nutrition_data_per": "100g",
@@ -151,9 +138,7 @@
     },
     {
       "code": "4021851146422",
-      "brands": [
-        "xx:denree"
-      ],
+      "brands": ["xx:denree"],
       "nutrition_data_per": "100g",
       "product_name": "Haferdrink",
       "product_name_de": "Haferdrink",
@@ -163,9 +148,7 @@
     },
     {
       "code": "4056479884043",
-      "brands": [
-        "xx:Hamfelder Hof"
-      ],
+      "brands": ["xx:Hamfelder Hof"],
       "product_name": "Haferdrink",
       "product_name_de": "Haferdrink",
       "image_front_url": "https://images.openfoodfacts.org/images/products/405/647/988/4043/front_de.3.400.jpg",
@@ -174,9 +157,7 @@
     },
     {
       "code": "4066447051377",
-      "brands": [
-        "xx:dm"
-      ],
+      "brands": ["xx:dm"],
       "quantity": "1l",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",
@@ -187,9 +168,7 @@
     },
     {
       "code": "2200246274120",
-      "brands": [
-        "xx:bio-primo"
-      ],
+      "brands": ["xx:bio-primo"],
       "quantity": "1000ml",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",
@@ -201,9 +180,7 @@
     },
     {
       "code": "4003247107316",
-      "brands": [
-        "xx:vitaquell"
-      ],
+      "brands": ["xx:vitaquell"],
       "nutrition_data_per": "100g",
       "nutriments": {
         "energy-kcal_100g": 41,
@@ -224,9 +201,7 @@
     },
     {
       "code": "4305615181332",
-      "brands": [
-        "xx:ener-bio"
-      ],
+      "brands": ["xx:ener-bio"],
       "quantity": "1 l",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",
@@ -253,9 +228,7 @@
     },
     {
       "code": "4305615988962",
-      "brands": [
-        "xx:Ener Bio"
-      ],
+      "brands": ["xx:Ener Bio"],
       "quantity": "1l",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",
@@ -282,18 +255,14 @@
     },
     {
       "code": "7610900859986",
-      "brands": [
-        "xx:beleaf"
-      ],
+      "brands": ["xx:beleaf"],
       "product_name": "Haferdrink",
       "product_name_de": "Haferdrink",
       "_score": 9.70145
     },
     {
       "code": "7627538019064",
-      "brands": [
-        "xx:Karma"
-      ],
+      "brands": ["xx:Karma"],
       "quantity": "1 litre",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",
@@ -320,9 +289,7 @@
     },
     {
       "code": "9010437033664",
-      "brands": [
-        "xx:Ja! Natürlich."
-      ],
+      "brands": ["xx:Ja! Natürlich."],
       "quantity": "1 L",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",
@@ -348,9 +315,7 @@
     },
     {
       "code": "2200223995024",
-      "brands": [
-        "xx:bio-primo"
-      ],
+      "brands": ["xx:bio-primo"],
       "quantity": "1 l",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",
@@ -376,9 +341,7 @@
     },
     {
       "code": "23070509",
-      "brands": [
-        "xx:food-for-future"
-      ],
+      "brands": ["xx:food-for-future"],
       "product_name": "haferdrink",
       "product_name_de": "haferdrink",
       "_score": 9.614332
@@ -403,9 +366,7 @@
     },
     {
       "code": "4015533041525",
-      "brands": [
-        "xx:Voelkel"
-      ],
+      "brands": ["xx:Voelkel"],
       "quantity": "0.75l",
       "product_quantity": 750,
       "product_quantity_unit": "ml",
@@ -434,9 +395,7 @@
     },
     {
       "code": "4015533045929",
-      "brands": [
-        "xx:fur"
-      ],
+      "brands": ["xx:fur"],
       "nutrition_data_per": "100g",
       "nutriments": {
         "energy-kcal_100g": 48,
@@ -476,9 +435,7 @@
     },
     {
       "code": "4058172217586",
-      "brands": [
-        "xx:dmbio"
-      ],
+      "brands": ["xx:dmbio"],
       "quantity": "1l",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",
@@ -488,9 +445,7 @@
     },
     {
       "code": "4061462240133",
-      "brands": [
-        "xx:My Vay BIO"
-      ],
+      "brands": ["xx:My Vay BIO"],
       "quantity": "1l",
       "product_quantity": 1000,
       "product_quantity_unit": "ml",

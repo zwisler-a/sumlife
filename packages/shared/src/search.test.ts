@@ -25,7 +25,12 @@ type ServerSearchLib = {
 };
 
 async function loadServerLib(): Promise<ServerSearchLib> {
-  const url = new URL('../../../server/pb_hooks/lib/search.js', import.meta.url).href;
+  // packages/shared has no DOM/Node typings; URL and import.meta.url exist at runtime (Vitest)
+  const { URL: Url } = globalThis as unknown as {
+    URL: new (path: string, base: string) => { href: string };
+  };
+  const base = (import.meta as unknown as { url: string }).url;
+  const url = new Url('../../../server/pb_hooks/lib/search.js', base).href;
   const mod = (await import(/* @vite-ignore */ url)) as { default?: ServerSearchLib };
   return (mod.default ?? mod) as ServerSearchLib;
 }

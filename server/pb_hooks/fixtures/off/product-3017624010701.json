@@ -1,18 +1,14 @@
 {
   "code": "3017624010701",
   "product": {
-    "allergens_tags": [
-      "en:nuts"
-    ],
+    "allergens_tags": ["en:nuts"],
     "brands": "Ferrero",
     "code": "3017624010701",
     "generic_name": "",
     "generic_name_de": "",
     "image_front_small_url": "https://images.openfoodfacts.org/images/products/301/762/401/0701/front_de.98.200.jpg",
     "image_front_url": "https://images.openfoodfacts.org/images/products/301/762/401/0701/front_de.98.400.jpg",
-    "labels_tags": [
-      "en:no-gluten"
-    ],
+    "labels_tags": ["en:no-gluten"],
     "nutriments": {
       "added-sugars": 0,
       "added-sugars_100g": 0,
