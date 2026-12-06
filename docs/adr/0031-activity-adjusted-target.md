@@ -1,4 +1,4 @@
-# ADR-NNNN: Raise only the kcal target by active calories, per day, computed on the client
+# ADR-0031: Raise only the kcal target by active calories, per day, computed on the client
 
 - Status: Accepted
 - Date: 2026-12-06

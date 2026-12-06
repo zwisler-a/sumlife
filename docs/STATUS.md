@@ -567,7 +567,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - Tests: web unit (`features/activity/activity.test.tsx`, 16 tests), e2e `activity.spec.ts`
     (seeded activity_days → adjusted remaining kcal for aus/50 %/100 %, setting change via UI +
     realtime change from server, Fortschritt row).
-- ADR: `pending-T15-activity-adjusted-target.md` (kcal-only bonus, not stored, source choice).
+- ADR: ADR-0031 (`0031-activity-adjusted-target.md`: kcal-only bonus, not stored, source choice).
+- Integrator: merged into main cleanly (no conflicts); `pnpm verify` passes (118 e2e).
 - Known gaps: Fortschritt weekly averages/chart still compare against the unadjusted target;
   no manual activity entry UI (not required by the spec).
 
