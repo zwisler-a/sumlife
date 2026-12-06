@@ -661,8 +661,9 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - `actionlint` 1.7.7 (Docker image, includes shellcheck) reports no issues in
     `.github/workflows/*`. The full suite also passed against the Docker image
     (`DOCKER_E2E=1 pnpm docker:test`).
-  - ADR: `docs/adr/pending-T17-hardening.md` (CDP instead of Lighthouse, axe, invite scoping,
+  - ADR: ADR-0033 (`0033-release-hardening.md`: CDP instead of Lighthouse, axe, invite scoping,
     stretched rows, budgets).
+  - Integrator: merged into main after T16 without conflicts. `pnpm verify` passes (165 e2e).
 - Known gaps:
   - Lighthouse itself is not run (its PWA category no longer exists); installability comes from
     Chromium's own check. Safari/iOS installability and real-device performance are manual

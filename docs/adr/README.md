@@ -36,3 +36,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0030](0030-web-push.md) | Send Web Push from the PocketBase JSVM with a plain-JS VAPID/RFC 8291 implementation | Accepted | T13 |
 | [0031](0031-activity-adjusted-target.md) | Raise only the kcal target by active calories, per day, computed on the client | Accepted | T15 |
 | [0032](0032-release-3-features.md) | Release 3 features — training days, recipe URL import, voice, CSV weights, share links | Accepted | T16 |
+| [0033](0033-release-hardening.md) | Release hardening: test suites, invite scoping, label-in-name rows | Accepted | T17 |

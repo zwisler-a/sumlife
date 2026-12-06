@@ -1,4 +1,4 @@
-# ADR-NNNN: Release hardening: test suites, invite scoping, label-in-name rows
+# ADR-0033: Release hardening: test suites, invite scoping, label-in-name rows
 
 - Status: Accepted
 - Date: 2026-12-06
