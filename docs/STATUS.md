@@ -401,8 +401,11 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     quantity screen).
   - Keine Zahlen hides kcal/macros on Heute (summary → day quality feedback, meal totals, entry
     kcal, micros), Fortschritt (avg kcal, chart, macro split, focus, top-food kcal, micros →
-    weekly quality), quantity preview, search results, Zuletzt/Häufig, recipe nutrient summary.
-  - Tests: web unit `features/numbers/nutritionExtras.test.tsx` (10); e2e `nutrition.spec.ts`
+    weekly quality), quantity preview, search results, Zuletzt/Häufig and Rezepte (recipe list
+    kcal per serving, meal template kcal, own-food kcal/100, log-recipe preview, nutrient
+    summary, ingredient picker, save-meal dialog).
+  - Tests: web unit `features/numbers/nutritionExtras.test.tsx` (12, incl. no "kcal" on all
+    Rezepte tabs and in the log-recipe dialog); e2e `nutrition.spec.ts`
     (water quick/custom/goal/sync/reload/remove; vegan preference → badge + warning for
     Magerquark, none for Apfel; Keine Zahlen → no "kcal" text in the body on Heute and
     Fortschritt, quality feedback shown, switching back restores numbers).
@@ -410,6 +413,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - Anything rendering kcal/macros must check `useNumbersVisible()` (`features/numbers`).
   - T15/T16: the profile is read/written locally with `useProfile()`/`useUpdateProfile()`
     (`features/profile`); onboarding/targets still write `profiles` via PocketBase directly.
+  - Integrator: `features/profile` is outside T12's owned paths (added files only). A later
+    profile/settings task should reuse `useProfile()` rather than add a duplicate hook.
   - T13 (Monday push) may want to respect `no_numbers` in its summary text.
 - ADRs: pending-T12-nutrition-extras (contract change, Keine-Zahlen semantics, quality and
   conflict rules, reference values).

@@ -10,6 +10,7 @@ import { Button, Dialog, Input, NumberField, Select, useToast } from '../../comp
 import { useDataSession } from '../../data';
 import { formatNumber, t } from '../../i18n';
 import { logRecipePortion, mealForTime, undoEntries } from './actions';
+import { useNumbersVisible } from '../numbers/useNumbersVisible';
 
 export type LogRecipeDialogProps = {
   recipe: RecipeRecord | null;
@@ -45,6 +46,7 @@ function LogRecipeForm({
   const [date, setDate] = useState(initialDate ?? toLocalDate());
   const [meal, setMeal] = useState<Meal>(initialMeal ?? mealForTime());
   const [error, setError] = useState<string>();
+  const numbers = useNumbersVisible();
   const valid = portions !== null && portions > 0;
   const preview = valid
     ? recipePortionEntry(recipe, portions, { date, meal, logged_at: 0 }).nutrients
@@ -106,7 +108,7 @@ function LogRecipeForm({
         options={MEALS.map((m) => ({ value: m, label: t(`common.meals.${m}`) }))}
         onChange={setMeal}
       />
-      {preview && (
+      {numbers && preview && (
         <p className="text-sm text-muted" data-testid="recipe-log-preview">
           {t('recipes.log.preview', {
             kcal: formatNumber(Math.round(preview.kcal)),

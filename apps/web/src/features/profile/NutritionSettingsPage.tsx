@@ -40,22 +40,28 @@ export default function NutritionSettingsPage() {
 function NutritionSettings({ profile: stored }: { profile: ProfileRecord }) {
   const update = useUpdateProfile();
   const toast = useToast();
-  // optimistic view: a change shows at once; any newer stored version (own save or sync) wins
+  // optimistic view: a change shows at once; once no save is in flight, any newer stored version
+  // (own save or sync) wins. Keeping the patch while saves are pending stops a quick second click
+  // (e.g. a second diet preference) from being computed from a stale stored value.
   const [optimistic, setOptimistic] = useState<{ base: number; patch: ProfilePatch }>({
     base: stored.modified_at,
     patch: {},
   });
-  if (optimistic.base !== stored.modified_at) {
+  const [pending, setPending] = useState(0);
+  if (pending === 0 && optimistic.base !== stored.modified_at) {
     setOptimistic({ base: stored.modified_at, patch: {} });
   }
   const profile = { ...stored, ...optimistic.patch } as ProfileRecord;
   const save = async (patch: ProfilePatch) => {
     setOptimistic((o) => ({ ...o, patch: { ...o.patch, ...patch } }));
+    setPending((n) => n + 1);
     try {
       await update(patch);
     } catch {
       setOptimistic({ base: stored.modified_at, patch: {} });
       toast.show({ message: t('quality.settings.error'), variant: 'error' });
+    } finally {
+      setPending((n) => n - 1);
     }
   };
   const prefs = normalizeDietPrefs(profile.diet_prefs);

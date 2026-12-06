@@ -15,6 +15,10 @@ import NutritionSettingsPage from '../profile/NutritionSettingsPage';
 import { ConflictWarning, FoodFlagChips } from '../flags/FoodFlags';
 import { MicroTable } from '../micros/MicroTable';
 import { numbersVisibleFor } from './useNumbersVisible';
+import RecipesPage from '../recipes/RecipesPage';
+import { saveMealTemplate, saveRecipe } from '../recipes/actions';
+import { saveCustomFood } from '../foods/actions';
+import { customFoodDraftFromLabel } from '@sumlife/shared';
 
 vi.mock('../../data/session', async (importOriginal) => {
   const mod = await importOriginal<typeof SessionModule>();
@@ -189,6 +193,71 @@ describe('Keine Zahlen', () => {
     const card = await screen.findByTestId('week-micros');
     await waitFor(() => expect(card).toHaveTextContent('Ø pro Tag an 1 eingetragenen Tagen'));
     expect(within(card).getByTestId('micro-fibre_g')).toHaveTextContent('26 g');
+  });
+});
+
+async function seedRecipesTab() {
+  const session = sessionManager().get()!;
+  await saveRecipe(session.repo, {
+    name: 'Apfel-Quark',
+    yield_servings: 2,
+    items: [{ food_id: 'a', name: 'Apfelmus', grams: 200, nutrients_per_100: n({ kcal: 80 }) }],
+  });
+  await saveMealTemplate(session.repo, {
+    name: 'Frühstück',
+    meal: 'breakfast',
+    entries: [
+      await session
+        .repo('log_entries')
+        .put(logEntryInput({ name: 'Brot', nutrients: n({ kcal: 120 }) })),
+    ],
+  });
+  const draft = customFoodDraftFromLabel({
+    base_unit: 'g',
+    nutrients_per_100: {
+      kcal: 250,
+      kj: 1046,
+      protein_g: 1,
+      carbs_g: 1,
+      sugar_g: 1,
+      fat_g: 1,
+      sat_fat_g: 1,
+      fibre_g: 1,
+      salt_g: 0,
+    },
+  });
+  await saveCustomFood(session.repo, { ...draft, name_de: 'Mein Müsli' });
+}
+
+describe('Keine Zahlen on Rezepte', () => {
+  it.each([
+    [true, 'shows'],
+    [false, 'hides'],
+  ])('numbers=%s %s kcal on all tabs and in the log dialog', async (numbers) => {
+    await seedProfile(numbers ? {} : { no_numbers: true, show_calories: false });
+    await seedRecipesTab();
+    const user = userEvent.setup();
+    renderAt(<RecipesPage />, '/rezepte');
+    const kcal = numbers ? /kcal/ : /^(?![\s\S]*kcal)/;
+
+    await screen.findByText('Apfel-Quark');
+    await waitFor(() => expect(document.body.textContent).toMatch(kcal));
+    expect(screen.getByText(/ergibt 2 Portionen/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Apfel-Quark eintragen' }));
+    await screen.findByRole('dialog', { name: 'Apfel-Quark eintragen' });
+    if (numbers) expect(screen.getByTestId('recipe-log-preview')).toBeInTheDocument();
+    else expect(screen.queryByTestId('recipe-log-preview')).toBeNull();
+    expect(document.body.textContent).toMatch(kcal);
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('tab', { name: 'Mahlzeiten' }));
+    await screen.findByText('Frühstück');
+    expect(screen.getByText(/1 Lebensmittel/)).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(kcal);
+
+    await user.click(screen.getByRole('tab', { name: 'Lebensmittel' }));
+    await screen.findByText('Mein Müsli');
+    expect(document.body.textContent).toMatch(kcal);
   });
 });
 

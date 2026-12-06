@@ -20,11 +20,20 @@ Foods carry `allergens`/`diet_flags` from Open Food Facts; the USDA seed has non
 - **One switch for numbers:** `useNumbersVisible()` (`features/numbers`) is false when
   `no_numbers` is true **or** `show_calories` is false. The settings toggle writes both
   (`no_numbers: v, show_calories: !v`) so the two fields never disagree. Without a local profile
-  numbers are shown. It hides kcal/macro numbers on Heute (summary, meal totals, entries, micros
-  details), Fortschritt (avg kcal, chart, macro split, focus, kcal of top foods, weekly micros),
-  the quantity screen preview, search results, Zuletzt/Häufig and the recipe nutrient summary.
+  numbers are shown. It hides kcal/macro numbers on:
+  - Heute: summary, meal totals, entries, micros details;
+  - Fortschritt: avg kcal, chart, macro split, focus, kcal of top foods, weekly micros;
+  - logging: quantity screen preview, search results, Zuletzt/Häufig;
+  - Rezepte: kcal per serving in the recipe list (servings stay), meal template totals (meal and
+    item count stay), kcal per 100 of own foods, the log-recipe preview, the recipe nutrient
+    summary (editor), kcal per 100 in the ingredient picker, and entry/total kcal in the
+    "save meal" dialog.
   Data-entry screens where the user types kcal on purpose (quick-add, custom food form, targets)
   stay unchanged. Water (ml) and weight (kg) stay visible.
+- **Profile hook outside T12's owned paths:** `features/profile` (`useProfile()`,
+  `useUpdateProfile()`, `NutritionSettingsPage`) is new in T12 because no task owned a local
+  profile hook yet. A later task that owns profile/settings should reuse it instead of adding a
+  second `useProfile`; the integrator should check for duplicates when merging.
 - **Quality feedback** (`packages/shared/src/quality.ts`) replaces the numbers: five rules with
   levels good/ok/improve — vegetables/fruit portions (entry name keyword list, with exclusions
   such as "saft", "kuchen"), protein vs. target (or ≥ 18 % energy without target), fibre vs.

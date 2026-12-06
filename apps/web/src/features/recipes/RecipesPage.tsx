@@ -9,6 +9,7 @@ import { byName, logMealTemplate, nowTarget, undoEntries } from './actions';
 import { LogRecipeDialog } from './LogRecipeDialog';
 import { RECIPE_NEW_PATH, recipeEditPath, recipesTabPath, type RecipesTab } from './paths';
 import { SaveMealTemplateDialog } from './SaveMealTemplateDialog';
+import { useNumbersVisible } from '../numbers/useNumbersVisible';
 
 const TABS: readonly { id: RecipesTab; label: () => string }[] = [
   { id: 'rezepte', label: () => t('recipes.tabs.recipes') },
@@ -66,6 +67,7 @@ function Loading() {
 function RecipeList() {
   const recipes = useLiveRecords('recipes', async (repo) => (await repo.query()).sort(byName));
   const [logging, setLogging] = useState<RecipeRecord | null>(null);
+  const numbers = useNumbersVisible();
   return (
     <div className="flex flex-col gap-3">
       <Link to={RECIPE_NEW_PATH} className={linkButton}>
@@ -90,10 +92,12 @@ function RecipeList() {
                 >
                   <span className="font-medium">{r.name}</span>
                   <span className="text-sm text-muted">
-                    {t('recipes.list.perServing', {
-                      kcal: formatNumber(Math.round(r.nutrients_per_serving?.kcal ?? 0)),
-                      servings: formatNumber(r.yield_servings),
-                    })}
+                    {numbers
+                      ? t('recipes.list.perServing', {
+                          kcal: formatNumber(Math.round(r.nutrients_per_serving?.kcal ?? 0)),
+                          servings: formatNumber(r.yield_servings),
+                        })
+                      : t('recipes.list.servings', { servings: formatNumber(r.yield_servings) })}
                   </span>
                 </Link>
                 <Button
@@ -120,6 +124,7 @@ function MealTemplateList() {
     (await repo.query()).sort(byName),
   );
   const [saving, setSaving] = useState(false);
+  const numbers = useNumbersVisible();
 
   const logNow = async (template: MealTemplateRecord) => {
     if (!session) return;
@@ -149,11 +154,16 @@ function MealTemplateList() {
                 <div className="flex flex-1 flex-col">
                   <span className="font-medium">{tpl.name}</span>
                   <span className="text-sm text-muted">
-                    {t('recipes.meals.summary', {
-                      meal: t(`common.meals.${tpl.meal}`),
-                      count: tpl.items.length,
-                      kcal: formatNumber(Math.round(templateTotals(tpl.items).kcal)),
-                    })}
+                    {numbers
+                      ? t('recipes.meals.summary', {
+                          meal: t(`common.meals.${tpl.meal}`),
+                          count: tpl.items.length,
+                          kcal: formatNumber(Math.round(templateTotals(tpl.items).kcal)),
+                        })
+                      : t('recipes.meals.summaryNoNumbers', {
+                          meal: t(`common.meals.${tpl.meal}`),
+                          count: tpl.items.length,
+                        })}
                   </span>
                 </div>
                 <Button
@@ -188,6 +198,7 @@ function OwnFoodList() {
   const foods = useLiveRecords('foods', (repo) => (session ? ownFoods(repo, session.userId) : []), [
     session?.userId,
   ]);
+  const numbers = useNumbersVisible();
   return (
     <div className="flex flex-col gap-3">
       <Link
@@ -219,10 +230,12 @@ function OwnFoodList() {
                   {f.brand && <span className="text-muted"> · {f.brand}</span>}
                 </span>
                 <span className="text-sm text-muted">
-                  {t('recipes.foods.summary', {
-                    kcal: formatNumber(Math.round(f.nutrients_per_100.kcal)),
-                    unit: f.base_unit,
-                  })}
+                  {numbers
+                    ? t('recipes.foods.summary', {
+                        kcal: formatNumber(Math.round(f.nutrients_per_100.kcal)),
+                        unit: f.base_unit,
+                      })
+                    : t('recipes.foods.summaryNoNumbers', { unit: f.base_unit })}
                 </span>
               </Link>
             </li>
