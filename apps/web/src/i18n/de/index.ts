@@ -16,6 +16,7 @@ import { recipes } from './recipes';
 import { account } from './account';
 import { today } from './today';
 import { logging } from './logging';
+import { push } from './push';
 
 export const de = {
   common,
@@ -35,6 +36,7 @@ export const de = {
   account,
   today,
   logging,
+  push,
 } as const;
 
 export type Messages = typeof de;

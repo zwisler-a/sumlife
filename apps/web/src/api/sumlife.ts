@@ -28,6 +28,15 @@ import {
   type ExportFormat,
   type ResetPasswordResponse,
 } from '@sumlife/shared';
+import {
+  pushConfigResponseSchema,
+  pushSubscribeRequestSchema,
+  pushTestResponseSchema,
+  pushUnsubscribeRequestSchema,
+  type PushConfigResponse,
+  type PushSubscribeRequest,
+  type PushTestResponse,
+} from '@sumlife/shared';
 import { ClientResponseError, type SendOptions } from 'pocketbase';
 import type { z } from 'zod';
 import { pb } from './pocketbase';
@@ -163,4 +172,28 @@ export function resetMemberPassword(id: string): Promise<ResetPasswordResponse> 
   return sumlifeRequest(apiPaths.householdMemberResetPassword(id), resetPasswordResponseSchema, {
     method: 'POST',
   });
+}
+
+// ---------------------------------------------------------------- push (T13)
+
+/** GET /api/sumlife/push/config — `{ enabled, public_key }` (VAPID public key). */
+export function fetchPushConfig(): Promise<PushConfigResponse> {
+  return sumlifeRequest(apiPaths.pushConfig, pushConfigResponseSchema, { method: 'GET' });
+}
+
+/** POST /api/sumlife/push/subscribe — stores (or refreshes) this browser's subscription. */
+export async function savePushSubscription(body: PushSubscribeRequest): Promise<void> {
+  const parsed = pushSubscribeRequestSchema.parse(body);
+  await pb.send(`${API_PREFIX}${apiPaths.pushSubscribe}`, { method: 'POST', body: parsed });
+}
+
+/** POST /api/sumlife/push/unsubscribe — removes this browser's subscription. */
+export async function deletePushSubscription(endpoint: string): Promise<void> {
+  const body = pushUnsubscribeRequestSchema.parse({ endpoint });
+  await pb.send(`${API_PREFIX}${apiPaths.pushUnsubscribe}`, { method: 'POST', body });
+}
+
+/** POST /api/sumlife/push/test — test notification to all own devices. */
+export function sendTestPush(): Promise<PushTestResponse> {
+  return sumlifeRequest(apiPaths.pushTest, pushTestResponseSchema, { method: 'POST' });
 }

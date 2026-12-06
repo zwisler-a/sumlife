@@ -1,0 +1,358 @@
+// Web Push delivery for the PocketBase JSVM (T13): subscriptions, the per-minute schedule run and
+// sending one message. Crypto lives in pushCrypto.js, schedule logic in pushSchedule.js, texts in
+// pushMessages.js. Load inside handlers with: const push = require(`${__hooks}/lib/push.js`);
+
+const ERRORS = {
+  not_configured:
+    'Mitteilungen sind auf diesem Server nicht eingerichtet (VAPID-Schlüssel fehlen).',
+  invalid_endpoint: 'Ungültige Push-Adresse.',
+  invalid_keys: 'Ungültige Schlüssel des Push-Abonnements.',
+  invalid_tz: 'Unbekannte Zeitzone.',
+};
+
+/** Push services answer these when a subscription no longer exists → delete it. */
+const GONE_STATUSES = [404, 410];
+
+function lib(name) {
+  return require(`${__hooks}/lib/${name}.js`);
+}
+
+/**
+ * VAPID configuration from the environment (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT).
+ * Returns { enabled: true, publicKeyB64, publicKey, privateKey, subject } or
+ * { enabled: false, reason }.
+ */
+function vapidConfig() {
+  const publicKeyB64 = ($os.getenv('VAPID_PUBLIC_KEY') || '').trim();
+  const privateKeyB64 = ($os.getenv('VAPID_PRIVATE_KEY') || '').trim();
+  if (!publicKeyB64 || !privateKeyB64) return { enabled: false, reason: 'missing' };
+  try {
+    const keys = lib('pushCrypto').parseVapidKeys(publicKeyB64, privateKeyB64);
+    return {
+      enabled: true,
+      publicKeyB64: publicKeyB64,
+      publicKey: keys.publicKey,
+      privateKey: keys.privateKey,
+      subject: ($os.getenv('VAPID_SUBJECT') || '').trim() || 'mailto:admin@sumlife.invalid',
+    };
+  } catch (err) {
+    return { enabled: false, reason: 'invalid: ' + err };
+  }
+}
+
+/** Cryptographically secure random bytes (Go crypto/rand via $security). */
+function randomBytes(n) {
+  const hex = $security.randomStringWithAlphabet(n * 2, '0123456789abcdef');
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(parseInt(hex.substr(i * 2, 2), 16));
+  return out;
+}
+
+/** Plain http endpoints are only accepted with PUSH_ALLOW_HTTP=1 (tests with a mock service). */
+function allowHttp() {
+  return $os.getenv('PUSH_ALLOW_HTTP') === '1';
+}
+
+/**
+ * Validates a subscribe request body { endpoint, keys: { p256dh, auth }, tz }.
+ * Returns { value } or { error } (key of ERRORS).
+ */
+function validateSubscription(body) {
+  const crypto = lib('pushCrypto');
+  const schedule = lib('pushSchedule');
+  const b = body || {};
+  const endpoint = typeof b.endpoint === 'string' ? b.endpoint.trim() : '';
+  const pattern = allowHttp() ? /^https?:\/\/[^/\s]+\/\S*$/i : /^https:\/\/[^/\s]+\/\S*$/i;
+  if (!endpoint || endpoint.length > 2000 || !pattern.test(endpoint)) {
+    return { error: 'invalid_endpoint' };
+  }
+  const keys = b.keys || {};
+  try {
+    const p256dh = crypto.base64UrlDecode(String(keys.p256dh || ''));
+    const auth = crypto.base64UrlDecode(String(keys.auth || ''));
+    if (auth.length !== 16) throw new Error('auth');
+    // throws when the key is not a valid P-256 point
+    crypto.decodePoint(p256dh);
+  } catch {
+    return { error: 'invalid_keys' };
+  }
+  const tz = typeof b.tz === 'string' ? b.tz.trim() : '';
+  if (!schedule.isValidTimeZone(tz)) return { error: 'invalid_tz' };
+  return {
+    value: { endpoint: endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth }, tz: tz },
+  };
+}
+
+/**
+ * Creates or updates the subscription for `endpoint` (one browser = one endpoint). An endpoint
+ * that belonged to another account on the same device moves to the current user.
+ */
+function upsertSubscription(app, userId, value) {
+  let record = null;
+  try {
+    record = app.findFirstRecordByData('push_subscriptions', 'endpoint', value.endpoint);
+  } catch {
+    record = null;
+  }
+  if (!record) record = new Record(app.findCollectionByNameOrId('push_subscriptions'));
+  const sameOwner = record.getString('owner') === userId;
+  record.set('owner', userId);
+  record.set('endpoint', value.endpoint);
+  record.set('keys', value.keys);
+  record.set('tz', value.tz);
+  if (!sameOwner) record.set('last_sent', {});
+  app.save(record);
+  return record;
+}
+
+/** Deletes the caller's subscription for `endpoint`. Returns true when one was removed. */
+function removeSubscription(app, userId, endpoint) {
+  try {
+    const record = app.findFirstRecordByData('push_subscriptions', 'endpoint', endpoint);
+    if (record.getString('owner') !== userId) return false;
+    app.delete(record);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function plain(record) {
+  return JSON.parse(JSON.stringify(record));
+}
+
+/**
+ * Sends one message to one subscription record.
+ * Returns { ok, status, gone, error? }. Gone subscriptions (404/410) are deleted.
+ */
+function sendToSubscription(app, record, payload, vapid, nowMs) {
+  const crypto = lib('pushCrypto');
+  const sub = plain(record);
+  let request;
+  try {
+    request = crypto.buildPushRequest(sub, payload, vapid, nowMs, randomBytes);
+  } catch (err) {
+    return { ok: false, status: 0, gone: false, error: 'encrypt: ' + err };
+  }
+  let res;
+  try {
+    res = $http.send({
+      url: request.url,
+      method: request.method,
+      headers: request.headers,
+      body: new Uint8Array(request.body),
+      timeout: 15,
+    });
+  } catch (err) {
+    return { ok: false, status: 0, gone: false, error: 'send: ' + err };
+  }
+  const status = res.statusCode;
+  if (status >= 200 && status < 300) return { ok: true, status: status, gone: false };
+  if (GONE_STATUSES.indexOf(status) >= 0) {
+    try {
+      app.delete(record);
+    } catch {
+      // already gone
+    }
+    return { ok: false, status: status, gone: true };
+  }
+  return { ok: false, status: status, gone: false, error: 'status ' + status };
+}
+
+function findAll(app, collection, filter, params, sort) {
+  const out = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const batch = app.findRecordsByFilter(
+      collection,
+      filter,
+      sort || 'created',
+      pageSize,
+      offset,
+      params,
+    );
+    if (!batch || batch.length === 0) break;
+    for (const r of batch) out.push(r);
+    if (batch.length < pageSize) break;
+  }
+  return out;
+}
+
+/** Meals with at least one (not deleted) log entry on a local date. */
+function loggedMealsOn(app, owner, date) {
+  const entries = findAll(app, 'log_entries', 'owner = {:o} && date = {:d} && deleted = false', {
+    o: owner,
+    d: date,
+  });
+  const meals = [];
+  for (const e of entries) {
+    const meal = e.getString('meal');
+    if (meals.indexOf(meal) < 0) meals.push(meal);
+  }
+  return meals;
+}
+
+/** Numbers for the Monday summary of the week before `mondayDate` (local dates). */
+function weeklyStats(app, owner, mondayDate) {
+  const schedule = lib('pushSchedule');
+  const week = schedule.previousWeek(mondayDate);
+  const entries = findAll(
+    app,
+    'log_entries',
+    'owner = {:o} && date >= {:from} && date <= {:to} && deleted = false',
+    { o: owner, from: week.from, to: week.to },
+  );
+  const kcalByDate = {};
+  for (const e of entries) {
+    const n = plain(e).nutrients || {};
+    const date = e.getString('date');
+    kcalByDate[date] = (kcalByDate[date] || 0) + (Number(n.kcal) || 0);
+  }
+  const dates = Object.keys(kcalByDate);
+  let total = 0;
+  for (const d of dates) total += kcalByDate[d];
+
+  let targetKcal = 0;
+  const targets = app.findRecordsByFilter(
+    'targets',
+    'owner = {:o} && valid_from <= {:to} && deleted = false',
+    '-valid_from,-modified_at',
+    20,
+    0,
+    { o: owner, to: week.to },
+  );
+  const general = targets.filter((t) => {
+    const type = t.getString('day_type');
+    return type === '' || type === 'all';
+  });
+  const pick = general[0] || targets[0];
+  if (pick) targetKcal = pick.getFloat('kcal');
+
+  let showNumbers = true;
+  try {
+    const profiles = app.findRecordsByFilter(
+      'profiles',
+      'owner = {:o} && deleted = false',
+      '-modified_at',
+      1,
+      0,
+      { o: owner },
+    );
+    if (profiles.length > 0) {
+      showNumbers = profiles[0].getBool('show_calories') && !profiles[0].getBool('no_numbers');
+    }
+  } catch {
+    // keep defaults
+  }
+  return {
+    daysLogged: dates.length,
+    days: 7,
+    avgKcal: dates.length ? total / dates.length : 0,
+    targetKcal: targetKcal,
+    showNumbers: showNumbers,
+  };
+}
+
+/**
+ * One schedule run (cron every minute, or the superuser route with a fixed `nowMs`).
+ * Returns a report { subscriptions, sent: [{ subscription, key }], failed, removed }.
+ */
+function runSchedule(app, nowMs) {
+  const schedule = lib('pushSchedule');
+  const messages = lib('pushMessages');
+  const report = { subscriptions: 0, sent: [], failed: [], removed: 0, enabled: true };
+  const vapid = vapidConfig();
+  if (!vapid.enabled) {
+    report.enabled = false;
+    return report;
+  }
+  const clock = schedule.makeClock();
+  const subs = findAll(app, 'push_subscriptions', 'id != ""', {});
+  report.subscriptions = subs.length;
+  const remindersByOwner = {};
+
+  for (const sub of subs) {
+    const owner = sub.getString('owner');
+    const tz = sub.getString('tz') || 'UTC';
+    if (!remindersByOwner[owner]) {
+      remindersByOwner[owner] = findAll(
+        app,
+        'reminders',
+        'owner = {:o} && enabled = true && deleted = false',
+        { o: owner },
+      ).map(plain);
+    }
+    const lastSent = plain(sub).last_sent || {};
+    const input = {
+      nowMs: nowMs,
+      tz: tz,
+      reminders: remindersByOwner[owner],
+      lastSent: lastSent,
+      clock: clock,
+    };
+    let due = schedule.dueNotifications(input);
+    if (due.length === 0) continue;
+    if (due.some((d) => d.kind === 'meal')) {
+      input.loggedMeals = loggedMealsOn(app, owner, due[0].date);
+      due = schedule.dueNotifications(input);
+    }
+
+    let changed = false;
+    for (const item of due) {
+      const payload =
+        item.kind === 'weekly'
+          ? messages.weeklySummary(weeklyStats(app, owner, item.date))
+          : messages.mealReminder(item.meal);
+      const result = sendToSubscription(app, sub, payload, vapid, nowMs);
+      if (result.gone) {
+        report.removed++;
+        changed = false;
+        break;
+      }
+      if (result.ok) {
+        report.sent.push({ subscription: sub.id, key: item.key });
+      } else {
+        report.failed.push({ subscription: sub.id, key: item.key, error: result.error });
+        app.logger().warn('Push failed', 'subscription', sub.id, 'error', String(result.error));
+        // retry server errors / network failures next minute; client errors will not heal
+        if (result.status === 0 || result.status >= 500 || result.status === 429) continue;
+      }
+      lastSent[item.key] = item.date;
+      changed = true;
+    }
+    if (changed) {
+      const today = clock(tz, nowMs).date;
+      sub.set('last_sent', schedule.pruneLastSent(lastSent, today, 14));
+      app.save(sub);
+    }
+  }
+  return report;
+}
+
+/** Sends the test message to all subscriptions of a user. Returns { sent, failed }. */
+function sendTest(app, userId, nowMs) {
+  const vapid = vapidConfig();
+  if (!vapid.enabled) return { error: 'not_configured' };
+  const subs = findAll(app, 'push_subscriptions', 'owner = {:o}', { o: userId });
+  let sent = 0;
+  let failed = 0;
+  for (const sub of subs) {
+    const result = sendToSubscription(app, sub, lib('pushMessages').testMessage(), vapid, nowMs);
+    if (result.ok) sent++;
+    else failed++;
+  }
+  return { sent: sent, failed: failed };
+}
+
+module.exports = {
+  ERRORS,
+  vapidConfig,
+  randomBytes,
+  validateSubscription,
+  upsertSubscription,
+  removeSubscription,
+  sendToSubscription,
+  weeklyStats,
+  runSchedule,
+  sendTest,
+};

@@ -23,6 +23,11 @@ const SETTINGS_LINKS = [
     label: () => t('account.settingsLink'),
     hint: () => t('account.settingsLinkHint'),
   },
+  {
+    to: '/einstellungen/erinnerungen',
+    label: () => t('push.settingsLink'),
+    hint: () => t('push.settingsLinkHint'),
+  },
 ];
 
 export default function SettingsPage() {
