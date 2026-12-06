@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as SessionModule from '../../data/session';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -16,7 +17,7 @@ import ProgressPage from './ProgressPage';
 import { kcalChartSummary } from './KcalWeekChart';
 
 vi.mock('../../data/session', async (importOriginal) => {
-  const mod = await importOriginal<typeof import('../../data/session')>();
+  const mod = await importOriginal<typeof SessionModule>();
   const { FakeRemote, FakeServer } = await import('../../data/testing');
   const server = new FakeServer();
   const manager = new mod.SessionManager((userId) =>
