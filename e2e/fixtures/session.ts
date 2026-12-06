@@ -157,6 +157,7 @@ type DebugHandle = {
   status: () => unknown;
   realtimeActive: () => boolean;
   signOut: () => Promise<void>;
+  aiQueue: () => Promise<unknown[]>;
 };
 
 declare global {
