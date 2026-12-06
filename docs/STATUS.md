@@ -123,7 +123,34 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Status: todo
 
 ## T05 — Gemini service
-- Status: todo
+- Status: done
+- Summary:
+  - Routes `POST /api/sumlife/ai/photo|label|text` (`server/pb_hooks/ai.pb.js`), logic in
+    `server/pb_hooks/lib/gemini.js`: German prompts tuned for portion estimation, `responseSchema`
+    for AiMealResult/AiLabelResult, response validation + normalisation (kJ derived, clamps,
+    implausible items dropped), catalog matching for `matched_food_id` (own foods win), retries
+    with backoff on 429/5xx (Retry-After honoured), invalid output retried once, per-user limit
+    10 requests/min, German errors `{ status, message, data: { code } }`, images only in memory
+    (8 MB limit, 413 carries `max_edge_px: 1600`), magic-byte type check (JPEG/PNG/WebP/HEIC).
+  - Mock mode swaps only the transport: 6 meal, 2 label, 4 text fixtures in
+    `server/pb_hooks/fixtures/ai/`; headers `X-Sumlife-Mock-Scenario` / `X-Sumlife-Mock-Fixture`
+    (mock mode only) simulate malformed output, 429, 503, safety block or pick a fixture.
+  - `pnpm eval:photos` (`scripts/eval-photos.mjs`) runs `eval/photos/*.jpg` through the same flow and
+    writes `eval/report.md` (items, grams, kcal, latency, deviation vs. `expected.json`); without
+    key/photos it explains and exits 0.
+  - Tests: new workspace package `server/` (`@sumlife/server`) with 59 Vitest tests (prompts,
+    request building, validation, retry/backoff, rate limit, base64, matching, fixtures, eval
+    script against a fake Gemini) + live smoke test skipped without key; `e2e/ai.spec.ts` (18 route
+    tests: mock mode for all endpoints incl. malformed output and 429, plus the live code path
+    against a fake Gemini server with its own PocketBase on port base+7).
+- Notes for later tasks:
+  - T11: handle `data.code` (`rate_limited`, `local_rate_limit`, `invalid_output`, `unavailable`,
+    `image_too_large`, …), downscale to 1600 px before upload, show progress (worst case ~90 s).
+    Web client wrappers for the AI routes are not added yet (append to `api/sumlife.ts`).
+  - T04: matching queries `foods.search_text` with `~`; keep `search_text` folded (ä→ae…).
+- ADRs: pending-T05-gemini-service.
+- Known gaps: prompt/portion accuracy unverified without a key (human-verification); rate limit is
+  in-memory per process.
 
 ## T06 — Barcode scanner component
 - Status: done

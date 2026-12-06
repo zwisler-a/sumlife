@@ -16,7 +16,8 @@
     "e2e": "pnpm --filter @sumlife/e2e e2e",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm e2e",
     "docker:test": "sh scripts/docker-test.sh",
-    "pb:fetch": "sh server/scripts/fetch-pocketbase.sh"
+    "pb:fetch": "sh server/scripts/fetch-pocketbase.sh",
+    "eval:photos": "node scripts/eval-photos.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

@@ -1,0 +1,52 @@
+{
+  "description": "Lachsfilet mit Salzkartoffeln und Gurkensalat",
+  "result": {
+    "items": [
+      {
+        "name_de": "Lachs, gebraten",
+        "grams": 140,
+        "confidence": "high",
+        "nutrients_per_100": {
+          "kcal": 208,
+          "protein_g": 20,
+          "carbs_g": 0,
+          "sugar_g": 0,
+          "fat_g": 13,
+          "sat_fat_g": 3.1,
+          "fibre_g": 0,
+          "salt_g": 0.15
+        }
+      },
+      {
+        "name_de": "Kartoffeln, gekocht",
+        "grams": 200,
+        "confidence": "high",
+        "nutrients_per_100": {
+          "kcal": 86,
+          "protein_g": 1.7,
+          "carbs_g": 20,
+          "sugar_g": 0.9,
+          "fat_g": 0.1,
+          "sat_fat_g": 0,
+          "fibre_g": 1.8,
+          "salt_g": 0.01
+        }
+      },
+      {
+        "name_de": "Gurkensalat mit Joghurtdressing",
+        "grams": 100,
+        "confidence": "medium",
+        "nutrients_per_100": {
+          "kcal": 45,
+          "protein_g": 1.5,
+          "carbs_g": 3.5,
+          "sugar_g": 3,
+          "fat_g": 2.6,
+          "sat_fat_g": 1.2,
+          "fibre_g": 0.6,
+          "salt_g": 0.4
+        }
+      }
+    ]
+  }
+}

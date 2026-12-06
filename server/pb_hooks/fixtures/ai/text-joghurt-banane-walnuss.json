@@ -1,0 +1,53 @@
+{
+  "input": "Ein Becher Naturjoghurt mit einer Banane und einer Handvoll Walnüssen",
+  "keywords": ["Joghurt", "Banane", "Walnuss", "Nüsse"],
+  "result": {
+    "items": [
+      {
+        "name_de": "Naturjoghurt 3,5 %",
+        "grams": 150,
+        "confidence": "high",
+        "nutrients_per_100": {
+          "kcal": 61,
+          "protein_g": 3.5,
+          "carbs_g": 4.7,
+          "sugar_g": 4.7,
+          "fat_g": 3.3,
+          "sat_fat_g": 2.1,
+          "fibre_g": 0,
+          "salt_g": 0.13
+        }
+      },
+      {
+        "name_de": "Banane",
+        "grams": 120,
+        "confidence": "high",
+        "nutrients_per_100": {
+          "kcal": 89,
+          "protein_g": 1.1,
+          "carbs_g": 23,
+          "sugar_g": 12,
+          "fat_g": 0.3,
+          "sat_fat_g": 0.1,
+          "fibre_g": 2.6,
+          "salt_g": 0
+        }
+      },
+      {
+        "name_de": "Walnüsse",
+        "grams": 30,
+        "confidence": "medium",
+        "nutrients_per_100": {
+          "kcal": 654,
+          "protein_g": 15,
+          "carbs_g": 14,
+          "sugar_g": 2.6,
+          "fat_g": 65,
+          "sat_fat_g": 6.1,
+          "fibre_g": 6.7,
+          "salt_g": 0
+        }
+      }
+    ]
+  }
+}

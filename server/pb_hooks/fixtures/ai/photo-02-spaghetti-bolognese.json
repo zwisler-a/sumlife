@@ -1,0 +1,53 @@
+{
+  "description": "Großer Teller Spaghetti Bolognese mit geriebenem Parmesan",
+  "result": {
+    "items": [
+      {
+        "name_de": "Spaghetti, gekocht",
+        "grams": 250,
+        "confidence": "high",
+        "nutrients_per_100": {
+          "kcal": 158,
+          "protein_g": 5.8,
+          "carbs_g": 31,
+          "sugar_g": 0.6,
+          "fat_g": 0.9,
+          "sat_fat_g": 0.2,
+          "fibre_g": 1.8,
+          "salt_g": 0
+        }
+      },
+      {
+        "name_de": "Bolognesesoße",
+        "grams": 180,
+        "confidence": "medium",
+        "nutrients_per_100": {
+          "kcal": 105,
+          "protein_g": 7.5,
+          "carbs_g": 4.8,
+          "sugar_g": 3.6,
+          "fat_g": 6.2,
+          "sat_fat_g": 2.4,
+          "fibre_g": 1.2,
+          "salt_g": 0.9
+        }
+      },
+      {
+        "name_de": "Parmesan, gerieben",
+        "grams": 10,
+        "confidence": "medium",
+        "nutrients_per_100": {
+          "kcal": 392,
+          "protein_g": 36,
+          "carbs_g": 0,
+          "sugar_g": 0,
+          "fat_g": 28,
+          "sat_fat_g": 18,
+          "fibre_g": 0,
+          "salt_g": 1.6
+        }
+      }
+    ],
+    "notes": "Soßenmenge unter den Nudeln geschätzt."
+  }
+}

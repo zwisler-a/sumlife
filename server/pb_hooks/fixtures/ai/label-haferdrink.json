@@ -1,0 +1,25 @@
+{
+  "description": "Haferdrink im Tetrapak, Nährwerte pro 100 ml",
+  "result": {
+    "name_de": "Haferdrink Barista",
+    "brand": "Beispielmarke",
+    "base_unit": "ml",
+    "nutrients_per_100": {
+      "kcal": 59,
+      "kj": 247,
+      "protein_g": 1,
+      "carbs_g": 6.6,
+      "sugar_g": 3.4,
+      "fat_g": 3,
+      "sat_fat_g": 0.3,
+      "fibre_g": 0.8,
+      "salt_g": 0.1
+    },
+    "servings": [
+      {
+        "label": "1 Glas",
+        "grams": 200
+      }
+    ]
+  }
+}

@@ -28,6 +28,7 @@ const pocketbaseGlobals = Object.fromEntries(
     'module',
     'sleep',
     'toString',
+    'toBytes',
     'readerToString',
     'arrayOf',
     'unmarshal',
