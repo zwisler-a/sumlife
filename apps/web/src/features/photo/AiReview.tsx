@@ -23,6 +23,7 @@ import { formatNumber, t } from '../../i18n';
 import { loggedAt, useLatestEntries } from '../logging/data';
 import { formatKcal } from '../logging/format';
 import { SearchPanel } from '../logging/SearchPanel';
+import { useNumbersVisible } from '../numbers/useNumbersVisible';
 import { confirmReview, type ConfirmContext } from './confirm';
 
 const CONFIDENCE_CLASS: Record<AiConfidence, string> = {
@@ -120,6 +121,8 @@ export function AiReview({
   const [nextKey, setNextKey] = useState(0);
 
   const totals = useMemo(() => reviewTotals(items), [items]);
+  // NUT-8 "Keine Zahlen": no kcal/macros on the review (ADR-0028, ADR-0066)
+  const numbers = useNumbersVisible();
   const issues = useMemo(() => validateReviewItems(items), [items]);
   const issueFor = (key: string, issue: 'name' | 'grams') =>
     showErrors && issues.some((i) => i.key === key && i.issue === issue);
@@ -215,9 +218,11 @@ export function AiReview({
                       {t('aiLogging.review.matched')}
                     </span>
                   )}
-                  <span className="ml-auto text-sm font-medium" data-testid="ai-review-kcal">
-                    {formatKcal(kcal)}
-                  </span>
+                  {numbers && (
+                    <span className="ml-auto text-sm font-medium" data-testid="ai-review-kcal">
+                      {formatKcal(kcal)}
+                    </span>
+                  )}
                 </div>
                 <div className="grid grid-cols-[1fr_7rem_auto] items-end gap-2">
                   <Input
@@ -255,11 +260,13 @@ export function AiReview({
                     <span aria-hidden="true">✕</span>
                   </Button>
                 </div>
-                <p className="text-xs text-muted">
-                  {t('aiLogging.review.kcalPer100', {
-                    kcal: Math.round(item.nutrients_per_100.kcal),
-                  })}
-                </p>
+                {numbers && (
+                  <p className="text-xs text-muted" data-testid="ai-review-kcal-per-100">
+                    {t('aiLogging.review.kcalPer100', {
+                      kcal: Math.round(item.nutrients_per_100.kcal),
+                    })}
+                  </p>
+                )}
               </Card>
             </li>
           );
@@ -268,11 +275,13 @@ export function AiReview({
       <Button variant="secondary" onClick={() => setAdding(true)} className="self-start">
         {t('aiLogging.review.add')}
       </Button>
-      <p className="text-base font-semibold" data-testid="ai-review-total">
-        {t('aiLogging.review.total')}: {formatKcal(totals.kcal)} ·{' '}
-        {formatNumber(totals.protein_g, { maximumFractionDigits: 1 })} g{' '}
-        {t('aiLogging.review.protein')}
-      </p>
+      {numbers && (
+        <p className="text-base font-semibold" data-testid="ai-review-total">
+          {t('aiLogging.review.total')}: {formatKcal(totals.kcal)} ·{' '}
+          {formatNumber(totals.protein_g, { maximumFractionDigits: 1 })} g{' '}
+          {t('aiLogging.review.protein')}
+        </p>
+      )}
       <Select<Meal>
         label={t('logging.mealLabel')}
         value={meal}

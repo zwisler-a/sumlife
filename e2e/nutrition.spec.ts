@@ -172,4 +172,33 @@ test.describe('Keine Zahlen (NUT-8)', () => {
     await expect(page.getByTestId('summary-kcal')).toBeVisible();
     await expect(page.getByTestId('week-micros')).toContainText('Ballaststoffe');
   });
+
+  test('hides kcal and protein on the AI review (text logging, Gemini mocked)', async ({
+    page,
+  }) => {
+    const user = await createOnboardedUser();
+    await open(page, user, '/einstellungen/ernaehrung');
+    await page.getByRole('switch', { name: 'Keine Zahlen' }).check();
+    await expect.poll(async () => (await serverProfile(user)).no_numbers).toBe(true);
+
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Zu Frühstück hinzufügen' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Hinzufügen' });
+    await sheet.getByRole('tab', { name: 'Text' }).click();
+    await sheet.getByLabel('Was hast du gegessen?').fill('2 Eier und eine Scheibe Roggenbrot');
+    await sheet.getByRole('button', { name: 'Analysieren' }).click();
+    await expect(sheet.getByTestId('ai-review')).toBeVisible({ timeout: 20_000 });
+    await expect(sheet.getByTestId('ai-review-item')).toHaveCount(2);
+    await expect(sheet.getByLabel('Name von Eintrag 1')).toHaveValue('Ei, gekocht');
+    await expect(sheet.getByTestId('ai-review-kcal')).toHaveCount(0);
+    await expect(sheet.getByTestId('ai-review-kcal-per-100')).toHaveCount(0);
+    await expect(sheet.getByTestId('ai-review-total')).toHaveCount(0);
+    await expect(sheet).not.toContainText('kcal');
+    await expect(sheet).not.toContainText('Protein');
+
+    await sheet.getByRole('button', { name: '2 Lebensmittel eintragen' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Ei, gekocht bearbeiten' })).toBeVisible();
+    await expect(page.locator('body')).not.toContainText('kcal');
+  });
 });

@@ -1341,3 +1341,16 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     arm64 host). A local `docker buildx build --platform linux/amd64,linux/arm64` ran the web
     stage once (build platform) and the runtime stage per target; `pnpm docker:test` passes.
 - Known gaps: the release job itself is not run here (no Actions runner).
+
+## Integrator fix pass — Keine Zahlen on the AI review (INT-NUT8-AI-REVIEW)
+- Status: done
+- Summary:
+  - The AI review for photo, text and voice logging (`features/photo/AiReview.tsx`) ignored
+    `useNumbersVisible()` and showed kcal per item, kcal per 100 g and the kcal/protein total in
+    "Keine Zahlen" mode. It now hides all three; names, amounts, confidence, notes and the meal
+    picker stay. ADR-0066.
+  - Tests: `photo.test.tsx` checks that no kcal/protein text renders with `no_numbers` on and
+    with `show_calories` off, that confirming still works, and that numbers show in normal mode
+    (the hiding tests fail without the fix). `e2e/nutrition.spec.ts` switches on Keine Zahlen in
+    Einstellungen, runs the mocked text analysis and checks the review and Heute have no kcal.
+- Known gaps: none.

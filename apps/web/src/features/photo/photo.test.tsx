@@ -26,6 +26,15 @@ vi.mock('../../data', async (importOriginal) => {
   return { ...actual, useDataSession: () => session };
 });
 
+// "Keine Zahlen" (NUT-8): the review reads the profile through useProfile()
+const profileState = vi.hoisted(() => ({
+  current: undefined as { no_numbers: boolean; show_calories: boolean } | null | undefined,
+}));
+vi.mock('../profile/useProfile', async (importOriginal) => {
+  const actual: Record<string, unknown> = await importOriginal();
+  return { ...actual, useProfile: () => profileState.current };
+});
+
 // imported after the mock
 const { describeAiError, toOutcome, registerAiHandlers, enqueueAiRequest } =
   await import('./queue');
@@ -87,6 +96,7 @@ beforeEach(() => {
   };
 });
 afterEach(async () => {
+  profileState.current = undefined;
   session.ai.stop();
   session.db.close();
   await deleteUserDb(USER);
@@ -372,6 +382,39 @@ describe('AiReview', () => {
     const { onDiscard } = renderReview();
     await user.click(screen.getByRole('button', { name: 'Verwerfen' }));
     expect(onDiscard).toHaveBeenCalled();
+  });
+
+  function setProfile(fields: { no_numbers: boolean; show_calories: boolean }) {
+    profileState.current = fields;
+  }
+
+  it.each([
+    ['Keine Zahlen', { no_numbers: true, show_calories: false }],
+    ['Kalorien anzeigen aus', { no_numbers: false, show_calories: false }],
+  ])('hides kcal and protein numbers with %s (NUT-8)', async (_label, fields) => {
+    setProfile(fields);
+    const user = userEvent.setup();
+    const { onConfirmed } = renderReview();
+    expect(screen.queryByTestId('ai-review-total')).not.toBeInTheDocument();
+    const rows = screen.getAllByTestId('ai-review-item');
+    expect(rows).toHaveLength(2);
+    expect(screen.queryByTestId('ai-review-kcal')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ai-review-kcal-per-100')).not.toBeInTheDocument();
+    expect(screen.queryByText(/kcal/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Protein/)).not.toBeInTheDocument();
+    // names, amounts and confidence stay so the review still works
+    expect(within(rows[1]!).getByText('Unsicher')).toBeInTheDocument();
+    expect(screen.getByLabelText('Menge von Roggenbrot')).toHaveValue('45');
+    await user.click(screen.getByRole('button', { name: '2 Lebensmittel eintragen' }));
+    await waitFor(() => expect(onConfirmed).toHaveBeenCalled());
+  });
+
+  it('shows the numbers when Keine Zahlen is off', async () => {
+    setProfile({ no_numbers: false, show_calories: true });
+    renderReview();
+    expect(screen.getAllByTestId('ai-review-kcal')).toHaveLength(2);
+    expect(screen.getAllByTestId('ai-review-kcal-per-100')).toHaveLength(2);
+    expect(screen.getByTestId('ai-review-total')).toHaveTextContent('297 kcal');
   });
 });
 
