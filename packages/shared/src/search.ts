@@ -172,13 +172,19 @@ export function searchRelevance(
   return best - Math.min(0.1, (name ?? '').length * 0.002);
 }
 
-export const SEARCH_BOOST_OWN = 0.7;
-export const SEARCH_BOOST_RECENT = 0.55;
+export const SEARCH_BOOST_OWN = 20;
+export const SEARCH_BOOST_RECENT = 10;
+/** Exact, prefix or one-typo matches; only these are ordered by tier. */
+export const SEARCH_STRONG_RELEVANCE = 0.7;
 export const SEARCH_MIN_RELEVANCE = 0.3;
 
-/** Ranking: own custom foods first, then recently used, then catalog (boosts on relevance). */
+/**
+ * Ranking: strong matches ordered own custom → recently used → catalog, then by relevance;
+ * weak (fuzzy/substring) matches of any tier follow by relevance only.
+ */
 export function searchRankScore(relevance: number, own: boolean, recent: boolean): number {
-  return relevance + (own ? SEARCH_BOOST_OWN : 0) + (recent ? SEARCH_BOOST_RECENT : 0);
+  if (relevance < SEARCH_STRONG_RELEVANCE) return relevance;
+  return relevance + (own ? SEARCH_BOOST_OWN : recent ? SEARCH_BOOST_RECENT : 1);
 }
 
 /** Client-side ranking of foods already in memory (e.g. cached in Dexie while offline). */

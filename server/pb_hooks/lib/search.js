@@ -189,19 +189,22 @@ function relevance(variants, name, searchText) {
   return best - Math.min(0.1, String(name || '').length * 0.002);
 }
 
-/** Ranking boosts: own custom foods first, then foods the user logged recently, then catalog. */
-const BOOST_OWN = 0.7;
-const BOOST_RECENT = 0.55;
+/** Tier offsets: own custom foods first, then foods the user logged recently, then catalog. */
+const BOOST_OWN = 20;
+const BOOST_RECENT = 10;
+/** Matches at least this relevant are "strong" (exact, prefix, one typo) and ranked by tier. */
+const STRONG_RELEVANCE = 0.7;
 /** Candidates below this relevance are dropped. */
 const MIN_RELEVANCE = 0.3;
 
 /**
  * Final ranking score. `own` = custom food of the requesting user, `recent` = logged by the user
- * recently. Boosts are added to the relevance, so an exact catalog match can still beat a weak
- * fuzzy match of an own food.
+ * recently. Strong matches are ordered by tier (own → recent → catalog), then relevance; weak
+ * (fuzzy/substring) matches of any tier follow, ordered by relevance only.
  */
 function rankScore(rel, own, recent) {
-  return rel + (own ? BOOST_OWN : 0) + (recent ? BOOST_RECENT : 0);
+  if (rel < STRONG_RELEVANCE) return rel;
+  return rel + (own ? BOOST_OWN : recent ? BOOST_RECENT : 1);
 }
 
 module.exports = {
@@ -217,4 +220,5 @@ module.exports = {
   BOOST_OWN,
   BOOST_RECENT,
   MIN_RELEVANCE,
+  STRONG_RELEVANCE,
 };

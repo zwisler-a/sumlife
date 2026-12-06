@@ -111,6 +111,14 @@ describe('scoring', () => {
     });
     expect(ranked.map((f) => f.name_de)).toEqual(['Apfelkuchen von Oma', 'Apfelstrudel', 'Apfel']);
     expect(searchRankScore(1, true, false)).toBeGreaterThan(searchRankScore(1, false, true));
+    // a strong recent match beats a strong catalog match regardless of relevance
+    expect(searchRankScore(0.75, false, true)).toBeGreaterThan(searchRankScore(1.5, false, false));
+  });
+
+  it('does not let weak matches of own foods outrank strong catalog matches', () => {
+    const foods = [{ name_de: 'Apfelkuchen von Oma' }, { name_de: 'Apfel' }];
+    const ranked = rankFoods('apfl', foods, { isOwn: (f) => f.name_de !== 'Apfel' });
+    expect(ranked.map((f) => f.name_de)).toEqual(['Apfel', 'Apfelkuchen von Oma']);
   });
 
   it('respects the limit', () => {
@@ -159,6 +167,10 @@ describe('parity with server/pb_hooks/lib/search.js', () => {
     }
     expect(server.editDistance('kitten', 'sitting', 3)).toBe(editDistance('kitten', 'sitting', 3));
     expect(server.tokenScore('apfl', 'apfelsaft')).toBe(tokenScore('apfl', 'apfelsaft'));
-    expect(server.rankScore(0.5, true, true)).toBe(searchRankScore(0.5, true, true));
+    for (const rel of [0.5, 0.9, 1.4]) {
+      expect(server.rankScore(rel, true, false)).toBe(searchRankScore(rel, true, false));
+      expect(server.rankScore(rel, false, true)).toBe(searchRankScore(rel, false, true));
+      expect(server.rankScore(rel, false, false)).toBe(searchRankScore(rel, false, false));
+    }
   });
 });

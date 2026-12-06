@@ -50,7 +50,40 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Status: todo
 
 ## T04 — Food data & search
-- Status: todo
+- Status: done
+- Summary:
+  - Generic foods: `server/data/usda-translations.de.tsv` (1,961 curated USDA foods, German names
+    + keywords) → `server/scripts/import-usda.mjs` (downloads SR Legacy + Foundation JSON, maps
+    nutrients/micros, German servings, ml for drinks) → `server/data/generic-foods.de.json`.
+    Migration `1796600000_t04_foods_search_seed.js` creates `foods_fts` (FTS5 trigram + SQLite
+    triggers) and upserts the seed (idempotent, keyed by fdcId). Dockerfile copies `server/data`
+    to `/pb/data`.
+  - `GET /api/sumlife/foods/search?q&limit` (`pb_hooks/foods.pb.js`, `lib/foods.js`,
+    `lib/search.js`): umlaut folding (ä→ae/ä→a/ae→a variants), trigram candidates + JS re-rank
+    (exact > prefix > typo > substring), strong matches tiered own → recently used → catalog.
+    p95 ≈ 40 ms on the full seed. `search_text` maintained by hooks for every food.
+  - `packages/shared/src/search.ts`: same normalisation/scoring for the client (`rankFoods()` for
+    offline search in T03/T07), parity test against the server lib.
+  - Open Food Facts (`pb_hooks/off.pb.js`, `lib/off.js`): `/off/barcode/:code` (own custom → cache
+    → OFF v2, 404 unknown, `X-Sumlife-Cache` header) and `/off/search` (search-a-licious, cached),
+    German mapping of nutriments/allergens/labels/servings, UA `Sumlife/0.1 (private
+    self-hosted)`. `OFF_MOCK=1` uses recorded fixtures (`pb_hooks/fixtures/off`,
+    `server/scripts/import-off-fixtures.mjs`); set in e2e and docker:test.
+  - Web: `api/sumlife.ts` → `searchFoods`, `lookupBarcode` (null on 404), `searchOffProducts`;
+    `features/search/useFoodSearch.ts` (debounced, cancellable, German errors); strings
+    `i18n/de/search.ts`.
+  - Tests: shared unit (search), web unit (wrappers + hook), e2e `foods.spec.ts` (seed, all
+    acceptance queries, ranking tiers, custom foods, perf) and `off.spec.ts` (fixture mapping,
+    cache hit without network, 404, search).
+- Notes for later tasks:
+  - T07: use `useFoodSearch(q)` / `lookupBarcode(code)`; for offline search over Dexie use
+    `rankFoods(q, foods, { isOwn, isRecent })` from `@sumlife/shared`.
+  - T08: custom foods get `search_text` automatically; a custom food with a barcode wins over the
+    catalog in `/off/barcode`.
+  - T05: match AI items via `require(`${__hooks}/lib/foods.js`).searchFoods($app, userId, name, 1)`.
+- ADRs (pending): T04-food-search, T04-generic-food-seed, T04-open-food-facts.
+- Known gaps: translations need a human review; 380 seed foods have no household serving (grams
+  only); live OFF only checked manually during the build (see `docs/human-verification.md`).
 
 ## T05 — Gemini service
 - Status: todo
