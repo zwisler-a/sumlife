@@ -1,0 +1,280 @@
+import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
+import {
+  api,
+  createOnboardedUser,
+  seedFoods,
+  signIn,
+  waitForSyncReady,
+  type ListResult,
+  type TestUser,
+} from './fixtures';
+import { expectDayKcal, mealSection, serverEntries } from './fixtures/logging';
+
+// T11 AI logging UI (Gemini mocked: GEMINI_MOCK=1 in the e2e PocketBase). The mock picks photo
+// fixtures by image fingerprint, so tests pin one via X-Sumlife-Mock-Fixture.
+
+test.beforeAll(async () => {
+  await seedFoods();
+});
+
+async function openToday(page: Page, user: TestUser) {
+  await signIn(page, user);
+  await page.goto('/');
+  await waitForSyncReady(page, user.id);
+}
+
+function sheet(page: Page) {
+  return page.getByRole('dialog', { name: 'Hinzufügen' });
+}
+
+async function openTab(page: Page, mealName: string, tab: 'Foto' | 'Text') {
+  await page.getByRole('button', { name: `Zu ${mealName} hinzufügen` }).click();
+  const s = sheet(page);
+  await expect(s).toBeVisible();
+  await s.getByRole('tab', { name: tab }).click();
+  return s;
+}
+
+/** Pins the mock fixture for an AI route and records the requests. */
+async function pinFixture(page: Page, route: 'photo' | 'label' | 'text', fixture: string) {
+  const requests: Request[] = [];
+  await page.route(`**/api/sumlife/ai/${route}`, async (r) => {
+    requests.push(r.request());
+    await r.continue({ headers: { ...r.request().headers(), 'x-sumlife-mock-fixture': fixture } });
+  });
+  return requests;
+}
+
+/** A PNG of the given size, drawn in the browser (stands in for a camera photo). */
+async function makePng(page: Page, width: number, height: number): Promise<Buffer> {
+  const base64 = await page.evaluate(
+    ({ width, height }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d')!;
+      const gradient = ctx.createLinearGradient(0, 0, width, height);
+      gradient.addColorStop(0, '#d97706');
+      gradient.addColorStop(1, '#65a30d');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(width / 2, height / 2, Math.min(width, height) / 3, 0, Math.PI * 2);
+      ctx.fill();
+      return canvas.toDataURL('image/png').split(',')[1]!;
+    },
+    { width, height },
+  );
+  return Buffer.from(base64, 'base64');
+}
+
+/** Width/height from the first JPEG SOF marker in a buffer (multipart body). */
+function jpegSize(body: Buffer): { width: number; height: number } | null {
+  const start = body.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
+  if (start < 0) return null;
+  for (let i = start + 2; i < body.length - 9; i++) {
+    if (body[i] === 0xff && (body[i + 1] === 0xc0 || body[i + 1] === 0xc2)) {
+      return { height: body.readUInt16BE(i + 5), width: body.readUInt16BE(i + 7) };
+    }
+  }
+  return null;
+}
+
+function reviewItems(s: Locator) {
+  return s.getByTestId('ai-review-item');
+}
+
+/** "Gesamt: 1.234 kcal · …" → "1.234" */
+async function reviewTotalKcal(s: Locator): Promise<string> {
+  const text = (await s.getByTestId('ai-review-total').textContent()) ?? '';
+  const match = /Gesamt:\s*([\d.]+)\s*kcal/.exec(text);
+  if (!match) throw new Error(`no total in "${text}"`);
+  return match[1]!;
+}
+
+type ServerFood = { id: string; name_de: string; source: string; owner: string };
+
+async function ownServerFoods(user: TestUser): Promise<ServerFood[]> {
+  const res = await api<ListResult<ServerFood>>(
+    `/api/collections/foods/records?perPage=200&filter=${encodeURIComponent(`owner='${user.id}'`)}`,
+    { token: user.token },
+  );
+  return res.body.items;
+}
+
+test.describe('AI logging', () => {
+  test('photo → review (edit, remove, add, low confidence) → confirm → entries in Heute', async ({
+    page,
+  }) => {
+    const user = await createOnboardedUser();
+    await openToday(page, user);
+    const requests = await pinFixture(page, 'photo', 'photo-03-haehnchen-reis-brokkoli');
+    const s = await openTab(page, 'Mittagessen', 'Foto');
+
+    // a 3000×2000 photo is downscaled to 1600×1067 JPEG before upload
+    const png = await makePng(page, 3000, 2000);
+    await s
+      .getByLabel('Bild der Mahlzeit auswählen')
+      .setInputFiles({ name: 'mittag.png', mimeType: 'image/png', buffer: png });
+    await expect(s.getByTestId('ai-review')).toBeVisible({ timeout: 20_000 });
+    expect(requests).toHaveLength(1);
+    const body = requests[0]!.postDataBuffer()!;
+    expect(body.includes(Buffer.from('Content-Type: image/jpeg'))).toBe(true);
+    expect(jpegSize(body)).toEqual({ width: 1600, height: 1067 });
+
+    // 4 items with confidence badges; the low-confidence one is highlighted
+    const items = reviewItems(s);
+    await expect(items).toHaveCount(4);
+    await expect(s.getByTestId('confidence-badge')).toHaveCount(4);
+    await expect(items.nth(3)).toHaveAttribute('data-low', 'true');
+    await expect(items.nth(3).getByText('Unsicher', { exact: true })).toBeVisible();
+    await expect(items.nth(0)).not.toHaveAttribute('data-low', 'true');
+    await expect(s.getByText('Bratfett geschätzt.')).toBeVisible();
+
+    // edit grams, rename the oil (becomes an AI food), remove broccoli, add Magerquark
+    await s.getByLabel('Menge von Reis, gekocht').fill('200');
+    await expect(items.nth(1).getByTestId('ai-review-kcal')).toHaveText('260 kcal');
+    await s.getByLabel('Name von Eintrag 4').fill('Rapsöl');
+    await s.getByRole('button', { name: 'Brokkoli, gedünstet entfernen' }).click();
+    await expect(items).toHaveCount(3);
+    await s.getByRole('button', { name: 'Lebensmittel hinzufügen' }).click();
+    await s.getByLabel('Lebensmittel suchen').fill('Magerquark');
+    await s
+      .getByRole('button', { name: /^Magerquark/ })
+      .first()
+      .click();
+    await expect(items).toHaveCount(4);
+    await s.getByLabel('Menge von Magerquark').fill('150');
+    await expect(s.getByLabel('Mahlzeit').last()).toHaveValue('lunch');
+
+    // 150 g × 165 + 200 g × 130 + 8 g × 884 + 150 g × 67 → 248 + 260 + 71 + 101
+    const total = await reviewTotalKcal(s);
+    expect(total).toBe('680');
+    await s.getByRole('button', { name: '4 Einträge eintragen' }).click();
+    await expect(s).toBeHidden();
+    await expect(page.getByText('4 Einträge gespeichert')).toBeVisible();
+
+    const lunch = mealSection(page, 'lunch');
+    for (const name of ['Hähnchenbrust, gebraten', 'Reis, gekocht', 'Rapsöl', 'Magerquark']) {
+      await expect(lunch.getByRole('button', { name: `${name} bearbeiten` })).toBeVisible();
+    }
+    await expect(lunch.getByRole('button', { name: /Brokkoli/ })).toHaveCount(0);
+    await expectDayKcal(page, total);
+
+    // synced: entries with input_method photo; matched foods linked, the renamed oil as AI food
+    await expect.poll(async () => (await serverEntries(user)).length, { timeout: 10_000 }).toBe(4);
+    const entries = await serverEntries(user);
+    expect(entries.every((e) => e.input_method === 'photo' && e.meal === 'lunch')).toBe(true);
+    expect(entries.every((e) => e.food !== '')).toBe(true);
+    const rice = entries.find((e) => e.name === 'Reis, gekocht')!;
+    expect(rice).toMatchObject({ grams: 200, unit: 'g' });
+    await expect
+      .poll(async () => (await ownServerFoods(user)).map((f) => f.name_de))
+      .toEqual(['Rapsöl']);
+    const [oil] = await ownServerFoods(user);
+    expect(oil!.source).toBe('ai');
+    expect(entries.find((e) => e.name === 'Rapsöl')!.food).toBe(oil!.id);
+    // the matched catalog food is cached locally for offline re-logging
+    const cached = await page.evaluate(async (id) => {
+      const repo = window.__sumlife!.repo('foods') as { get: (id: string) => Promise<unknown> };
+      return (await repo.get(id)) !== undefined;
+    }, rice.food);
+    expect(cached).toBe(true);
+    // the queue item is gone
+    expect(await page.evaluate(() => window.__sumlife!.aiQueue())).toHaveLength(0);
+  });
+
+  test('text → review → confirm logs entries', async ({ page }) => {
+    const user = await createOnboardedUser();
+    await openToday(page, user);
+    const s = await openTab(page, 'Frühstück', 'Text');
+    await s.getByLabel('Was hast du gegessen?').fill('2 Eier und eine Scheibe Roggenbrot');
+    await s.getByRole('button', { name: 'Analysieren' }).click();
+    await expect(s.getByTestId('ai-review')).toBeVisible({ timeout: 20_000 });
+    await expect(reviewItems(s)).toHaveCount(2);
+    await expect(s.getByLabel('Name von Eintrag 1')).toHaveValue('Ei, gekocht');
+    await expect(s.getByLabel('Name von Eintrag 2')).toHaveValue('Roggenbrot');
+    // 116 g × 155 = 180 kcal, 45 g × 259 = 117 kcal
+    expect(await reviewTotalKcal(s)).toBe('297');
+    await s.getByRole('button', { name: '2 Einträge eintragen' }).click();
+    await expect(s).toBeHidden();
+
+    const breakfast = mealSection(page, 'breakfast');
+    await expect(breakfast.getByRole('button', { name: 'Ei, gekocht bearbeiten' })).toBeVisible();
+    await expect(breakfast.getByRole('button', { name: 'Roggenbrot bearbeiten' })).toBeVisible();
+    await expectDayKcal(page, '297', '1.703');
+    await expect
+      .poll(async () => (await serverEntries(user)).map((e) => [e.name, e.input_method]))
+      .toEqual(
+        expect.arrayContaining([
+          ['Ei, gekocht', 'text'],
+          ['Roggenbrot', 'text'],
+        ]),
+      );
+  });
+
+  test('label photo prefills the custom food form', async ({ page }) => {
+    const user = await createOnboardedUser();
+    await openToday(page, user);
+    await pinFixture(page, 'label', 'label-haferdrink');
+    const s = await openTab(page, 'Frühstück', 'Foto');
+    await s.getByLabel('Nährwert-Etikett fotografieren oder auswählen').setInputFiles({
+      name: 'etikett.png',
+      mimeType: 'image/png',
+      buffer: await makePng(page, 800, 1200),
+    });
+
+    await expect(page).toHaveURL(/\/lebensmittel\/neu$/, { timeout: 20_000 });
+    await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Haferdrink Barista');
+    await expect(page.getByLabel('Marke (optional)')).toHaveValue('Beispielmarke');
+    await expect(page.getByLabel('Energie (kcal)')).toHaveValue('59');
+    await page.getByRole('button', { name: 'Lebensmittel speichern' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect
+      .poll(async () => (await ownServerFoods(user)).map((f) => [f.name_de, f.source]))
+      .toEqual([['Haferdrink Barista', 'user']]);
+  });
+
+  test('offline: the photo is queued, analysed after reconnect and the badge opens the review', async ({
+    page,
+    context,
+  }) => {
+    const user = await createOnboardedUser();
+    await openToday(page, user);
+    await pinFixture(page, 'photo', 'photo-01-fruehstueck-brot-ei');
+    const png = await makePng(page, 1200, 900);
+
+    await context.setOffline(true);
+    const s = await openTab(page, 'Frühstück', 'Foto');
+    await s
+      .getByLabel('Mahlzeit fotografieren')
+      .setInputFiles({ name: 'fruehstueck.png', mimeType: 'image/png', buffer: png });
+    await expect(
+      s.getByText('Offline – wird analysiert, sobald du wieder online bist.'),
+    ).toBeVisible();
+    await s.getByRole('button', { name: 'Fertig' }).click();
+    await expect(s).toBeHidden();
+    await expect(page.getByTestId('ai-done-badge')).toHaveCount(0);
+    const queued = (await page.evaluate(() => window.__sumlife!.aiQueue())) as { status: string }[];
+    expect(queued.map((q) => q.status)).toEqual(['pending']);
+
+    await context.setOffline(false);
+    const badge = page.getByTestId('ai-done-badge');
+    await expect(badge).toHaveText(/Analyse fertig/, { timeout: 20_000 });
+    await badge.click();
+    await expect(s).toBeVisible();
+    await expect(s.getByTestId('ai-review')).toBeVisible();
+    await expect(reviewItems(s)).toHaveCount(5);
+    await expect(s.getByLabel('Mahlzeit').last()).toHaveValue('breakfast');
+    const total = await reviewTotalKcal(s);
+    await s.getByRole('button', { name: '5 Einträge eintragen' }).click();
+    await expect(s).toBeHidden();
+    await expect(page.getByTestId('ai-done-badge')).toHaveCount(0);
+    await expect(
+      mealSection(page, 'breakfast').getByRole('button', { name: 'Roggenbrot bearbeiten' }),
+    ).toBeVisible();
+    await expectDayKcal(page, total);
+    await expect.poll(async () => (await serverEntries(user)).length).toBe(5);
+  });
+});

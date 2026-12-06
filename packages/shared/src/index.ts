@@ -12,3 +12,4 @@ export * from './search';
 export * from './trends';
 export * from './recipes';
 export * from './logging';
+export * from './ai';

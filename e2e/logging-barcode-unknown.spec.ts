@@ -3,9 +3,9 @@ import { fakeCameraArgs } from './fixtures/barcode';
 import { openBarcodeTab } from './fixtures/barcode-page';
 import { expectDayKcal } from './fixtures/logging';
 
-// T07: unknown barcode (typed in; the default fake camera shows no barcode). Until T11 adds the
-// label photo, "Etikett fotografieren" opens the T08 custom food form inline, prefilled with
-// the barcode.
+// T07: unknown barcode (typed in; the default fake camera shows no barcode). "Etikett
+// fotografieren" opens T11's label photo flow; "Ohne Foto eingeben" leads to the T08 custom
+// food form inline, prefilled with the barcode (the label photo itself: ai-logging.spec.ts).
 test.use({ permissions: ['camera'], launchOptions: { args: fakeCameraArgs() } });
 
 const CODE = '0036000291452';
@@ -29,7 +29,7 @@ test.describe('logging via barcode, unknown product', () => {
     await expectDayKcal(page, '210', '1.790');
   });
 
-  test('"Etikett fotografieren" falls back to the custom food form and logs the new food', async ({
+  test('"Etikett fotografieren" → "Ohne Foto eingeben" opens the custom food form and logs the new food', async ({
     page,
   }) => {
     const sheet = await openBarcodeTab(page);
@@ -38,6 +38,7 @@ test.describe('logging via barcode, unknown product', () => {
     const photo = sheet.getByRole('button', { name: 'Etikett fotografieren' });
     await expect(photo).toBeEnabled();
     await photo.click();
+    await sheet.getByRole('button', { name: 'Ohne Foto eingeben' }).click();
 
     await expect(sheet.getByLabel('Barcode (optional)')).toHaveValue(CODE);
     await sheet.getByLabel('Name', { exact: true }).fill('Unbekannter Riegel');

@@ -27,6 +27,8 @@ import { QuickAddForm, type QuickAddSubmit } from './QuickAddForm';
 import { RecentPanel } from './RecentPanel';
 import { SearchPanel } from './SearchPanel';
 import { loadFood, loggedAt, parseDateParam, useLatestEntries, useLogActions } from './data';
+import { PhotoPanel } from '../photo';
+import { TextPanel } from '../text-logging';
 
 /** Add sheet opened by the central + button or a meal's "+" on the Heute view. */
 export function AddSheet() {
@@ -44,6 +46,7 @@ export function AddSheet() {
         initialTab={request.tab ?? 'recent'}
         date={date}
         initialMeal={request.meal}
+        initialAiItemId={request.aiItemId}
         onDone={close}
       />
     </Sheet>
@@ -68,11 +71,13 @@ function AddSheetContent({
   initialTab,
   date,
   initialMeal,
+  initialAiItemId,
   onDone,
 }: {
   initialTab: AddSheetTab;
   date: string;
   initialMeal: Meal | undefined;
+  initialAiItemId?: string;
   onDone: () => void;
 }) {
   const session = useDataSession();
@@ -88,6 +93,21 @@ function AddSheetContent({
   const finish = useCallback(
     (name: string) => {
       toast.show({ message: t('logging.logged', { name }), variant: 'success', duration: 2500 });
+      onDone();
+    },
+    [toast, onDone],
+  );
+
+  const finishAi = useCallback(
+    (saved: LogEntryRecord[]) => {
+      toast.show({
+        message:
+          saved.length === 1
+            ? t('aiLogging.review.loggedOne', { name: saved[0]!.name })
+            : t('aiLogging.review.logged', { count: saved.length }),
+        variant: 'success',
+        duration: 2500,
+      });
       onDone();
     },
     [toast, onDone],
@@ -247,6 +267,22 @@ function AddSheetContent({
           <BarcodePanel
             onFound={(food, code) => selectFood(food, 'barcode', code)}
             onQuickAdd={() => setStep({ kind: 'quickAdd' })}
+          />
+        ) : tab === 'photo' ? (
+          <PhotoPanel
+            date={date}
+            meal={meal}
+            initialItemId={initialTab === 'photo' ? initialAiItemId : undefined}
+            onLogged={finishAi}
+            onClose={onDone}
+          />
+        ) : tab === 'text' ? (
+          <TextPanel
+            date={date}
+            meal={meal}
+            initialItemId={initialTab === 'text' ? initialAiItemId : undefined}
+            onLogged={finishAi}
+            onClose={onDone}
           />
         ) : (
           <EmptyState title={t(`addSheet.tabs.${tab}`)} description={t('addSheet.placeholder')} />
