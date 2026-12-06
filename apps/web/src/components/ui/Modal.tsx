@@ -22,7 +22,16 @@ const FOCUSABLE =
  * Accessible modal base for Sheet and Dialog: portal, focus trap, Escape and backdrop close,
  * focus restore, body scroll lock.
  */
-export function Modal({ open, onClose, title, hideTitle, children, footer, placement, className }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  hideTitle,
+  children,
+  footer,
+  placement,
+  className,
+}: ModalProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -106,7 +115,9 @@ export function Modal({ open, onClose, title, hideTitle, children, footer, place
           </button>
         </header>
         <div className="flex-1 overflow-y-auto px-4 pb-4">{children}</div>
-        {footer && <footer className="flex justify-end gap-2 border-t border-border p-4">{footer}</footer>}
+        {footer && (
+          <footer className="flex justify-end gap-2 border-t border-border p-4">{footer}</footer>
+        )}
       </div>
     </div>,
     document.body,

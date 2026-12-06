@@ -10,7 +10,8 @@ migrate(
       viewRule: OWNER,
       createRule: '@request.auth.id != "" && @request.body.owner = @request.auth.id',
       // stricter than the contract: an update may not move a record to another owner
-      updateRule: OWNER + ' && (@request.body.owner:isset = false || @request.body.owner = @request.auth.id)',
+      updateRule:
+        OWNER + ' && (@request.body.owner:isset = false || @request.body.owner = @request.auth.id)',
       deleteRule: OWNER,
     };
     const DATE_PATTERN = '^\\d{4}-\\d{2}-\\d{2}$';
@@ -34,7 +35,8 @@ migrate(
     const text = (name, opts) => Object.assign({ type: 'text', name: name, max: 500 }, opts || {});
     const num = (name, opts) => Object.assign({ type: 'number', name: name }, opts || {});
     const bool = (name) => ({ type: 'bool', name: name });
-    const json = (name, opts) => Object.assign({ type: 'json', name: name, maxSize: 1000000 }, opts || {});
+    const json = (name, opts) =>
+      Object.assign({ type: 'json', name: name, maxSize: 1000000 }, opts || {});
     const select = (name, values, opts) =>
       Object.assign({ type: 'select', name: name, values: values, maxSelect: 1 }, opts || {});
     const date = (name, opts) =>
@@ -52,15 +54,10 @@ migrate(
         'CREATE INDEX idx_' + name + '_owner_updated ON ' + name + ' (owner, updated)',
       ].concat((extra && extra.indexes) || []);
       return create(
-        Object.assign(
-          { type: 'base', name: name },
-          SYNC_RULES,
-          (extra && extra.rules) || {},
-          {
-            fields: syncFields(users.id, true).concat(fields, autodates()),
-            indexes: indexes,
-          },
-        ),
+        Object.assign({ type: 'base', name: name }, SYNC_RULES, (extra && extra.rules) || {}, {
+          fields: syncFields(users.id, true).concat(fields, autodates()),
+          indexes: indexes,
+        }),
       );
     };
 
@@ -84,10 +81,9 @@ migrate(
     users.updateRule =
       'id = @request.auth.id && @request.body.role:isset = false && @request.body.household:isset = false';
     users.deleteRule = null;
-    if (!users.fields.getByName('name')) users.fields.add(new TextField({ name: 'name', max: 255 }));
-    users.fields.add(
-      new SelectField({ name: 'role', values: ['admin', 'member'], maxSelect: 1 }),
-    );
+    if (!users.fields.getByName('name'))
+      users.fields.add(new TextField({ name: 'name', max: 255 }));
+    users.fields.add(new SelectField({ name: 'role', values: ['admin', 'member'], maxSelect: 1 }));
     users.fields.add(
       new RelationField({
         name: 'household',
@@ -207,7 +203,17 @@ migrate(
         json('nutrients', { required: true, maxSize: 20000 }),
         select(
           'input_method',
-          ['search', 'barcode', 'photo', 'text', 'voice', 'quick_add', 'copy', 'recipe', 'template'],
+          [
+            'search',
+            'barcode',
+            'photo',
+            'text',
+            'voice',
+            'quick_add',
+            'copy',
+            'recipe',
+            'template',
+          ],
           { required: true },
         ),
       ],
@@ -231,11 +237,9 @@ migrate(
       },
     );
 
-    synced(
-      'water_entries',
-      [date('date', { required: true }), num('ml', { min: 0 })],
-      { indexes: ['CREATE INDEX idx_water_entries_owner_date ON water_entries (owner, date)'] },
-    );
+    synced('water_entries', [date('date', { required: true }), num('ml', { min: 0 })], {
+      indexes: ['CREATE INDEX idx_water_entries_owner_date ON water_entries (owner, date)'],
+    });
 
     synced('reminders', [
       select('meal', MEALS, { required: true }),

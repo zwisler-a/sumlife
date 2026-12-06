@@ -106,7 +106,10 @@ describe('Toast', () => {
       <button
         type="button"
         onClick={() =>
-          toast.show({ message: 'Eintrag gelöscht', action: { label: 'Rückgängig', onAction: onUndo } })
+          toast.show({
+            message: 'Eintrag gelöscht',
+            action: { label: 'Rückgängig', onAction: onUndo },
+          })
         }
       >
         Löschen

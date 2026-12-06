@@ -94,7 +94,8 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      // providers/hooks live next to their components; fast-refresh granularity is not worth splitting files
+      'react-refresh/only-export-components': 'off',
     },
   },
   {
@@ -112,11 +113,17 @@ export default tseslint.config(
     languageOptions: { sourceType: 'script', globals: pocketbaseGlobals },
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
+      '@typescript-eslint/triple-slash-reference': 'off',
       'no-var': 'off',
     },
   },
   {
-    files: ['scripts/**/*.{js,mjs}', 'e2e/**/*.{js,mjs,ts}', '*.config.{js,ts}', '**/*.config.{js,ts}'],
+    files: [
+      '**/scripts/**/*.{js,mjs}',
+      'e2e/**/*.{js,mjs,ts}',
+      '*.config.{js,ts}',
+      '**/*.config.{js,ts}',
+    ],
     languageOptions: { globals: globals.node },
   },
   prettier,

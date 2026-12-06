@@ -7,7 +7,14 @@ export type CardProps = HTMLAttributes<HTMLElement> & {
   as?: 'section' | 'div' | 'article';
 };
 
-export function Card({ title, actions, as: Tag = 'section', className, children, ...rest }: CardProps) {
+export function Card({
+  title,
+  actions,
+  as: Tag = 'section',
+  className,
+  children,
+  ...rest
+}: CardProps) {
   return (
     <Tag
       className={cn('rounded-card border border-border bg-surface p-4 shadow-sm', className)}

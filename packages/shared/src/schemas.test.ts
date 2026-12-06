@@ -3,12 +3,13 @@ import {
   collectionSchemas,
   foodSchema,
   logEntrySchema,
-  nutrientSetSchema,
   profileSchema,
   recordIdSchema,
   targetSchema,
   type LogEntryRecord,
+  type nutrientSetSchema,
 } from './schemas';
+import type { z } from 'zod';
 import {
   aiLabelResultSchema,
   aiMealResultSchema,
@@ -28,7 +29,7 @@ describe('schemas', () => {
   });
 
   it('infers NutrientSet', () => {
-    expectTypeOf<ReturnType<typeof nutrientSetSchema.parse>>().toEqualTypeOf<NutrientSet>();
+    expectTypeOf<z.infer<typeof nutrientSetSchema>>().toEqualTypeOf<NutrientSet>();
   });
 
   it('validates record ids in PocketBase format', () => {
@@ -120,7 +121,12 @@ describe('api contracts', () => {
   it('validates AI results', () => {
     const meal = {
       items: [
-        { name_de: 'Spaghetti', grams: 250, confidence: 'high', nutrients_per_100: emptyNutrients() },
+        {
+          name_de: 'Spaghetti',
+          grams: 250,
+          confidence: 'high',
+          nutrients_per_100: emptyNutrients(),
+        },
       ],
     };
     expect(aiMealResultSchema.safeParse(meal).success).toBe(true);
@@ -128,7 +134,8 @@ describe('api contracts', () => {
       aiMealResultSchema.safeParse({ items: [{ ...meal.items[0], confidence: 'sure' }] }).success,
     ).toBe(false);
     expect(
-      aiLabelResultSchema.safeParse({ base_unit: 'ml', nutrients_per_100: emptyNutrients() }).success,
+      aiLabelResultSchema.safeParse({ base_unit: 'ml', nutrients_per_100: emptyNutrients() })
+        .success,
     ).toBe(true);
   });
   it('validates register and share requests', () => {

@@ -2,7 +2,13 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import type { Meal } from '@sumlife/shared';
 
 export type AddSheetTab = 'recent' | 'search' | 'barcode' | 'photo' | 'text';
-export const ADD_SHEET_TABS: readonly AddSheetTab[] = ['recent', 'search', 'barcode', 'photo', 'text'];
+export const ADD_SHEET_TABS: readonly AddSheetTab[] = [
+  'recent',
+  'search',
+  'barcode',
+  'photo',
+  'text',
+];
 
 export type AddSheetRequest = { meal?: Meal; date?: string; tab?: AddSheetTab };
 

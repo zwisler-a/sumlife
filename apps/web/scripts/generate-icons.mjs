@@ -73,7 +73,8 @@ function icon(size, scale, rounded) {
     // rounded-square background
     const qx = Math.abs(x - c) - (c - radius);
     const qy = Math.abs(y - c) - (c - radius);
-    const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
+    const outside =
+      Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
     const bgA = rounded === 0 ? 1 : cover(outside);
     if (bgA <= 0) return [0, 0, 0, 0];
     const r = Math.hypot(x - c, y - c);

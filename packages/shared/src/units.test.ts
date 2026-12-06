@@ -14,7 +14,11 @@ const egg = {
     { label: '1 Portion', grams: 116 },
   ],
 };
-const milk = { base_unit: 'ml' as const, servings: [{ label: '1 Glas', grams: 200 }], density_g_per_ml: 1.03 };
+const milk = {
+  base_unit: 'ml' as const,
+  servings: [{ label: '1 Glas', grams: 200 }],
+  density_g_per_ml: 1.03,
+};
 
 describe('toBaseAmount', () => {
   it('passes through the base unit', () => {

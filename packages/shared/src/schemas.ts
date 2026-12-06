@@ -90,7 +90,13 @@ export const householdSchema = z.object({
 // ---------------------------------------------------------------- synced collections
 
 export const sexSchema = z.enum(['female', 'male', 'diverse']);
-export const activityLevelSchema = z.enum(['sedentary', 'light', 'moderate', 'active', 'very_active']);
+export const activityLevelSchema = z.enum([
+  'sedentary',
+  'light',
+  'moderate',
+  'active',
+  'very_active',
+]);
 export const goalSchema = z.enum(['lose', 'maintain', 'gain', 'balanced']);
 export const activityAdjustSchema = z.enum(['off', 'half', 'full']);
 export const macroModeSchema = z.enum(['grams', 'percent']);

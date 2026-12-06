@@ -19,15 +19,7 @@ export type NutrientSet = {
 export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
 export type Unit = 'g' | 'ml' | 'piece' | 'serving';
 export type InputMethod =
-  | 'search'
-  | 'barcode'
-  | 'photo'
-  | 'text'
-  | 'voice'
-  | 'quick_add'
-  | 'copy'
-  | 'recipe'
-  | 'template';
+  'search' | 'barcode' | 'photo' | 'text' | 'voice' | 'quick_add' | 'copy' | 'recipe' | 'template';
 export type FoodSource = 'off' | 'usda' | 'user' | 'ai';
 export type Serving = { label: string; grams: number };
 export type SyncFields = { id: string; owner: string; modified_at: number; deleted: boolean };

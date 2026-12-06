@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { t } from '../../i18n';
 import { EmptyState, Sheet, cn } from '../../components/ui';
 import { ADD_SHEET_TABS, useAddSheet, type AddSheetTab } from '../../app/AddSheetContext';
@@ -6,15 +6,23 @@ import { ADD_SHEET_TABS, useAddSheet, type AddSheetTab } from '../../app/AddShee
 /** Add sheet opened by the central + button. Tabs are placeholders until T07/T11 fill them. */
 export function AddSheet() {
   const { isOpen, close, request } = useAddSheet();
-  const [tab, setTab] = useState<AddSheetTab>('recent');
-
-  useEffect(() => {
-    if (isOpen) setTab(request.tab ?? 'recent');
-  }, [isOpen, request.tab]);
-
   return (
     <Sheet open={isOpen} onClose={close} title={t('addSheet.title')}>
-      <div role="tablist" aria-label={t('addSheet.tabsLabel')} className="mb-4 flex gap-1 overflow-x-auto">
+      {/* The sheet unmounts its content when closed, so each opening starts on request.tab. */}
+      <AddSheetTabs initialTab={request.tab ?? 'recent'} />
+    </Sheet>
+  );
+}
+
+function AddSheetTabs({ initialTab }: { initialTab: AddSheetTab }) {
+  const [tab, setTab] = useState<AddSheetTab>(initialTab);
+  return (
+    <>
+      <div
+        role="tablist"
+        aria-label={t('addSheet.tabsLabel')}
+        className="mb-4 flex gap-1 overflow-x-auto"
+      >
         {ADD_SHEET_TABS.map((id) => (
           <button
             key={id}
@@ -36,6 +44,6 @@ export function AddSheet() {
       <div role="tabpanel" id={`add-panel-${tab}`} aria-labelledby={`add-tab-${tab}`}>
         <EmptyState title={t(`addSheet.tabs.${tab}`)} description={t('addSheet.placeholder')} />
       </div>
-    </Sheet>
+    </>
   );
 }

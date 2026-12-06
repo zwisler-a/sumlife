@@ -59,9 +59,14 @@ describe('app shell', () => {
     renderAt('/');
     await userEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
     const dialog = screen.getByRole('dialog', { name: 'Hinzufügen' });
-    const tabs = within(dialog).getAllByRole('tab').map((tab) => tab.textContent);
+    const tabs = within(dialog)
+      .getAllByRole('tab')
+      .map((tab) => tab.textContent);
     expect(tabs).toEqual(['Zuletzt', 'Suche', 'Barcode', 'Foto', 'Text']);
     await userEvent.click(within(dialog).getByRole('tab', { name: 'Foto' }));
-    expect(within(dialog).getByRole('tab', { name: 'Foto' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(dialog).getByRole('tab', { name: 'Foto' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 });

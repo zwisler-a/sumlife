@@ -27,7 +27,11 @@ export function findPieceServing(servings: readonly Serving[] | null | undefined
   if (!servings) return null;
   for (const s of servings) {
     const label = s.label.trim().toLowerCase().replace(/^1\s+/, '');
-    if (PIECE_LABELS.some((p) => label === p || label.startsWith(`${p} `) || label.startsWith(`${p}(`))) {
+    if (
+      PIECE_LABELS.some(
+        (p) => label === p || label.startsWith(`${p} `) || label.startsWith(`${p}(`),
+      )
+    ) {
       return s;
     }
   }
@@ -62,9 +66,7 @@ export function toBaseAmount(
     }
     case 'serving': {
       const servings = ctx.servings ?? [];
-      const serving = servingLabel
-        ? servings.find((s) => s.label === servingLabel)
-        : servings[0];
+      const serving = servingLabel ? servings.find((s) => s.label === servingLabel) : servings[0];
       if (!serving) throw new UnitConversionError('food has no matching serving');
       return quantity * serving.grams;
     }

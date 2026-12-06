@@ -35,9 +35,16 @@ export function SyncStatusIndicator({ status }: { status?: SyncStatusView }) {
       : view.pending > 0
         ? t('sync.pending', { count: view.pending })
         : t('sync.synced');
-  const color = view.error ? 'bg-danger' : !view.online ? 'bg-warning' : view.pending > 0 ? 'bg-warning' : 'bg-success';
+  const color = view.error
+    ? 'bg-danger'
+    : !view.online
+      ? 'bg-warning'
+      : view.pending > 0
+        ? 'bg-warning'
+        : 'bg-success';
   return (
     <p
+      role="status"
       className="flex items-center gap-2 text-sm text-muted"
       aria-label={`${t('sync.label')}: ${label}`}
       data-testid="sync-status"

@@ -94,7 +94,11 @@ export function ageFromBirthYear(birthYear: number, onDate: LocalDate): number {
   return y - birthYear - (m < 7 ? 1 : 0);
 }
 
-const DE_DATE = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const DE_DATE = new Intl.DateTimeFormat('de-DE', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
 const DE_DATE_LONG = new Intl.DateTimeFormat('de-DE', {
   weekday: 'long',
   day: 'numeric',

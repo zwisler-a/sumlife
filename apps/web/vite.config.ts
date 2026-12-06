@@ -26,7 +26,8 @@ export default defineConfig({
         id: '/',
         name: 'Sumlife',
         short_name: 'Sumlife',
-        description: 'Ernährungstagebuch: Essen schnell erfassen und mit deinen Zielen vergleichen.',
+        description:
+          'Ernährungstagebuch: Essen schnell erfassen und mit deinen Zielen vergleichen.',
         lang: 'de',
         dir: 'ltr',
         start_url: '/',

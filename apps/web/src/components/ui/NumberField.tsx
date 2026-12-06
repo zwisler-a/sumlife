@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type InputHTMLAttributes } from 'react';
+import { useId, useState, type InputHTMLAttributes } from 'react';
 import { parseDecimalDe } from '@sumlife/shared';
 import { t } from '../../i18n';
 import { cn } from './cn';
@@ -24,9 +24,10 @@ export type NumberFieldProps = Omit<
 
 function format(value: number | null, decimals: number): string {
   if (value === null) return '';
-  return new Intl.NumberFormat('de-DE', { maximumFractionDigits: decimals, useGrouping: false }).format(
-    value,
-  );
+  return new Intl.NumberFormat('de-DE', {
+    maximumFractionDigits: decimals,
+    useGrouping: false,
+  }).format(value);
 }
 
 /**
@@ -52,11 +53,17 @@ export function NumberField({
   const inputId = id ?? autoId;
   const [text, setText] = useState(() => format(value, decimals));
   const [localError, setLocalError] = useState<string | undefined>();
+  const [syncedValue, setSyncedValue] = useState(value);
 
-  // Sync external value changes unless the text already represents the same number.
-  useEffect(() => {
-    setText((current) => (parseDecimalDe(current) === value ? current : format(value, decimals)));
-  }, [value, decimals]);
+  // Adopt external value changes (adjusting state during render, no effect) unless the text
+  // already represents the same number.
+  if (value !== syncedValue) {
+    setSyncedValue(value);
+    if (parseDecimalDe(text) !== value) {
+      setText(format(value, decimals));
+      setLocalError(undefined);
+    }
+  }
 
   const handleChange = (raw: string) => {
     setText(raw);
@@ -66,7 +73,11 @@ export function NumberField({
       return;
     }
     const parsed = parseDecimalDe(raw);
-    if (parsed === null || (min !== undefined && parsed < min) || (max !== undefined && parsed > max)) {
+    if (
+      parsed === null ||
+      (min !== undefined && parsed < min) ||
+      (max !== undefined && parsed > max)
+    ) {
       setLocalError(t('common.invalidNumber'));
       return;
     }
