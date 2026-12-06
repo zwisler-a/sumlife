@@ -362,7 +362,7 @@ describe('AiReview', () => {
     const user = userEvent.setup();
     const { onConfirmed } = renderReview();
     await user.clear(screen.getByLabelText('Name von Eintrag 2'));
-    await user.click(screen.getByRole('button', { name: '2 Einträge eintragen' }));
+    await user.click(screen.getByRole('button', { name: '2 Lebensmittel eintragen' }));
     expect(screen.getByText('Bitte gib einen Namen ein.')).toBeInTheDocument();
     expect(onConfirmed).not.toHaveBeenCalled();
   });
@@ -396,7 +396,7 @@ describe('TextPanel', () => {
     expect(await screen.findByTestId('ai-review')).toBeInTheDocument();
     expect(api.text).toHaveBeenCalledWith('2 Eier und eine Scheibe Roggenbrot');
     expect(screen.getByLabelText('Mahlzeit')).toHaveValue('lunch');
-    await user.click(screen.getByRole('button', { name: '2 Einträge eintragen' }));
+    await user.click(screen.getByRole('button', { name: '2 Lebensmittel eintragen' }));
     await waitFor(() => expect(onLogged).toHaveBeenCalled());
     const entries = await session.repo('log_entries').byIndex('date', '2026-12-06');
     expect(entries.map((e) => [e.name, e.input_method, e.meal])).toEqual(
@@ -406,5 +406,39 @@ describe('TextPanel', () => {
       ]),
     );
     expect(await session.db.ai_queue.count()).toBe(0);
+  });
+
+  it('tells the add sheet while a request is open, so only one meal picker shows', async () => {
+    const api = { photo: vi.fn(), label: vi.fn(), text: vi.fn().mockResolvedValue(meal) };
+    registerAiHandlers(session.ai, api);
+    const user = userEvent.setup();
+    const onDetailChange = vi.fn();
+    const view = render(
+      <ToastProvider>
+        <TextPanel
+          date="2026-12-06"
+          meal="lunch"
+          onLogged={vi.fn()}
+          onClose={vi.fn()}
+          onDetailChange={onDetailChange}
+        />
+      </ToastProvider>,
+    );
+    expect(onDetailChange).toHaveBeenLastCalledWith(false);
+    await user.type(screen.getByLabelText('Was hast du gegessen?'), '2 Eier');
+    await user.click(screen.getByRole('button', { name: 'Analysieren' }));
+    expect(await screen.findByTestId('ai-review')).toBeInTheDocument();
+    expect(onDetailChange).toHaveBeenLastCalledWith(true);
+    // the review's own picker is the only one (the sheet hides its picker on `true`)
+    expect(screen.getAllByLabelText('Mahlzeit')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Verwerfen' }));
+    await waitFor(() => expect(onDetailChange).toHaveBeenLastCalledWith(false));
+    await user.type(screen.getByLabelText('Was hast du gegessen?'), '2 Eier');
+    await user.click(screen.getByRole('button', { name: 'Analysieren' }));
+    await screen.findByTestId('ai-review');
+    expect(onDetailChange).toHaveBeenLastCalledWith(true);
+    // switching tabs unmounts the panel: the sheet gets its picker back
+    view.unmount();
+    expect(onDetailChange).toHaveBeenLastCalledWith(false);
   });
 });

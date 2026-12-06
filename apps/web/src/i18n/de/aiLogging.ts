@@ -65,7 +65,7 @@ export const aiLogging = {
     total: 'Gesamt',
     protein: 'Eiweiß',
     confirm: 'Eintragen',
-    confirmCount: '{count} Einträge eintragen',
+    confirmCount: '{count} Lebensmittel eintragen',
     discard: 'Verwerfen',
     empty: 'Keine Lebensmittel erkannt. Füge selbst welche hinzu oder versuche es erneut.',
     notes: 'Hinweis der KI',

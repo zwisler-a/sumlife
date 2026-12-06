@@ -189,7 +189,7 @@ async function journey(page: Page, label: string) {
     .setInputFiles({ name: 'mittag.png', mimeType: 'image/png', buffer: await makePng(page) });
   await expect(s.getByTestId('ai-review')).toBeVisible({ timeout: 20_000 });
   await expect(s.getByTestId('ai-review-item')).toHaveCount(4);
-  await s.getByRole('button', { name: '4 Einträge eintragen' }).click();
+  await s.getByRole('button', { name: '4 Lebensmittel eintragen' }).click();
   await expect(s).toBeHidden();
   await expect(
     page.getByTestId('meal-lunch').getByRole('button', { name: /bearbeiten$/ }),
@@ -201,7 +201,7 @@ async function journey(page: Page, label: string) {
   await s.getByLabel('Was hast du gegessen?').fill('2 Eier und eine Scheibe Roggenbrot');
   await s.getByRole('button', { name: 'Analysieren' }).click();
   await expect(s.getByTestId('ai-review')).toBeVisible({ timeout: 20_000 });
-  await s.getByRole('button', { name: '2 Einträge eintragen' }).click();
+  await s.getByRole('button', { name: '2 Lebensmittel eintragen' }).click();
   await expect(s).toBeHidden();
 
   // ---- voice
@@ -213,7 +213,7 @@ async function journey(page: Page, label: string) {
   );
   await s.getByRole('button', { name: 'Analysieren' }).click();
   await expect(s.getByTestId('ai-review')).toBeVisible({ timeout: 20_000 });
-  await s.getByRole('button', { name: '2 Einträge eintragen' }).click();
+  await s.getByRole('button', { name: '2 Lebensmittel eintragen' }).click();
   await expect(s).toBeHidden();
 
   // ---- recipe: create and log one portion

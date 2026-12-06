@@ -82,7 +82,7 @@ test.describe('Spracheingabe (LOG-12)', () => {
     await sheet.getByLabel('Was hast du gegessen?').fill('2 Eier und eine Scheibe Roggenbrot');
     await sheet.getByRole('button', { name: 'Analysieren' }).click();
     await expect(sheet.getByTestId('ai-review')).toBeVisible({ timeout: 20_000 });
-    await sheet.getByRole('button', { name: '2 Einträge eintragen' }).click();
+    await sheet.getByRole('button', { name: '2 Lebensmittel eintragen' }).click();
     await expect(sheet).toBeHidden();
     await expect
       .poll(async () => (await serverEntries(user)).map((e) => e.input_method))
@@ -105,7 +105,7 @@ test.describe('Spracheingabe (LOG-12)', () => {
     await sheet.getByRole('button', { name: 'Analysieren' }).click();
     await expect(sheet.getByTestId('ai-review')).toBeVisible({ timeout: 20_000 });
     await expect(sheet.getByLabel('Name von Eintrag 1')).toHaveValue('Ei, gekocht');
-    await sheet.getByRole('button', { name: '2 Einträge eintragen' }).click();
+    await sheet.getByRole('button', { name: '2 Lebensmittel eintragen' }).click();
     await expect(sheet).toBeHidden();
     await expect
       .poll(async () => (await serverEntries(user)).map((e) => [e.name, e.input_method]).sort())

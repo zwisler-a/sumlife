@@ -1058,3 +1058,21 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     still has the unrelated uncommitted recipe-import changes.
 - Known gaps: `server/pb_hooks/lib/recipeImport.js` `invalid_url` is still impersonal, because the
   file holds the uncommitted recipe-import work; change it when that work lands.
+
+## Integrator fix pass — AI review meal picker and confirm label
+- Status: done
+- Fixes:
+  - After "Analysieren" (Text or Foto) the dialog showed two "Mahlzeit" pickers: the add sheet's
+    above the tabs and the review's below the items. `PhotoPanel`/`TextPanel` now report an open
+    request (status card or review) through `onDetailChange` (`useReportDetail`, reset on unmount),
+    and `AddSheet` hides its own picker meanwhile. The review keeps its picker, prefilled with the
+    meal stored on the request (ADR-0053).
+  - The multi-item confirm button read "2 Einträge eintragen"; it now reads "2 Lebensmittel
+    eintragen" (`aiLogging.review.confirmCount`).
+  - Tests: `photo.test.tsx` adds a TextPanel case that checks `onDetailChange` goes true when the
+    review opens, false after "Verwerfen" and on unmount, with one "Mahlzeit" picker; the
+    `ai-logging.spec.ts` text test checks that the sheet shows exactly one "Mahlzeit" picker during
+    the review; unit and e2e tests use the new button label.
+  - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes, run in a clean worktree because main still has
+    the unrelated uncommitted recipe-import and onboarding changes.
+- Known gaps: none for this area.

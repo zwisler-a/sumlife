@@ -94,6 +94,8 @@ function AddSheetContent({
   const [tab, setTab] = useState<AddSheetTab>(initialTab);
   const [meal, setMeal] = useState<Meal>(() => initialMeal ?? mealForTime(Date.now()));
   const [step, setStep] = useState<Step>({ kind: 'tabs' });
+  // an AI request (status or review) is open in the Foto/Text tab: it has its own meal picker
+  const [aiDetail, setAiDetail] = useState(false);
   const [now] = useState(() => timeOfDay(Date.now()));
   const isToday = date === toLocalDate();
 
@@ -223,16 +225,18 @@ function AddSheetContent({
 
   return (
     <>
-      <div className="mb-3 flex items-end gap-3">
-        <div className="flex-1">
-          <Select<Meal>
-            label={t('logging.mealLabel')}
-            value={meal}
-            options={MEALS.map((m) => ({ value: m, label: t(`common.meals.${m}`) }))}
-            onChange={setMeal}
-          />
+      {!aiDetail && (
+        <div className="mb-3 flex items-end gap-3">
+          <div className="flex-1">
+            <Select<Meal>
+              label={t('logging.mealLabel')}
+              value={meal}
+              options={MEALS.map((m) => ({ value: m, label: t(`common.meals.${m}`) }))}
+              onChange={setMeal}
+            />
+          </div>
         </div>
-      </div>
+      )}
       {dateLine && <div className="mb-3">{dateLine}</div>}
       <div
         role="tablist"
@@ -279,6 +283,7 @@ function AddSheetContent({
             initialItemId={initialTab === 'photo' ? initialAiItemId : undefined}
             onLogged={finishAi}
             onClose={onDone}
+            onDetailChange={setAiDetail}
           />
         ) : tab === 'text' ? (
           <TextPanel
@@ -287,6 +292,7 @@ function AddSheetContent({
             initialItemId={initialTab === 'text' ? initialAiItemId : undefined}
             onLogged={finishAi}
             onClose={onDone}
+            onDetailChange={setAiDetail}
           />
         ) : (
           <EmptyState title={t(`addSheet.tabs.${tab}`)} description={t('addSheet.placeholder')} />

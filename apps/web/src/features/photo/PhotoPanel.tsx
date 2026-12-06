@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { LogEntryRecord, Meal } from '@sumlife/shared';
 import { Button, Spinner } from '../../components/ui';
@@ -17,13 +17,34 @@ export type AiPanelProps = {
   onLogged: (saved: LogEntryRecord[]) => void;
   /** Closes the add sheet. */
   onClose: () => void;
+  /**
+   * Told whether a queued request (status card or review) is shown instead of the input step.
+   * The add sheet hides its own meal picker then: the review has the request's meal picker
+   * (ADR-0053).
+   */
+  onDetailChange?: (open: boolean) => void;
 };
+
+/** Reports `open` to `onDetailChange` and resets it when the panel unmounts (tab switch). */
+export function useReportDetail(open: boolean, onDetailChange?: (open: boolean) => void) {
+  useEffect(() => {
+    onDetailChange?.(open);
+    return () => onDetailChange?.(false);
+  }, [open, onDetailChange]);
+}
 
 /**
  * "Foto" tab (LOG-9): take or pick a meal photo → downscale → queued analysis → review list.
  * Also reads nutrition labels into the custom food form (DB-3).
  */
-export function PhotoPanel({ date, meal, initialItemId, onLogged, onClose }: AiPanelProps) {
+export function PhotoPanel({
+  date,
+  meal,
+  initialItemId,
+  onLogged,
+  onClose,
+  onDetailChange,
+}: AiPanelProps) {
   const session = useDataSession();
   const navigate = useNavigate();
   const location = useLocation();
@@ -33,6 +54,7 @@ export function PhotoPanel({ date, meal, initialItemId, onLogged, onClose }: AiP
   const takeRef = useRef<HTMLInputElement>(null);
   const pickRef = useRef<HTMLInputElement>(null);
   const labelRef = useRef<HTMLInputElement>(null);
+  useReportDetail(activeId !== null, onDetailChange);
 
   const onFile = async (
     kind: Extract<AiQueueKind, 'photo' | 'label'>,

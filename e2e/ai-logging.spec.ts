@@ -158,7 +158,7 @@ test.describe('AI logging', () => {
     // 150 g × 165 + 200 g × 130 + 8 g × 884 + 150 g × 67 → 248 + 260 + 71 + 101
     const total = await reviewTotalKcal(s);
     expect(total).toBe('680');
-    await s.getByRole('button', { name: '4 Einträge eintragen' }).click();
+    await s.getByRole('button', { name: '4 Lebensmittel eintragen' }).click();
     await expect(s).toBeHidden();
     await expect(page.getByText('4 Einträge gespeichert')).toBeVisible();
 
@@ -204,7 +204,10 @@ test.describe('AI logging', () => {
     await expect(s.getByLabel('Name von Eintrag 2')).toHaveValue('Roggenbrot');
     // 116 g × 155 = 180 kcal, 45 g × 259 = 117 kcal
     expect(await reviewTotalKcal(s)).toBe('297');
-    await s.getByRole('button', { name: '2 Einträge eintragen' }).click();
+    // one meal picker in the dialog: the review's (the sheet hides its own during the review)
+    await expect(s.getByLabel('Mahlzeit')).toHaveCount(1);
+    await expect(s.getByLabel('Mahlzeit')).toHaveValue('breakfast');
+    await s.getByRole('button', { name: '2 Lebensmittel eintragen' }).click();
     await expect(s).toBeHidden();
 
     const breakfast = mealSection(page, 'breakfast');
@@ -280,7 +283,7 @@ test.describe('AI logging', () => {
     await expect(reviewItems(s)).toHaveCount(5);
     await expect(s.getByLabel('Mahlzeit').last()).toHaveValue('breakfast');
     const total = await reviewTotalKcal(s);
-    await s.getByRole('button', { name: '5 Einträge eintragen' }).click();
+    await s.getByRole('button', { name: '5 Lebensmittel eintragen' }).click();
     await expect(s).toBeHidden();
     await expect(page.getByTestId('ai-done-badge')).toHaveCount(0);
     await expect(

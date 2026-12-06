@@ -55,3 +55,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0050](0050-prompted-service-worker-updates.md) | Prompt for service-worker updates ("Update verfügbar") instead of reloading open tabs | Accepted | INT-SW-UPDATE |
 | [0051](0051-reflow-at-200-percent-text.md) | Reflow layouts at 200 % text size (Heute summary, bottom nav, wrap rules) | Accepted | INT-A11Y-FONT |
 | [0052](0052-du-form-for-user-messages.md) | Address the user in du-form in all messages; button labels stay infinitive | Accepted | INT-DE-DUFORM |
+| [0053](0053-one-meal-picker-in-ai-review.md) | Hide the add sheet's meal picker while an AI request is open; the review keeps its own | Accepted | INT-AI-REVIEW-MEAL |

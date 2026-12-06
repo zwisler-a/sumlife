@@ -4,7 +4,7 @@ import { Button, cn } from '../../components/ui';
 import { useDataSession } from '../../data';
 import { t } from '../../i18n';
 import { AiItemView, AiQueueList } from '../photo/AiQueueViews';
-import type { AiPanelProps } from '../photo/PhotoPanel';
+import { useReportDetail, type AiPanelProps } from '../photo/PhotoPanel';
 import { enqueueAiRequest } from '../photo/queue';
 import { VoiceButton, appendTranscript } from '../voice';
 
@@ -15,7 +15,14 @@ export const MAX_TEXT_LENGTH = 2000;
  * T16 (LOG-12): a microphone button (only where the Web Speech API exists) fills the text;
  * entries from dictated text are logged with input method "voice".
  */
-export function TextPanel({ date, meal, initialItemId, onLogged, onClose }: AiPanelProps) {
+export function TextPanel({
+  date,
+  meal,
+  initialItemId,
+  onLogged,
+  onClose,
+  onDetailChange,
+}: AiPanelProps) {
   const session = useDataSession();
   const id = useId();
   const [text, setText] = useState('');
@@ -23,6 +30,7 @@ export function TextPanel({ date, meal, initialItemId, onLogged, onClose }: AiPa
   const [activeId, setActiveId] = useState<string | null>(initialItemId ?? null);
   const [busy, setBusy] = useState(false);
   const [dictated, setDictated] = useState(false);
+  useReportDetail(activeId !== null, onDetailChange);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
