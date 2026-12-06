@@ -122,6 +122,8 @@ export const profileSchema = z.object({
   macro_mode: macroModeSchema.or(z.literal('')),
   sources: profileSourcesSchema.nullable(),
   onboarded: z.boolean(),
+  /** T02: optional target weight in kg; 0 = not set. Defaults to 0 for older records. */
+  target_weight_kg: z.number().nonnegative().default(0),
 });
 
 export const dayTypeSchema = z.enum(['all', 'training', 'rest']);

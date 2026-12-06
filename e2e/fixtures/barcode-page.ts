@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { createOnboardedUser, signIn } from './session';
 
 declare global {
   interface Window {
@@ -26,7 +27,17 @@ export function trackStates(page: Page) {
   );
 }
 
+const signedIn = new WeakSet<Page>();
+
+/** Signs the page in as a fresh onboarded user (the app routes are behind the T02 guard). */
+export async function signInBarcodeUser(page: Page) {
+  if (signedIn.has(page)) return;
+  signedIn.add(page);
+  await signIn(page, await createOnboardedUser());
+}
+
 export async function openBarcodeTab(page: Page) {
+  await signInBarcodeUser(page);
   await page.goto('/');
   await page
     .getByRole('navigation', { name: 'Hauptnavigation' })

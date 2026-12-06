@@ -7,3 +7,4 @@ export * from './dates';
 export * from './api';
 export * from './gtin';
 export * from './sync';
+export * from './targets';

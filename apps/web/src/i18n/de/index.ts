@@ -5,6 +5,9 @@ import { pages } from './pages';
 import { addSheet } from './addSheet';
 import { sync } from './sync';
 import { barcode } from './barcode';
+import { auth } from './auth';
+import { onboarding } from './onboarding';
+import { settings } from './settings';
 
 export const de = {
   common,
@@ -13,6 +16,9 @@ export const de = {
   addSheet,
   sync,
   barcode,
+  auth,
+  onboarding,
+  settings,
 } as const;
 
 export type Messages = typeof de;

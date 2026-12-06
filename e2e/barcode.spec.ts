@@ -4,6 +4,7 @@ import {
   hideBarcodeDetector,
   openBarcodeTab,
   recordCameraStreams,
+  signInBarcodeUser,
   trackStates,
 } from './fixtures/barcode-page';
 
@@ -44,6 +45,7 @@ test.describe('barcode scanner with a barcode in front of the camera', () => {
 
   test('scans offline with the precached zxing decoder', async ({ page, context }) => {
     await hideBarcodeDetector(page);
+    await signInBarcodeUser(page);
     await page.goto('/');
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;

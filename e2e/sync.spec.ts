@@ -3,7 +3,7 @@ import { emptyNutrients } from '@sumlife/shared';
 import {
   api,
   newId,
-  createUser,
+  createOnboardedUser,
   signInContext,
   waitForDataSession,
   waitForServiceWorker,
@@ -86,7 +86,7 @@ test.describe('sync between two devices', () => {
   let b: { context: BrowserContext; page: Page };
 
   test.beforeEach(async ({ browser }) => {
-    user = await createUser();
+    user = await createOnboardedUser();
     [a, b] = await Promise.all([openDevice(browser, user), openDevice(browser, user)]);
   });
 
@@ -162,7 +162,7 @@ test.describe('sync between two devices', () => {
 
 test.describe('offline', () => {
   test('an entry created offline survives a reload and syncs later', async ({ browser }) => {
-    const user = await createUser();
+    const user = await createOnboardedUser();
     const { context, page } = await openDevice(browser, user);
     await waitForServiceWorker(page);
 
@@ -186,7 +186,7 @@ test.describe('offline', () => {
   });
 
   test('pending changes are shown in the header', async ({ browser }) => {
-    const user = await createUser();
+    const user = await createOnboardedUser();
     const { context, page } = await openDevice(browser, user);
     // hold requests to the server so the changes stay pending for a moment
     let release!: () => void;
@@ -204,7 +204,7 @@ test.describe('offline', () => {
   });
 
   test('signing out deletes the local database', async ({ browser }) => {
-    const user = await createUser();
+    const user = await createOnboardedUser();
     const { context, page } = await openDevice(browser, user);
     await putEntry(page, entryInput());
     const dbName = `sumlife-${user.id}`;
@@ -221,7 +221,7 @@ test.describe('offline', () => {
 
 test.describe('server contract used by the sync engine', () => {
   test('creating an existing id fails with validation_not_unique, stale updates with 409', async () => {
-    const user = await createUser();
+    const user = await createOnboardedUser();
     const body = {
       ...entryInput(),
       id: newId(),

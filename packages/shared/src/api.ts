@@ -24,6 +24,7 @@ export const apiPaths = {
   shareLinks: '/share-links',
   share: (token: string) => `/share/${encodeURIComponent(token)}`,
   importRecipeUrl: '/import/recipe-url',
+  household: '/household',
 } as const;
 
 // ---------------------------------------------------------------- ping (T01 example route)
@@ -103,6 +104,22 @@ export const authResponseSchema = z.object({
   record: z.record(z.string(), z.unknown()),
 });
 export type AuthResponse = z.infer<typeof authResponseSchema>;
+
+export const householdMemberSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  role: z.enum(['admin', 'member']),
+});
+export type HouseholdMember = z.infer<typeof householdMemberSchema>;
+
+/** GET /api/sumlife/household — members of the caller's household; open invites for admins. */
+export const householdResponseSchema = z.object({
+  household: z.object({ id: z.string(), name: z.string() }).nullable(),
+  members: z.array(householdMemberSchema),
+  invites: z.array(inviteResponseSchema),
+});
+export type HouseholdResponse = z.infer<typeof householdResponseSchema>;
 
 // ---------------------------------------------------------------- account (T10)
 

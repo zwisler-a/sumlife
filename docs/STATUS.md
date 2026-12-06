@@ -44,7 +44,40 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: workflow files not checked with `actionlint` (not installed locally; T17).
 
 ## T02 — Auth, onboarding, targets
-- Status: todo
+- Status: done
+- Summary:
+  - `packages/shared/src/targets.ts`: Mifflin-St Jeor BMR (divers = mean constant), activity
+    factors, pace adjustment (7700 kcal/kg, clamped 0.25–1 kg/week), safety floor 1200/1500 kcal,
+    default macros (protein 1.8/1.6 g/kg, fat 30 %, carbs rest, fibre 30 g), grams↔percent,
+    `targetForDate()` for versioned targets, body-data validation — 46 unit tests.
+  - Server: `pb_hooks/auth.pb.js` + `lib/auth.js` — `POST /api/sumlife/register` (first user →
+    admin + household; later users need a valid, unexpired, unused invite; German per-field errors),
+    `POST /api/sumlife/invites` (admin, 7 days, code + link), `GET /api/sumlife/household`
+    (members; open invites for admins). Migration `1796600000_t02_auth.js`: 30-day sessions,
+    `profiles.target_weight_kg`. PocketBase self-registration stays disabled.
+  - Web: login/registration pages (German validation, invite code from `?code=`), `RequireAuth`
+    guard (→ /login?next=…, → /onboarding when not onboarded; works offline), session refresh on
+    start, logout in Einstellungen. Onboarding: goal → body data (+ pace/target weight) → targets
+    review (editable) → reminders/show calories → install prompt → Heute; writes first `targets`
+    version, weight entry, reminders, profile (`onboarded`). Einstellungen → Ziele (kcal + macros in
+    g or %, new version per save, history) and → Haushalt (members, create/copy invite).
+  - Tests: web unit tests for guard, forms, onboarding flow; e2e `auth.spec.ts` (empty-server
+    registration/invite rules on an isolated PocketBase, invite → register → onboarding → Heute
+    with computed targets, login/logout/persistent session) and `targets.spec.ts` (versions in
+    grams and percent). Docker e2e passes.
+- Notes for later tasks:
+  - E2E: use `createOnboardedUser()` + `signIn(pageOrContext, user)` to open app pages; T01's
+    smoke spec now signs in first.
+  - T03: switch `features/onboarding/profileApi.ts` and `features/settings/targetsApi.ts` to
+    repositories; clear Dexie when `pb.authStore` becomes empty (`logout()` in
+    `features/auth/session.ts`). `useSessionUser()` gives the current user.
+  - T07/T09: current target = `targetForDate(targets, date)` from `@sumlife/shared`.
+  - T10: household members via `fetchHousehold()`; settings hub links live in `SETTINGS_LINKS`
+    (`features/settings/SettingsPage.tsx`) — append entries.
+- ADRs: `pending-T02-registration-sessions-targets.md`.
+- Known gaps: the "first user becomes admin" e2e is skipped in `DOCKER_E2E` mode (needs an empty
+  server; covered locally and in CI's local e2e run). Native install dialog needs a real device
+  (`docs/human-verification.md`).
 
 ## T03 — Sync engine
 - Status: done

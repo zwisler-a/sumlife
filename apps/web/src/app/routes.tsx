@@ -6,6 +6,8 @@ import SettingsPage from '../features/settings/SettingsPage';
 import LoginPage from '../features/auth/LoginPage';
 import RegisterPage from '../features/auth/RegisterPage';
 import OnboardingPage from '../features/onboarding/OnboardingPage';
+import TargetsPage from '../features/settings/TargetsPage';
+import HouseholdPage from '../features/settings/HouseholdPage';
 
 /**
  * Route registry. Additive edits only: append routes, never reorder others.
@@ -18,6 +20,8 @@ export const appRoutes: RouteObject[] = [
   { path: 'rezepte', element: <RecipesPage /> },
   { path: 'fortschritt', element: <ProgressPage /> },
   { path: 'einstellungen', element: <SettingsPage /> },
+  { path: 'einstellungen/ziele', element: <TargetsPage /> },
+  { path: 'einstellungen/haushalt', element: <HouseholdPage /> },
 ];
 
 /** Pages without navigation. */
@@ -35,4 +39,6 @@ export const paths = {
   login: '/login',
   register: '/registrieren',
   onboarding: '/onboarding',
+  settingsTargets: '/einstellungen/ziele',
+  settingsHousehold: '/einstellungen/haushalt',
 } as const;
