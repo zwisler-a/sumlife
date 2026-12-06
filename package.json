@@ -17,7 +17,9 @@
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm e2e",
     "docker:test": "sh scripts/docker-test.sh",
     "pb:fetch": "sh server/scripts/fetch-pocketbase.sh",
-    "eval:photos": "node scripts/eval-photos.mjs"
+    "eval:photos": "node scripts/eval-photos.mjs",
+    "android:build": "pnpm --filter @sumlife/android build",
+    "android:test": "pnpm --filter @sumlife/android test:jvm"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

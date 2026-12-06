@@ -1,0 +1,333 @@
+{
+  "comment": "Shared test vectors for the Health Connect import. Used by packages/shared/src/healthConnect.test.ts and android/app/src/test (Kotlin). Change both implementations together.",
+  "ids": [
+    {
+      "owner": "user00000000001",
+      "collection": "weight_entries",
+      "external_id": "hc:w1",
+      "id": "uiqs8958i0d8tdv"
+    },
+    {
+      "owner": "user00000000001",
+      "collection": "weight_entries",
+      "external_id": "hc:w4",
+      "id": "off1q33nlc3qzfg"
+    },
+    {
+      "owner": "user00000000001",
+      "collection": "activity_days",
+      "external_id": "hc:day:2025-12-04",
+      "id": "mjh5utmq9wse3vv"
+    },
+    {
+      "owner": "user00000000001",
+      "collection": "activity_days",
+      "external_id": "hc:day:2025-12-06",
+      "id": "uh9c6ploc4m27wx"
+    },
+    {
+      "owner": "user00000000001",
+      "collection": "workouts",
+      "external_id": "hc:e1",
+      "id": "ox9nwov996fvmr2"
+    },
+    {
+      "owner": "user00000000001",
+      "collection": "workouts",
+      "external_id": "hc:e3",
+      "id": "wv1u8ku76ym7iq0"
+    },
+    {
+      "owner": "user00000000001",
+      "collection": "weight_entries",
+      "external_id": "hc:Gewicht-ä-€-😀",
+      "id": "hdgrrvxw0hhyt7p"
+    }
+  ],
+  "mapping": [
+    {
+      "name": "weight with body composition, only from the Starfit app",
+      "owner": "user00000000001",
+      "sources": { "weight": "health_connect", "weight_app": "com.starfit", "activity": "manual" },
+      "payload": {
+        "read_at": 1765100000000,
+        "days": [{ "date": "2025-12-05", "steps": 9000, "active_kcal": 400, "total_kcal": 2400 }],
+        "weights": [
+          { "id": "w4", "time": 1765036800000, "kg": 78.04, "origin": "com.starfit" },
+          { "id": "w1", "time": 1764950400000, "kg": 78.456, "origin": "com.starfit" },
+          {
+            "id": "w2",
+            "time": 1764950460000,
+            "kg": 78.9,
+            "origin": "com.garmin.android.apps.connectmobile"
+          },
+          { "id": "w3", "time": 1765036800000, "kg": 500, "origin": "com.starfit" }
+        ],
+        "body_fat": [
+          { "id": "f1", "time": 1764950460000, "pct": 22.36, "origin": "com.starfit" },
+          {
+            "id": "f2",
+            "time": 1764950400000,
+            "pct": 30,
+            "origin": "com.garmin.android.apps.connectmobile"
+          },
+          { "id": "f3", "time": 1765037460000, "pct": 21, "origin": "com.starfit" }
+        ],
+        "lean_mass": [{ "id": "l1", "time": 1764950400000, "kg": 60.5, "origin": "com.starfit" }],
+        "bone_mass": [{ "id": "b1", "time": 1764950430000, "kg": 3.2, "origin": "com.starfit" }],
+        "exercises": [
+          {
+            "id": "e1",
+            "start": 1764932400000,
+            "end": 1764936000000,
+            "type": "running",
+            "kcal": 600,
+            "distance_m": 10000,
+            "origin": "com.garmin.android.apps.connectmobile"
+          }
+        ]
+      },
+      "expected": {
+        "weight_entries": [
+          {
+            "id": "uiqs8958i0d8tdv",
+            "owner": "user00000000001",
+            "measured_at": 1764950400000,
+            "weight_kg": 78.46,
+            "body_fat_pct": 22.4,
+            "muscle_mass_kg": 57.3,
+            "source": "health_connect",
+            "external_id": "hc:w1"
+          },
+          {
+            "id": "off1q33nlc3qzfg",
+            "owner": "user00000000001",
+            "measured_at": 1765036800000,
+            "weight_kg": 78.04,
+            "body_fat_pct": 0,
+            "muscle_mass_kg": 0,
+            "source": "health_connect",
+            "external_id": "hc:w4"
+          }
+        ],
+        "activity_days": [],
+        "workouts": []
+      }
+    },
+    {
+      "name": "activity from every app, weight entered manually",
+      "owner": "user00000000001",
+      "sources": { "weight": "manual", "activity": "health_connect" },
+      "payload": {
+        "read_at": 1765100000000,
+        "days": [
+          { "date": "2025-12-06", "steps": 0, "active_kcal": 0, "total_kcal": 1800.4 },
+          { "date": "2025-12-04", "steps": 10234.4, "active_kcal": 512.6, "total_kcal": 2611.2 },
+          { "date": "2025-12-05", "steps": null, "active_kcal": null, "total_kcal": null },
+          { "date": "kaputt", "steps": 100, "active_kcal": 1, "total_kcal": 1 }
+        ],
+        "weights": [{ "id": "w9", "time": 1764950400000, "kg": 80, "origin": "com.starfit" }],
+        "body_fat": [],
+        "lean_mass": [],
+        "bone_mass": [],
+        "exercises": [
+          {
+            "id": "e1",
+            "start": 1764932400000,
+            "end": 1764936000000,
+            "type": "running",
+            "kcal": 612.5,
+            "distance_m": 10012.4,
+            "origin": "com.garmin.android.apps.connectmobile"
+          },
+          {
+            "id": "e2",
+            "start": 1764800000000,
+            "end": 1764790000000,
+            "type": "walking",
+            "kcal": 10,
+            "distance_m": 10,
+            "origin": "com.garmin.android.apps.connectmobile"
+          },
+          {
+            "id": "e3",
+            "start": 1764700000000,
+            "end": 1764703600000,
+            "type": "parkour",
+            "kcal": null,
+            "distance_m": null,
+            "origin": "com.example.other"
+          }
+        ]
+      },
+      "expected": {
+        "weight_entries": [],
+        "activity_days": [
+          {
+            "id": "mjh5utmq9wse3vv",
+            "owner": "user00000000001",
+            "date": "2025-12-04",
+            "active_kcal": 513,
+            "total_kcal": 2611,
+            "steps": 10234,
+            "source": "health_connect",
+            "external_id": "hc:day:2025-12-04"
+          },
+          {
+            "id": "uh9c6ploc4m27wx",
+            "owner": "user00000000001",
+            "date": "2025-12-06",
+            "active_kcal": 0,
+            "total_kcal": 1800,
+            "steps": 0,
+            "source": "health_connect",
+            "external_id": "hc:day:2025-12-06"
+          }
+        ],
+        "workouts": [
+          {
+            "id": "wv1u8ku76ym7iq0",
+            "owner": "user00000000001",
+            "start": 1764700000000,
+            "end": 1764703600000,
+            "type": "other",
+            "kcal": 0,
+            "distance_m": 0,
+            "source": "health_connect",
+            "external_id": "hc:e3"
+          },
+          {
+            "id": "ox9nwov996fvmr2",
+            "owner": "user00000000001",
+            "start": 1764932400000,
+            "end": 1764936000000,
+            "type": "running",
+            "kcal": 613,
+            "distance_m": 10012,
+            "source": "health_connect",
+            "external_id": "hc:e1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "workouts restricted to the Garmin app",
+      "owner": "user00000000001",
+      "sources": {
+        "activity": "health_connect",
+        "activity_app": "com.garmin.android.apps.connectmobile"
+      },
+      "payload": {
+        "read_at": 1765100000000,
+        "days": [],
+        "weights": [],
+        "body_fat": [],
+        "lean_mass": [],
+        "bone_mass": [],
+        "exercises": [
+          {
+            "id": "e1",
+            "start": 1764932400000,
+            "end": 1764936000000,
+            "type": "running",
+            "kcal": 612.5,
+            "distance_m": 10012.4,
+            "origin": "com.garmin.android.apps.connectmobile"
+          },
+          {
+            "id": "e3",
+            "start": 1764700000000,
+            "end": 1764703600000,
+            "type": "cycling",
+            "kcal": 300,
+            "distance_m": 20000,
+            "origin": "com.example.other"
+          }
+        ]
+      },
+      "expected": {
+        "weight_entries": [],
+        "activity_days": [],
+        "workouts": [
+          {
+            "id": "ox9nwov996fvmr2",
+            "owner": "user00000000001",
+            "start": 1764932400000,
+            "end": 1764936000000,
+            "type": "running",
+            "kcal": 613,
+            "distance_m": 10012,
+            "source": "health_connect",
+            "external_id": "hc:e1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no sources chosen imports nothing",
+      "owner": "user00000000001",
+      "sources": null,
+      "payload": {
+        "read_at": 1765100000000,
+        "days": [{ "date": "2025-12-04", "steps": 5000, "active_kcal": 200, "total_kcal": 2200 }],
+        "weights": [{ "id": "w1", "time": 1764950400000, "kg": 78, "origin": "com.starfit" }],
+        "body_fat": [],
+        "lean_mass": [],
+        "bone_mass": [],
+        "exercises": []
+      },
+      "expected": { "weight_entries": [], "activity_days": [], "workouts": [] }
+    }
+  ],
+  "upserts": [
+    {
+      "name": "new record",
+      "existing": null,
+      "draft": { "id": "uiqs8958i0d8tdv", "owner": "user00000000001", "weight_kg": 78.46 },
+      "action": "create"
+    },
+    {
+      "name": "deleted by the user stays deleted",
+      "existing": {
+        "id": "uiqs8958i0d8tdv",
+        "owner": "user00000000001",
+        "weight_kg": 70,
+        "deleted": true,
+        "modified_at": 5
+      },
+      "draft": { "id": "uiqs8958i0d8tdv", "owner": "user00000000001", "weight_kg": 78.46 },
+      "action": "skip"
+    },
+    {
+      "name": "unchanged values are skipped",
+      "existing": {
+        "id": "uiqs8958i0d8tdv",
+        "owner": "user00000000001",
+        "weight_kg": 78.46,
+        "source": "health_connect",
+        "deleted": false,
+        "modified_at": 5,
+        "updated": "2025-12-05 10:00:00.000Z"
+      },
+      "draft": {
+        "id": "uiqs8958i0d8tdv",
+        "owner": "user00000000001",
+        "weight_kg": 78.46,
+        "source": "health_connect"
+      },
+      "action": "skip"
+    },
+    {
+      "name": "changed value is updated",
+      "existing": {
+        "id": "mjh5utmq9wse3vv",
+        "owner": "user00000000001",
+        "steps": 4000,
+        "deleted": false,
+        "modified_at": 5
+      },
+      "draft": { "id": "mjh5utmq9wse3vv", "owner": "user00000000001", "steps": 10234 },
+      "action": "update"
+    }
+  ]
+}

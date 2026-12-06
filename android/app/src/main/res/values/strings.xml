@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Sumlife</string>
+    <string name="title_activity_main">Sumlife</string>
+    <string name="package_name">app.sumlife</string>
+    <string name="custom_url_scheme">app.sumlife</string>
+    <string name="health_rationale_title">Sumlife und Health Connect</string>
+    <string name="health_rationale_text">Sumlife liest aus Health Connect nur, was du in den Einstellungen als Quelle auswählst:\n\n• Gewicht, Körperfett, fettfreie Masse und Knochenmasse – für dein Gewichtsprotokoll.\n• Schritte, aktive und gesamte Kalorien, Trainings und Strecke – für deine Aktivität neben dem Essen.\n\nDie Daten werden nur an deinen eigenen Sumlife-Server übertragen. Sumlife schreibt nichts in Health Connect. Mit der Hintergrund-Berechtigung werden neue Werte etwa stündlich übernommen, auch wenn die App geschlossen ist.\n\nDu kannst die Berechtigungen jederzeit in Health Connect widerrufen.</string>
+</resources>

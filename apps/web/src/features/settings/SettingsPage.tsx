@@ -2,12 +2,19 @@ import { Link, useNavigate } from 'react-router';
 import { Button, Card } from '../../components/ui';
 import { t } from '../../i18n';
 import { logout, useSessionUser } from '../auth/session';
+import { isAndroidShell } from '../health-connect/bridge';
 
 /**
  * Settings hub. Sections link to sub pages; later tasks (account T10, push T13, activity T15)
  * append their own entries to SETTINGS_LINKS or add cards below.
  */
-const SETTINGS_LINKS = [
+const SETTINGS_LINKS: {
+  to: string;
+  label: () => string;
+  hint: () => string;
+  /** Only show the link when this returns true (e.g. inside the Android shell). */
+  visible?: () => boolean;
+}[] = [
   {
     to: '/einstellungen/ziele',
     label: () => t('settings.sections.targets'),
@@ -28,6 +35,12 @@ const SETTINGS_LINKS = [
     label: () => t('quality.settings.link'),
     hint: () => t('quality.settings.linkHint'),
   },
+  {
+    to: '/einstellungen/health-connect',
+    label: () => t('healthConnect.settingsLink'),
+    hint: () => t('healthConnect.settingsLinkHint'),
+    visible: isAndroidShell,
+  },
 ];
 
 export default function SettingsPage() {
@@ -38,7 +51,7 @@ export default function SettingsPage() {
       <h1 className="text-2xl font-bold">{t('settings.title')}</h1>
       <nav aria-label={t('settings.title')}>
         <ul className="flex flex-col gap-2">
-          {SETTINGS_LINKS.map((link) => (
+          {SETTINGS_LINKS.filter((link) => link.visible?.() ?? true).map((link) => (
             <li key={link.to}>
               <Link
                 to={link.to}

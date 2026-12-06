@@ -21,6 +21,7 @@ import { water } from './water';
 import { micros } from './micros';
 import { flags } from './flags';
 import { quality } from './quality';
+import { healthConnect } from './healthConnect';
 
 export const de = {
   common,
@@ -45,6 +46,7 @@ export const de = {
   micros,
   flags,
   quality,
+  healthConnect,
 } as const;
 
 export type Messages = typeof de;

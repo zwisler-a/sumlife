@@ -105,6 +105,10 @@ export const dataSourcePreferenceSchema = z.enum(['manual', 'health_connect']);
 export const profileSourcesSchema = z.object({
   weight: dataSourcePreferenceSchema.optional(),
   activity: dataSourcePreferenceSchema.optional(),
+  /** T14: Health Connect app (package name) weight is read from; '' / missing = every app. */
+  weight_app: z.string().optional(),
+  /** T14: Health Connect app activity (steps, calories, workouts) is read from. */
+  activity_app: z.string().optional(),
 });
 
 export const profileSchema = z.object({

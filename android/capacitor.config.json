@@ -1,0 +1,11 @@
+{
+  "appId": "app.sumlife",
+  "appName": "Sumlife",
+  "webDir": "www",
+  "android": {
+    "path": "."
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
