@@ -9,6 +9,16 @@ import { importWeightRows } from './weightImport';
 /** Weight log route (T09); the import returns there. */
 const WEIGHT_PATH = '/fortschritt/gewicht';
 
+/** Reads a text file (FileReader: older Safari and test environments lack Blob.text()). */
+function readFileText(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(reader.error ?? new Error('read failed'));
+    reader.readAsText(file);
+  });
+}
+
 /** Fortschritt → Gewicht → CSV importieren (ACC-9): file or pasted text → preview → import. */
 export default function WeightImportPage() {
   const id = useId();
@@ -32,7 +42,7 @@ export default function WeightImportPage() {
     setReadError(false);
     if (!file) return;
     try {
-      setText(await file.text());
+      setText(await readFileText(file));
     } catch {
       setReadError(true);
     }
