@@ -414,4 +414,34 @@ test.describe('logging', () => {
       )
       .toEqual(['breakfast:67', 'lunch:34', 'snacks:150']);
   });
+
+  test('a second device finds the logged catalog foods offline (ADR-0055)', async ({
+    page,
+    browser,
+  }) => {
+    const user = await createOnboardedUser();
+    await openToday(page, user);
+    const s = await logMagerquarkViaSearch(page, '100');
+    await s.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+    await expect.poll(async () => (await serverEntries(user)).length).toBe(1);
+
+    // a fresh browser profile: empty IndexedDB, like a new phone or after a sign-out
+    const second = await browser.newContext();
+    try {
+      const other = await second.newPage();
+      await openToday(other, user);
+      await expectDayKcal(other, '67', '1.933');
+      await second.setOffline(true);
+      const offline = await openAddFor(other, 'Mittagessen');
+      await offline.getByRole('tab', { name: 'Suche' }).click();
+      await offline.getByLabel('Lebensmittel suchen').fill('magerq');
+      const local = offline.getByRole('region', { name: 'Deine Lebensmittel' });
+      await local.getByRole('button', { name: /^Magerquark/ }).click();
+      await offline.getByLabel('Menge', { exact: true }).fill('50');
+      await offline.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+      await expect(other.getByTestId('meal-lunch-kcal')).toHaveText('34 kcal');
+    } finally {
+      await second.close();
+    }
+  });
 });

@@ -112,6 +112,16 @@ export class FakeRemote implements SyncRemote {
     return { ...record };
   }
 
+  /** Like PocketBase: the user's own records and global (owner-less) ones are readable. */
+  async listByIds(collection: SyncedCollection, ids: string[]): Promise<RemoteRecord[]> {
+    this.check();
+    this.calls.push(`listByIds:${collection}:${ids.join(',')}`);
+    return ids
+      .map((id) => this.server.get(collection, id))
+      .filter((r): r is RemoteRecord => !!r && (r.owner === '' || r.owner === this.userId))
+      .map((r) => ({ ...r }));
+  }
+
   async create(collection: SyncedCollection, body: Record<string, unknown>) {
     this.check();
     await this.beforeWrite?.();

@@ -57,3 +57,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0052](0052-du-form-for-user-messages.md) | Address the user in du-form in all messages; button labels stay infinitive | Accepted | INT-DE-DUFORM |
 | [0053](0053-one-meal-picker-in-ai-review.md) | Hide the add sheet's meal picker while an AI request is open; the review keeps its own | Accepted | INT-AI-REVIEW-MEAL |
 | [0054](0054-toasts-move-above-open-sheets.md) | Move toasts to the top while a sheet or dialog is open; one plain confirmation at a time | Accepted | INT-TOAST-OVERLAP |
+| [0055](0055-cache-logged-foods-after-sync.md) | Cache the logged catalog foods after each sync so the offline search finds them | Accepted | INT-OFFLINE-SEARCH |

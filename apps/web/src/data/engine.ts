@@ -109,6 +109,8 @@ export class SyncEngine {
   private realtimeTimers = new Map<SyncedCollection, ReturnType<typeof setTimeout>>();
   /** Start of the last complete pull per collection in this run (mirrors `pulledAt:` meta). */
   private pulledAt = new Map<SyncedCollection, number>();
+  /** Logged food ids the server did not return (deleted or not readable); not retried. */
+  private unavailableFoods = new Set<string>();
   private unsubscribeRealtime: (() => void) | undefined;
   private subscribing = false;
   private pendingSubscription: Subscription | undefined;
@@ -314,10 +316,19 @@ export class SyncEngine {
     this.retryDelay = Math.min(this.retryDelay * 2, MAX_RETRY_MS);
   }
 
-  /** Push all dirty records, then pull every collection. */
+  /** Push all dirty records, then pull every collection, then cache the logged catalog foods. */
   async syncNow(): Promise<void> {
     await Promise.all([this.push(), ...this.collections.map((c) => this.pull(c))]);
     if (this.stopped) return;
+    // Only after pulls that reached the server: a queued task that succeeds marks it reachable.
+    if (
+      this.reachable &&
+      this.collections.includes('log_entries') &&
+      this.collections.includes('foods')
+    ) {
+      await this.enqueue('cacheFoods', () => this.cacheLoggedFoods());
+      if (this.stopped) return;
+    }
     if (this.isOnline() && this.reachable) {
       this.updateStatus({ lastSyncedAt: this.now() });
       if (!this.unsubscribeRealtime) void this.ensureRealtime();
@@ -558,6 +569,42 @@ export class SyncEngine {
         } else if (local && !local.on_server) {
           await table.update(item.id, { on_server: 1 } as never);
         }
+      }
+    });
+  }
+
+  /**
+   * Caches every food the user has logged (architecture: `foods` holds "own custom foods + every
+   * food the user has logged"). The pull only covers own custom foods, so after a sign-in on a
+   * new device, or after a sign-out deleted the database, the logged catalog foods were missing
+   * and the offline search could not find them (ADR-0055). Fetches only foods not stored
+   * locally; ids the server does not return are not asked for again in this run.
+   */
+  private async cacheLoggedFoods(): Promise<void> {
+    const ids = new Set<string>();
+    await this.db.records('log_entries').each((row) => {
+      if (!row.deleted && row.food) ids.add(row.food);
+    });
+    if (ids.size === 0) return;
+    const candidates = [...ids].filter((id) => !this.unavailableFoods.has(id));
+    const stored = await this.db.records('foods').bulkGet(candidates);
+    const missing = candidates.filter((_, i) => stored[i] === undefined);
+    if (missing.length === 0) return;
+    let found: RemoteRecord[];
+    try {
+      found = await this.remote.listByIds('foods', missing);
+    } catch (error) {
+      const err = toRemoteError(error);
+      if (err.kind === 'network') throw err;
+      console.warn('[sync] caching logged foods failed:', err.message);
+      return;
+    }
+    const foundIds = new Set(found.map((r) => r.id));
+    for (const id of missing) if (!foundIds.has(id)) this.unavailableFoods.add(id);
+    const table = this.db.records('foods');
+    await this.db.transaction('rw', table, async () => {
+      for (const item of found) {
+        if (!(await table.get(item.id))) await table.put(fromRemote<'foods'>(item));
       }
     });
   }

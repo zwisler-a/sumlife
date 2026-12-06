@@ -27,9 +27,12 @@ const IDLE: FoodSearchState = { status: 'idle', query: '', results: [], error: n
 
 /** Maps a failed request to a German message. */
 export function searchErrorMessage(err: unknown, source: FoodSearchSource): string {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return t('search.offline');
+  // The catalog search UIs also rank the foods stored on this device (own + logged, ADR-0055),
+  // so offline they say that only those are searched; Open Food Facts has no local fallback.
+  const offline = source === 'off' ? t('search.offline') : t('search.offlineLocal');
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return offline;
   if (err instanceof ClientResponseError) {
-    if (err.status === 0) return t('search.offline');
+    if (err.status === 0) return offline;
     if (source === 'off' && err.status === 503) return t('search.offUnavailable');
   }
   return t('search.error');

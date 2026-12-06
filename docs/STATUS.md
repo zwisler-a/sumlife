@@ -1059,6 +1059,28 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: `server/pb_hooks/lib/recipeImport.js` `invalid_url` is still impersonal, because the
   file holds the uncommitted recipe-import work; change it when that work lands.
 
+## Integrator fix pass — Offline search
+- Status: done
+- Fixes:
+  - Offline, the Suche tab could not find foods logged earlier on another device or before a
+    sign-out (which deletes the local database): the sync pull only covers own custom foods, and
+    catalog foods were cached only on the device that logged them. Both search UIs already rank
+    the local `foods` table, so the data was missing, not the search. The sync engine now runs a
+    `cacheFoods` step after each sync that reached the server: it fetches the catalog foods
+    referenced by local log entries that are missing locally (`SyncRemote.listByIds`, 50 ids per
+    request) and caches them like `repo('foods').cache()` (ADR-0055).
+  - The offline message of the catalog search now says what still works: "Keine Verbindung –
+    gesucht wird nur in den Lebensmitteln auf diesem Gerät." Open Food Facts keeps "die Suche ist
+    gerade nicht verfügbar".
+  - Tests: `engine.test.ts` checks that a fresh device caches only the missing logged foods in
+    one request, skips other users' and unused foods, does not retry ids the server did not
+    return, never overwrites local food rows and makes no request offline; `search.test.tsx`
+    checks both offline messages; e2e `logging.spec.ts` logs Magerquark on one browser profile,
+    opens a fresh profile, goes offline and logs it from the Suche tab.
+  - ADR-0055.
+- Known gaps: foods used only in recipes or meal templates are not backfilled; cached catalog
+  foods are not refreshed when the catalog changes.
+
 ## Integrator fix pass — AI review meal picker and confirm label
 - Status: done
 - Fixes:

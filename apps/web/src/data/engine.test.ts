@@ -559,6 +559,79 @@ describe('offline', () => {
   });
 });
 
+describe('logged foods cache (ADR-0055)', () => {
+  function catalogFood(server: FakeServer, id: string, name: string, owner = '') {
+    return server.write('foods', {
+      id,
+      owner,
+      modified_at: 1,
+      deleted: false,
+      source: 'usda',
+      source_id: id,
+      barcode: '',
+      name_de: name,
+      brand: '',
+      base_unit: 'g',
+      nutrients_per_100: { kcal: 67 },
+      servings: [],
+      allergens: [],
+      diet_flags: [],
+      image_url: '',
+      verified: true,
+      search_text: name.toLowerCase(),
+    });
+  }
+
+  it('caches the catalog foods of logged entries on a new device, once', async () => {
+    const server = new FakeServer();
+    catalogFood(server, 'catalogquark001', 'Magerquark');
+    catalogFood(server, 'catalogunused01', 'Nie gegessen');
+    catalogFood(server, 'otheruserfood01', 'Fremd', 'useraaaaaaaaaaa');
+    server.write('log_entries', remoteLogEntry(USER, { food: 'catalogquark001' }));
+    server.write('log_entries', remoteLogEntry(USER, { food: 'catalogquark001' }));
+    server.write('log_entries', remoteLogEntry(USER, { food: 'catalogdeleted1' }));
+    server.write('log_entries', remoteLogEntry(USER, { food: 'otheruserfood01' }));
+    server.write('log_entries', remoteLogEntry(USER, { food: '' }));
+
+    const b = device(server); // e.g. a new phone, or after a sign-out deleted the database
+    await settle(b);
+    const cached = await b.db.records('foods').get('catalogquark001');
+    expect(cached).toMatchObject({ name_de: 'Magerquark', owner: '', dirty: 0, on_server: 1 });
+    expect(await b.db.records('foods').get('catalogunused01')).toBeUndefined();
+    expect(await b.db.records('foods').get('otheruserfood01')).toBeUndefined();
+    // only missing foods are requested, and ids the server does not return are not retried
+    const requests = b.remote.calls.filter((c) => c.startsWith('listByIds:'));
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.replace('listByIds:foods:', '').split(',').sort()).toEqual([
+      'catalogdeleted1',
+      'catalogquark001',
+      'otheruserfood01',
+    ]);
+    // the cached food is not pushed back
+    expect(b.engine.getStatus().pending).toBe(0);
+  });
+
+  it('keeps the logged foods offline and leaves local food rows alone', async () => {
+    const server = new FakeServer();
+    catalogFood(server, 'catalogquark001', 'Magerquark');
+    const b = device(server);
+    await settle(b);
+    const remoteFood = server.get('foods', 'catalogquark001')!;
+    await b.repo('foods').cache({ ...remoteFood, name_de: 'Lokal' } as never);
+    await b.repo('log_entries').put(logEntryInput({ food: 'catalogquark001' }));
+    await settle(b);
+    expect(b.remote.calls.some((c) => c.startsWith('listByIds:'))).toBe(false);
+    expect((await b.db.records('foods').get('catalogquark001'))?.name_de).toBe('Lokal');
+
+    // offline: nothing is requested and nothing fails
+    b.online = false;
+    await b.repo('log_entries').put(logEntryInput({ food: 'catalogmissing1' }));
+    await settle(b);
+    expect(b.remote.calls.some((c) => c.includes('catalogmissing1'))).toBe(false);
+    expect(b.engine.getStatus().error).toBeNull();
+  });
+});
+
 describe('status', () => {
   it('notifies subscribers and stops cleanly', async () => {
     const server = new FakeServer();

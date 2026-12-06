@@ -162,4 +162,18 @@ describe('useFoodSearch', () => {
       'Die Suche ist fehlgeschlagen. Bitte versuche es erneut.',
     );
   });
+
+  it('says offline that only the foods on this device are searched (catalog only)', async () => {
+    send.mockRejectedValue(new ClientResponseError({ status: 0 }));
+    const catalog = renderHook(() => useFoodSearch('quark', { debounceMs: 0 }));
+    await waitFor(() => expect(catalog.result.current.status).toBe('error'));
+    expect(catalog.result.current.error).toBe(
+      'Keine Verbindung – gesucht wird nur in den Lebensmitteln auf diesem Gerät.',
+    );
+    const off = renderHook(() => useFoodSearch('quark', { source: 'off', debounceMs: 0 }));
+    await waitFor(() => expect(off.result.current.status).toBe('error'));
+    expect(off.result.current.error).toBe(
+      'Keine Verbindung – die Suche ist gerade nicht verfügbar.',
+    );
+  });
 });

@@ -59,6 +59,12 @@ export interface SyncRemote {
    */
   list(collection: SyncedCollection, cursor: string, after?: PageAfter): Promise<RemotePage>;
   getOne(collection: SyncedCollection, id: string): Promise<RemoteRecord>;
+  /**
+   * Records with the given ids that the user may read; ids the server does not return are left
+   * out. Not limited to the sync scope: used to cache the catalog foods the user has logged
+   * (ADR-0055).
+   */
+  listByIds(collection: SyncedCollection, ids: string[]): Promise<RemoteRecord[]>;
   create(collection: SyncedCollection, body: Record<string, unknown>): Promise<RemoteRecord>;
   update(
     collection: SyncedCollection,
@@ -70,6 +76,8 @@ export interface SyncRemote {
 }
 
 export const PAGE_SIZE = 200;
+/** Ids per `listByIds` request (keeps the filter query string short). */
+export const IDS_PER_REQUEST = 50;
 
 /** Maps a PocketBase SDK error to a `RemoteError`. */
 export function toRemoteError(error: unknown): RemoteError {
@@ -142,6 +150,26 @@ export class PocketBaseRemote implements SyncRemote {
 
   getOne(collection: SyncedCollection, id: string): Promise<RemoteRecord> {
     return call(() => this.pb.collection(collection).getOne<RemoteRecord>(id));
+  }
+
+  async listByIds(collection: SyncedCollection, ids: string[]): Promise<RemoteRecord[]> {
+    const records: RemoteRecord[] = [];
+    for (let i = 0; i < ids.length; i += IDS_PER_REQUEST) {
+      const chunk = ids.slice(i, i + IDS_PER_REQUEST);
+      const params: Record<string, string> = {};
+      const parts = chunk.map((id, n) => {
+        params[`id${n}`] = id;
+        return `id = {:id${n}}`;
+      });
+      const filter = this.pb.filter(parts.join(' || '), params);
+      const result = await call(() =>
+        this.pb
+          .collection(collection)
+          .getList<RemoteRecord>(1, chunk.length, { filter, skipTotal: true }),
+      );
+      records.push(...result.items);
+    }
+    return records;
   }
 
   create(collection: SyncedCollection, body: Record<string, unknown>): Promise<RemoteRecord> {
