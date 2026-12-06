@@ -35,6 +35,8 @@ the selected option background in dark mode had a contrast of 4.08:1 (< 4.5:1).
 - **Dark `--sl-primary-soft`** changes from `#14532d` to `#12432a` (muted text 5.05:1, primary
   text 6.47:1 on it).
 - The 404 page gets a real `<h1>`.
+- `.webmanifest` is served as `application/manifest+json` by a small `routerUse` middleware
+  (`pb_hooks/static.pb.js`); PocketBase's static handler sent `text/plain` in the container.
 - **Performance budget** (`e2e/full-performance.spec.ts`): initial JS ≤ 300 kB gzip (currently
   ~250 kB, one chunk), all JS ≤ 360 kB, CSS ≤ 20 kB, zxing WebAssembly never in the initial
   load; search p95 < 300 ms; first load < 3 s, repeat load < 1 s (spec values). The bundle check
