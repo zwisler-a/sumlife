@@ -37,8 +37,8 @@ export const activity = {
     none: '–',
     kcal: '{kcal} kcal',
     workoutCount: '{count}×',
-    avg: 'Ø {steps} Schritte und {kcal} kcal aktiv an {days} Tagen mit Daten',
-    avgNoNumbers: 'Ø {steps} Schritte an {days} Tagen mit Daten',
+    avg: 'Ø {steps} Schritte und {kcal} kcal aktiv · Daten an {days} von 7 Tagen',
+    avgNoNumbers: 'Ø {steps} Schritte · Daten an {days} von 7 Tagen',
   },
   settings: {
     link: 'Aktivität',
