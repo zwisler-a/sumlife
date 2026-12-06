@@ -1,7 +1,16 @@
 // T04: food search route (/api/sumlife/foods/search) against the full generic-food seed.
 import { expect, test } from '@playwright/test';
 import type { FoodRecord } from '@sumlife/shared';
-import { api, createUser, newId, seedFoods, superuserToken, type ListResult } from './fixtures';
+import {
+  api,
+  createUser,
+  newId,
+  parseServerTiming,
+  pocketbaseUrl,
+  seedFoods,
+  superuserToken,
+  type ListResult,
+} from './fixtures';
 
 const NUTRIENTS = {
   kcal: 300,
@@ -177,67 +186,18 @@ test.describe('food search', () => {
     expect((await search(user.token, 'milchreis')).body.some((f) => f.id === id)).toBe(false);
   });
 
-  // @perf: measured in the isolated 'perf' project (playwright.config.ts, ADR-0034)
-  test('p95 latency < 300 ms on the full seed', { tag: '@perf' }, async () => {
+  // The p95 budget (LOG-1) is measured once, in e2e/full-performance.spec.ts (perf project), on
+  // this Server-Timing value (ADR-0058).
+  test('reports the server-side search time in a Server-Timing header', async () => {
     const user = await createUser();
-    const queries = [
-      'apfel',
-      'äpfel',
-      'apfl',
-      'banane',
-      'brot',
-      'vollkornbrot',
-      'käse',
-      'kaese',
-      'milch',
-      'joghurt',
-      'hähnchen',
-      'rind',
-      'lachs',
-      'reis',
-      'nudeln',
-      'kartoffel',
-      'tomate',
-      'gurke',
-      'paprika',
-      'zwiebel',
-      'ei',
-      'butter',
-      'schokolade',
-      'nüsse',
-      'mandeln',
-      'haferflocken',
-      'orangensaft',
-      'kaffee',
-      'bier',
-      'wurst',
-      'schinken',
-      'thunfisch',
-      'linsen',
-      'bohnen',
-      'erbsen',
-      'spinat',
-      'brokkoli',
-      'möhre',
-      'karotte',
-      'salat',
-    ];
-    // warm-up (JSVM pools, SQLite page cache)
-    for (const q of queries.slice(0, 5)) await search(user.token, q);
-    const timings: number[] = [];
-    for (let round = 0; round < 2; round++) {
-      for (const q of queries) {
-        const start = performance.now();
-        const res = await search(user.token, q);
-        timings.push(performance.now() - start);
-        expect(res.status).toBe(200);
-      }
-    }
-    timings.sort((a, b) => a - b);
-    const p95 = timings[Math.ceil(timings.length * 0.95) - 1]!;
-    console.log(
-      `[perf] /foods/search p50=${timings[Math.floor(timings.length / 2)]!.toFixed(1)} ms p95=${p95.toFixed(1)} ms (n=${timings.length})`,
-    );
-    expect(p95).toBeLessThan(300);
+    const res = await fetch(`${pocketbaseUrl}/api/sumlife/foods/search?q=apfel`, {
+      headers: { Authorization: user.token },
+    });
+    expect(res.status).toBe(200);
+    const header = res.headers.get('server-timing') ?? '';
+    const dur = parseServerTiming(header, 'search');
+    expect(dur, `Server-Timing: ${header}`).not.toBeNull();
+    expect(dur).toBeGreaterThanOrEqual(0);
+    expect(dur).toBeLessThan(30_000);
   });
 });

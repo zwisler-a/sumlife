@@ -4,11 +4,12 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import {
-  api,
   createOnboardedUser,
   externalBaseUrl,
+  percentile,
   seedFoods,
   signIn,
+  timedFoodSearch,
   waitForServiceWorker,
   waitForSyncReady,
 } from './fixtures';
@@ -58,49 +59,74 @@ test.describe('performance budget', { tag: '@perf' }, () => {
     expect(initial.some((f) => f.includes('zxing'))).toBe(false);
   });
 
+  // The single LOG-1 check. It measures the server-side search time (Server-Timing), not the
+  // round trip: round-trip time on a shared machine mostly measures CPU contention from other
+  // processes (ADR-0058). Round-trip numbers are still reported as an annotation.
   test('food search answers in < 300 ms at the 95th percentile', async () => {
     await seedFoods();
     const user = await createOnboardedUser();
     const queries = [
       'apfel',
+      'äpfel',
+      'apfl', // typo
       'Magerquark',
       'magerqurk', // typo
+      'banane',
       'brot',
+      'vollkornbrot',
       'roggen',
+      'käse',
+      'kaese',
+      'gouda',
       'milch',
       'joghurt',
       'haferflocken',
       'hähnchen',
       'haehnchen',
+      'rind',
+      'lachs',
+      'thunfisch',
       'reis',
       'nudeln',
       'kartoffel',
-      'lachs',
-      'brokkoli',
       'tomate',
-      'walnuss',
-      'olivenoel',
+      'gurke',
+      'paprika',
+      'zwiebel',
+      'spinat',
+      'brokkoli',
+      'möhre',
+      'karotte',
+      'salat',
+      'ei',
+      'butter',
       'schokolade',
-      'gouda',
+      'nüsse',
+      'walnuss',
+      'mandeln',
+      'olivenoel',
+      'linsen',
     ];
-    // warm up (first query compiles statements, fills caches)
-    await api(`/api/sumlife/foods/search?q=apfel`, { token: user.token });
-    const times: number[] = [];
-    for (let round = 0; round < 3; round++) {
+    // warm up (JSVM pool, compiled statements, SQLite page cache)
+    for (const q of queries.slice(0, 10)) await timedFoodSearch(user.token, q);
+    const server: number[] = [];
+    const roundTrip: number[] = [];
+    for (let round = 0; round < 2; round++) {
       for (const q of queries) {
-        const start = performance.now();
-        const res = await api(`/api/sumlife/foods/search?q=${encodeURIComponent(q)}&limit=20`, {
-          token: user.token,
-        });
-        times.push(performance.now() - start);
+        const res = await timedFoodSearch(user.token, q);
         expect(res.status, q).toBe(200);
+        expect(res.serverMs, `Server-Timing for ${q}`).not.toBeNull();
+        server.push(res.serverMs!);
+        roundTrip.push(res.roundTripMs);
       }
     }
-    times.sort((a, b) => a - b);
-    const p95 = times[Math.ceil(times.length * 0.95) - 1]!;
+    const p95 = percentile(server, 0.95);
     test.info().annotations.push({
       type: 'search',
-      description: `p50 ${times[Math.floor(times.length / 2)]!.toFixed(0)} ms, p95 ${p95.toFixed(0)} ms (n=${times.length})`,
+      description:
+        `server p50 ${percentile(server, 0.5).toFixed(0)} ms, p95 ${p95.toFixed(0)} ms; ` +
+        `round trip p50 ${percentile(roundTrip, 0.5).toFixed(0)} ms, ` +
+        `p95 ${percentile(roundTrip, 0.95).toFixed(0)} ms (n=${server.length})`,
     });
     expect(p95).toBeLessThan(SEARCH_P95_MS);
   });

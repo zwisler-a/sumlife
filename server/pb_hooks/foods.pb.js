@@ -52,7 +52,12 @@ routerAdd(
       }
       limit = Math.min(limit, 100);
     }
-    return e.json(200, foods.searchFoods($app, e.auth.id, q, limit));
+    // Server-Timing exposes the search time without network/client overhead; the e2e p95
+    // budget (LOG-1) is measured on it (ADR-0058).
+    const started = Date.now();
+    const result = foods.searchFoods($app, e.auth.id, q, limit);
+    e.response.header().set('Server-Timing', 'search;dur=' + (Date.now() - started));
+    return e.json(200, result);
   },
   $apis.requireAuth(),
 );
