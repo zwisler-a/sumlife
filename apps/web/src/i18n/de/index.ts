@@ -13,6 +13,7 @@ import { weight } from './weight';
 import { insights } from './insights';
 import { foods } from './foods';
 import { recipes } from './recipes';
+import { account } from './account';
 
 export const de = {
   common,
@@ -29,6 +30,7 @@ export const de = {
   insights,
   foods,
   recipes,
+  account,
 } as const;
 
 export type Messages = typeof de;

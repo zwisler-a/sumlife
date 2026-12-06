@@ -18,6 +18,11 @@ const SETTINGS_LINKS = [
     label: () => t('settings.sections.household'),
     hint: () => t('settings.sections.householdHint'),
   },
+  {
+    to: '/einstellungen/konto',
+    label: () => t('account.settingsLink'),
+    hint: () => t('account.settingsLinkHint'),
+  },
 ];
 
 export default function SettingsPage() {
