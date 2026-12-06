@@ -914,3 +914,24 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - ADR: ADR-0047 (`0047-full-resync-after-purge-window.md`); `docs/architecture.md` Pull line
     updated.
 - Known gaps: none.
+
+## Integrator fix pass — offline editing (targets / profile bypass Dexie)
+- Status: done
+- Fixes:
+  - Einstellungen → Ziele loaded and saved through direct PocketBase calls (`fetchTargets`,
+    `fetchProfile`, `createTargetVersion`, `updateProfile`), so offline it showed a load error and
+    could not save, and `updateProfile` wrote around a dirty local profile (lost to LWW later).
+    The page now reads live from Dexie (`useTargets`, `useProfile`) and writes through
+    `repo('targets')` and `repo('profiles')` (`useUpdateProfile`); the direct `updateProfile`
+    helper is gone. The history lists only general (`all`) versions; the form follows the stored
+    values until edited, so a first sync after sign-in still fills it
+    (`apps/web/src/features/settings/TargetsPage.tsx`, `targetsApi.ts`,
+    `apps/web/src/features/onboarding/profileApi.ts`).
+  - Tests: `apps/web/src/features/settings/targets.test.tsx` (offline remote, PocketBase access
+    trapped: page shows stored targets and macro mode; save creates a dirty local version and
+    updates `macro_mode` locally; an unpushed profile edit survives; late-arriving target fills
+    the form); `e2e/targets.spec.ts` new "targets open and save offline, then sync" test (offline
+    reload, save, server gets the version and `macro_mode` after reconnect); existing server
+    checks now poll for the push.
+  - ADR: ADR-0048 (`0048-targets-screen-local-first.md`).
+- Known gaps: onboarding still saves directly to PocketBase (online only).

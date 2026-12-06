@@ -32,7 +32,6 @@ export const settings = {
     history: 'Bisherige Ziele',
     historyItem: 'ab {date}: {kcal} kcal',
     kcalRange: 'Bitte einen Wert zwischen 800 und 6000 kcal eingeben.',
-    loadError: 'Ziele konnten nicht geladen werden.',
   },
   household: {
     title: 'Haushalt',

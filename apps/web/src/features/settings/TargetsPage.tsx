@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import {
   formatDateDe,
@@ -14,9 +14,10 @@ import {
 } from '@sumlife/shared';
 import { Button, Card, NumberField, Select, Spinner, useToast } from '../../components/ui';
 import { formatNumber, t } from '../../i18n';
-import { useSessionUser } from '../auth/session';
-import { fetchProfile, updateProfile } from '../onboarding/profileApi';
-import { createTargetVersion, fetchTargets } from './targetsApi';
+import { useDataSession } from '../../data';
+import { useTargets } from '../logging/data';
+import { useProfile, useUpdateProfile } from '../profile/useProfile';
+import { createTargetVersion, generalTargets } from './targetsApi';
 
 type Mode = 'grams' | 'percent';
 
@@ -58,39 +59,39 @@ function complete<T extends object>(v: T): v is T & NonNull<T> {
 }
 
 export default function TargetsPage() {
-  const user = useSessionUser();
+  const session = useDataSession();
   const toast = useToast();
-  const [targets, setTargets] = useState<TargetRecord[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  // Local-first (Dexie, live): works offline and shows synced changes from other devices.
+  const allTargets = useTargets();
+  const profile = useProfile();
+  const updateProfile = useUpdateProfile();
+  const targets = useMemo(() => (allTargets ? generalTargets(allTargets) : null), [allTargets]);
+  const current = targets ? targetForDate(targets, toLocalDate()) : undefined;
   const [mode, setMode] = useState<Mode>('grams');
   const [draft, setDraft] = useState<Draft>(() => draftFrom(undefined));
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
+  // The form follows the stored target/profile (they may arrive with the first sync) until
+  // the user starts editing; a save hands it back to the stored values.
+  const [touched, setTouched] = useState(false);
+  const [seeded, setSeeded] = useState<{ target?: string; mode?: string }>({});
+  const storedMode = profile?.macro_mode;
+  if (!touched && targets && (seeded.target !== current?.id || seeded.mode !== storedMode)) {
+    setSeeded({ target: current?.id, mode: storedMode });
+    setDraft(draftFrom(current));
+    if (storedMode) setMode(storedMode === 'percent' ? 'percent' : 'grams');
+  }
+  const edit = (update: (d: Draft) => Draft) => {
+    setTouched(true);
+    setDraft(update);
+  };
 
-  const load = useCallback(async () => {
-    if (!user) return;
-    try {
-      const [list, profile] = await Promise.all([fetchTargets(user.id), fetchProfile(user.id)]);
-      setTargets(list);
-      setDraft(draftFrom(targetForDate(list, toLocalDate())));
-      if (profile?.macro_mode === 'percent') setMode('percent');
-      setLoadError(false);
-    } catch {
-      setLoadError(true);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
-    void load();
-  }, [load]);
-
-  if (!user) return null;
-  const current = targets ? targetForDate(targets, toLocalDate()) : undefined;
+  if (!session) return null;
 
   const switchMode = (next: Mode) => {
     if (next === mode) return;
     setError(undefined);
+    setTouched(true);
     setDraft((d) => {
       if (d.kcal === null) return d;
       if (next === 'percent' && complete(d.grams)) return { ...d, pct: toPercent(d.grams, d.kcal) };
@@ -126,10 +127,15 @@ export default function TargetsPage() {
     }
     setSaving(true);
     try {
-      await createTargetVersion(user.id, { kcal: draft.kcal, ...grams, fibre_g: draft.fibre_g });
-      await updateProfile(user.id, { macro_mode: mode });
+      await createTargetVersion(session.repo('targets'), {
+        kcal: draft.kcal,
+        ...grams,
+        fibre_g: draft.fibre_g,
+      });
+      // remember the macro mode on the profile (local repository, synced; LWW-safe)
+      if (profile && profile.macro_mode !== mode) await updateProfile({ macro_mode: mode });
       toast.show({ message: t('settings.targets.saved'), variant: 'success' });
-      await load();
+      setTouched(false);
     } catch {
       setError(t('settings.targets.saveError'));
     } finally {
@@ -148,12 +154,7 @@ export default function TargetsPage() {
         </Link>
         <h1 className="text-2xl font-bold">{t('settings.targets.title')}</h1>
       </div>
-      {loadError && (
-        <p role="alert" className="text-danger">
-          {t('settings.targets.loadError')}
-        </p>
-      )}
-      {!targets && !loadError ? (
+      {!targets ? (
         <Spinner />
       ) : (
         <>
@@ -171,7 +172,7 @@ export default function TargetsPage() {
                 min={0}
                 max={10000}
                 value={draft.kcal}
-                onChange={(kcal) => setDraft((d) => ({ ...d, kcal }))}
+                onChange={(kcal) => edit((d) => ({ ...d, kcal }))}
               />
               <Select<Mode>
                 label={t('settings.targets.mode')}
@@ -193,7 +194,7 @@ export default function TargetsPage() {
                       min={0}
                       max={1000}
                       value={draft.grams[m.g]}
-                      onChange={(v) => setDraft((d) => ({ ...d, grams: { ...d.grams, [m.g]: v } }))}
+                      onChange={(v) => edit((d) => ({ ...d, grams: { ...d.grams, [m.g]: v } }))}
                       hint={
                         draft.kcal && draft.grams[m.g] !== null
                           ? t('settings.targets.percentOf', {
@@ -214,7 +215,7 @@ export default function TargetsPage() {
                       min={0}
                       max={100}
                       value={draft.pct[m.p]}
-                      onChange={(v) => setDraft((d) => ({ ...d, pct: { ...d.pct, [m.p]: v } }))}
+                      onChange={(v) => edit((d) => ({ ...d, pct: { ...d.pct, [m.p]: v } }))}
                       hint={
                         grams ? t('settings.targets.gramsOf', { grams: grams[m.g] }) : undefined
                       }
@@ -242,7 +243,7 @@ export default function TargetsPage() {
                 min={0}
                 max={200}
                 value={draft.fibre_g}
-                onChange={(fibre_g) => setDraft((d) => ({ ...d, fibre_g }))}
+                onChange={(fibre_g) => edit((d) => ({ ...d, fibre_g }))}
               />
               {error && (
                 <p role="alert" className="text-sm text-danger">

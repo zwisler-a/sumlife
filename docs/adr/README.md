@@ -50,3 +50,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0045](0045-push-before-sign-out.md) | Push pending changes before sign-out; confirm only what is still unsynced | Accepted | INT-SIGNOUT-2 |
 | [0046](0046-keyset-pagination-for-pull.md) | Page sync pulls by keyset `(updated, id)` instead of offset pages | Accepted | INT-PULL-CURSOR |
 | [0047](0047-full-resync-after-purge-window.md) | Full resync after the purge window; purged records are not re-created by old edits | Accepted | INT-PURGE-CURSOR |
+| [0048](0048-targets-screen-local-first.md) | Read and write the targets screen through the local repositories (offline editing) | Accepted | INT-OFFLINE-TARGETS |

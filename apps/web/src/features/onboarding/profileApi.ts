@@ -1,7 +1,9 @@
 /**
- * Profile + onboarding persistence (T02). Writes go straight to PocketBase with client-generated
- * ids (architecture: record ids are created on the client). When the sync engine (T03) is
- * merged these functions are the single place to switch to `repo(...).put()`.
+ * Onboarding persistence (T02). The one-time onboarding save and the onboarding check still talk
+ * to PocketBase directly with client-generated ids (architecture: record ids are created on the
+ * client); the sync engine then pulls the records into Dexie. Later profile edits (targets
+ * screen, nutrition settings) go through `repo('profiles')` (`useUpdateProfile`), never here,
+ * so a dirty local profile is not bypassed (ADR-0041).
  */
 import { useEffect, useState } from 'react';
 import { ClientResponseError } from 'pocketbase';
@@ -16,7 +18,6 @@ import {
 } from '@sumlife/shared';
 import { pb } from '../../api/pocketbase';
 import { isOnboardedCached, markOnboarded } from '../auth/session';
-import { createTargetVersion } from '../settings/targetsApi';
 import { newRecordId } from './ids';
 
 export async function fetchProfile(userId: string): Promise<ProfileRecord | null> {
@@ -104,7 +105,17 @@ export async function saveOnboarding(userId: string, data: OnboardingData): Prom
   const today = toLocalDate(now);
   const sync = () => ({ owner: userId, modified_at: Date.now(), deleted: false });
 
-  await createTargetVersion(userId, data.targets, today);
+  await pb.collection('targets').create({
+    id: newRecordId(),
+    ...sync(),
+    valid_from: today,
+    kcal: Math.round(data.targets.kcal),
+    protein_g: Math.round(data.targets.protein_g),
+    carbs_g: Math.round(data.targets.carbs_g),
+    fat_g: Math.round(data.targets.fat_g),
+    fibre_g: Math.round(data.targets.fibre_g),
+    day_type: 'all',
+  });
 
   await pb.collection('weight_entries').create({
     id: newRecordId(),
@@ -148,16 +159,4 @@ export async function saveOnboarding(userId: string, data: OnboardingData): Prom
     await pb.collection('profiles').create({ id: newRecordId(), ...profile });
   }
   markOnboarded(userId);
-}
-
-/** Updates selected profile fields (e.g. macro_mode from the targets screen). */
-export async function updateProfile(
-  userId: string,
-  fields: Partial<Omit<ProfileRecord, 'id' | 'owner'>>,
-): Promise<void> {
-  const existing = await fetchProfile(userId);
-  if (!existing) return;
-  await pb
-    .collection('profiles')
-    .update(existing.id, { ...fields, modified_at: Math.max(Date.now(), existing.modified_at) });
 }

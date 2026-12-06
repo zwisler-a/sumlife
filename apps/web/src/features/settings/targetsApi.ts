@@ -1,32 +1,26 @@
 /**
  * Versioned targets (NUT-1, NUT-2). Every change creates a new `targets` record with
  * `valid_from = today`; the version valid on a date is picked with `targetForDate()`.
- * Direct PocketBase access until the sync engine (T03) provides repositories.
+ * Reads and writes go through the local repository (Dexie first, pushed by the sync engine),
+ * so the targets screen works offline (spec: "Logging, viewing, editing offline").
  */
-import { targetSchema, toLocalDate, type TargetRecord, type TargetValues } from '@sumlife/shared';
-import { pb } from '../../api/pocketbase';
-import { newRecordId } from '../onboarding/ids';
+import { toLocalDate, type TargetRecord, type TargetValues } from '@sumlife/shared';
+import type { Repository } from '../../data';
 
-/** All non-deleted `all`-day targets of the user, newest version first. */
-export async function fetchTargets(userId: string): Promise<TargetRecord[]> {
-  const records = await pb.collection('targets').getFullList({
-    filter: pb.filter('owner = {:id} && deleted = false', { id: userId }),
-    sort: '-valid_from,-modified_at',
-  });
-  return records.map((r) => targetSchema.parse(r));
+/** The general (`all`-day) target versions, newest first (valid_from, then modified_at). */
+export function generalTargets(targets: readonly TargetRecord[]): TargetRecord[] {
+  return targets
+    .filter((t) => !t.deleted && t.day_type === 'all')
+    .sort((a, b) => b.valid_from.localeCompare(a.valid_from) || b.modified_at - a.modified_at);
 }
 
-/** Creates a new target version valid from `validFrom` (default today). */
-export async function createTargetVersion(
-  userId: string,
+/** Creates a new general target version valid from `validFrom` (default today), locally. */
+export function createTargetVersion(
+  repo: Repository<'targets'>,
   values: TargetValues,
   validFrom: string = toLocalDate(),
 ): Promise<TargetRecord> {
-  const record = await pb.collection('targets').create({
-    id: newRecordId(),
-    owner: userId,
-    modified_at: Date.now(),
-    deleted: false,
+  return repo.put({
     valid_from: validFrom,
     kcal: Math.round(values.kcal),
     protein_g: Math.round(values.protein_g),
@@ -35,5 +29,4 @@ export async function createTargetVersion(
     fibre_g: Math.round(values.fibre_g),
     day_type: 'all',
   });
-  return targetSchema.parse(record);
 }
