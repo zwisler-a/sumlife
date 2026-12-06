@@ -209,6 +209,7 @@ describe('Heute: activity card (INT-3)', () => {
     const card = await screen.findByTestId('activity-card');
     expect(within(card).getByTestId('activity-steps')).toHaveTextContent('12.345 Schritte');
     expect(within(card).getByTestId('activity-active-kcal')).toHaveTextContent('432 kcal aktiv');
+    expect(within(card).getByTestId('activity-total-kcal')).toHaveTextContent('2.500 kcal gesamt');
     await waitFor(() =>
       expect(
         within(card)
@@ -233,6 +234,16 @@ describe('Heute: activity card (INT-3)', () => {
     expect(within(card).queryByTestId('activity-steps')).toBeNull();
   });
 
+  it('leaves out total kcal when the source did not report it', async () => {
+    const today = toLocalDate();
+    await seedProfile();
+    await seedActivity(today, 300, 5000, { total_kcal: 0 });
+    renderAt(<TodayPage />);
+    const card = await screen.findByTestId('activity-card');
+    expect(within(card).getByTestId('activity-active-kcal')).toHaveTextContent('300 kcal aktiv');
+    expect(within(card).queryByTestId('activity-total-kcal')).toBeNull();
+  });
+
   it('hides kcal values in "Keine Zahlen" mode but keeps steps and workouts', async () => {
     const today = toLocalDate();
     await seedProfile({ no_numbers: true, show_calories: false, activity_adjust: 'full' });
@@ -243,6 +254,7 @@ describe('Heute: activity card (INT-3)', () => {
     const card = await screen.findByTestId('activity-card');
     expect(within(card).getByTestId('activity-steps')).toHaveTextContent('8.000 Schritte');
     expect(within(card).queryByTestId('activity-active-kcal')).toBeNull();
+    expect(within(card).queryByTestId('activity-total-kcal')).toBeNull();
     await waitFor(() =>
       expect(within(card).getByTestId('activity-workout')).toHaveTextContent('Laufen · 45 min'),
     );
@@ -252,13 +264,14 @@ describe('Heute: activity card (INT-3)', () => {
 });
 
 describe('Fortschritt: activity per day next to intake', () => {
-  it('lists eaten kcal, active kcal, steps and workouts for each day of the week', async () => {
+  it('lists eaten, active and total kcal, steps and workouts for each day of the week', async () => {
     await seedProfile();
     await seedTarget();
     await seedEaten(WEEK, 1900);
     await seedEaten(addDays(WEEK, 1), 2100);
     await seedActivity(WEEK, 500, 10000);
-    await seedActivity(addDays(WEEK, 2), 300, 6000);
+    await seedActivity(addDays(WEEK, 2), 300, 6000, { total_kcal: 2234.6 });
+    await seedActivity(addDays(WEEK, 3), 200, 4000, { total_kcal: 0 });
     await seedWorkout(WEEK, '18:00:00', 45, 'running', 450);
     await seedWorkout(WEEK, '07:00:00', 30, 'yoga', 90);
     renderAt(<ProgressPage />, `/fortschritt?woche=${WEEK}`);
@@ -268,12 +281,25 @@ describe('Fortschritt: activity per day next to intake', () => {
     const cells = (row: HTMLElement) =>
       [...row.querySelectorAll('th, td')].map((c) => c.textContent);
     await waitFor(() =>
-      expect(cells(rows[0]!)).toEqual(['Mo', '1.900 kcal', '500 kcal', '10.000', '2×']),
+      expect(cells(rows[0]!)).toEqual([
+        'Mo',
+        '1.900 kcal',
+        '500 kcal',
+        '2.500 kcal',
+        '10.000',
+        '2×',
+      ]),
     );
-    expect(cells(rows[1]!)).toEqual(['Di', '2.100 kcal', '–', '–', '–']);
-    expect(cells(rows[2]!)).toEqual(['Mi', '–', '300 kcal', '6.000', '–']);
+    expect(
+      within(card)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Tag', 'Gegessen', 'Aktiv', 'Gesamt', 'Schritte', 'Training']);
+    expect(cells(rows[1]!)).toEqual(['Di', '2.100 kcal', '–', '–', '–', '–']);
+    expect(cells(rows[2]!)).toEqual(['Mi', '–', '300 kcal', '2.235 kcal', '6.000', '–']);
+    expect(cells(rows[3]!)).toEqual(['Do', '–', '200 kcal', '–', '4.000', '–']);
     expect(within(card).getByTestId('activity-week-avg')).toHaveTextContent(
-      'Ø 8.000 Schritte und 400 kcal aktiv · Daten an 2 von 7 Tagen',
+      'Ø 6.667 Schritte und 333 kcal aktiv · Daten an 3 von 7 Tagen',
     );
   });
 
@@ -293,6 +319,8 @@ describe('Fortschritt: activity per day next to intake', () => {
     renderAt(<ProgressPage />, `/fortschritt?woche=${WEEK}`);
     const card = await screen.findByTestId('activity-week');
     await waitFor(() => expect(within(card).queryByText('Gegessen')).toBeNull());
+    expect(within(card).queryByText('Gesamt')).toBeNull();
+    expect(within(card).queryByTestId('activity-week-total')).toBeNull();
     expect(card).not.toHaveTextContent('kcal');
     expect(within(card).getByTestId('activity-week-avg')).toHaveTextContent(
       'Ø 10.000 Schritte · Daten an 1 von 7 Tagen',

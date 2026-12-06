@@ -118,6 +118,7 @@ test.describe('Activity integration (INT-3, INT-4)', () => {
       await expect(card).toBeVisible();
       await expect(card.getByTestId('activity-steps')).toHaveText('11.234 Schritte');
       await expect(card.getByTestId('activity-active-kcal')).toHaveText('640 kcal aktiv');
+      await expect(card.getByTestId('activity-total-kcal')).toHaveText('2.600 kcal gesamt');
       await expect(card.getByTestId('activity-workout')).toHaveText('Laufen · 45 min · 450 kcal');
 
       await expect(page.getByTestId('kcal-remaining')).toHaveText(c.remaining);
@@ -174,6 +175,7 @@ test.describe('Activity integration (INT-3, INT-4)', () => {
     const row = card.locator(`[data-testid="activity-week-row"][data-date="${today}"]`);
     await expect(row.getByTestId('activity-week-eaten')).toHaveText('1.500 kcal');
     await expect(row.getByTestId('activity-week-active')).toHaveText('640 kcal');
+    await expect(row.getByTestId('activity-week-total')).toHaveText('2.600 kcal');
     await expect(row.getByTestId('activity-week-steps')).toHaveText('11.234');
     await expect(row.getByTestId('activity-week-workouts')).toHaveText('1×');
   });

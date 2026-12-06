@@ -690,3 +690,17 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     before the server-side JSON export (the phone run sometimes exported too early).
   - ADR: ADR-0034 (`0034-isolated-perf-tests.md`).
   - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (165 e2e).
+
+## Integrator fix pass — Garmin total calories (INT-3)
+- Status: done
+- Fixes:
+  - Heute activity card shows total kcal ("2.500 kcal gesamt", `activity-total-kcal`) next to
+    steps and active kcal, only when `total_kcal > 0` and numbers are shown (NUT-8).
+  - Fortschritt "Aktivität und Essen" table has a "Gesamt" column (`activity-week-total`);
+    `total_kcal = 0` (not reported) shows "–". The table scrolls inside its card so the extra
+    column never scrolls the page sideways at phone width.
+  - Tests: `activity.test.tsx` checks the total tile, its absence for 0 and in "Keine Zahlen"
+    mode, the column header order and per-day total cells (incl. rounding and "–");
+    `e2e/activity.spec.ts` checks 2.600 kcal on Heute and in Fortschritt.
+  - ADR: ADR-0035 (`0035-show-total-kcal.md`).
+  - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (165 e2e).

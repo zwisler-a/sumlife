@@ -20,8 +20,9 @@ export function ActivityBonusNote({ bonus, adjust }: { bonus: number; adjust: Ac
 }
 
 /**
- * Heute: steps, active kcal and workouts of the day (INT-3). Rendered only when activity data
- * exists. Without numbers (NUT-8) kcal values are hidden; steps and workouts stay.
+ * Heute: steps, active kcal, total kcal and workouts of the day (INT-3). Rendered only when
+ * activity data exists. Total kcal is shown only when the source reported it (> 0, ADR-0035).
+ * Without numbers (NUT-8) kcal values are hidden; steps and workouts stay.
  */
 export function ActivityCard({
   activity,
@@ -46,7 +47,7 @@ export function ActivityCard({
     >
       <div className="flex flex-col gap-3">
         {day && (
-          <dl className="grid grid-cols-2 gap-3">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="rounded-xl bg-surface-2 p-3">
               <dt className="sr-only">{t('activity.week.steps')}</dt>
               <dd className="text-lg font-semibold" data-testid="activity-steps">
@@ -58,6 +59,14 @@ export function ActivityCard({
                 <dt className="sr-only">{t('activity.week.active')}</dt>
                 <dd className="text-lg font-semibold" data-testid="activity-active-kcal">
                   {t('activity.activeKcalValue', { kcal: fmt0(day.active_kcal) })}
+                </dd>
+              </div>
+            )}
+            {numbers && day.total_kcal > 0 && (
+              <div className="rounded-xl bg-surface-2 p-3">
+                <dt className="sr-only">{t('activity.week.total')}</dt>
+                <dd className="text-lg font-semibold" data-testid="activity-total-kcal">
+                  {t('activity.totalKcalValue', { kcal: fmt0(day.total_kcal) })}
                 </dd>
               </div>
             )}
