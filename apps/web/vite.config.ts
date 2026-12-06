@@ -19,7 +19,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // ADR-0050: a new worker waits for the user's "Neu laden" (no automatic reload)
+      registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
@@ -52,8 +53,8 @@ export default defineConfig({
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/_\//],
         cleanupOutdatedCaches: true,
+        // first install takes control right away; updates wait (no skipWaiting, ADR-0050)
         clientsClaim: true,
-        skipWaiting: true,
       },
       devOptions: { enabled: false },
     }),

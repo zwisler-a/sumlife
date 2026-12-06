@@ -955,3 +955,25 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - ADR: ADR-0049 (`0049-pull-overlap-window.md`); `docs/architecture.md` Pull line updated.
 - Known gaps: a save that commits more than 60 s after its stamp would still be missed (no hook
   holds a write that long).
+
+## Integrator fix pass — service worker update flow
+- Status: done
+- Fixes:
+  - `registerType: 'autoUpdate'` with `skipWaiting` + `clientsClaim` reloaded every open tab as
+    soon as a new deploy's worker took control, losing unsaved input (log sheet, custom food,
+    targets form). Now `registerType: 'prompt'` without `skipWaiting` (`clientsClaim` kept for the
+    first install) in `apps/web/vite.config.ts`. A new worker waits; the non-modal "Update
+    verfügbar" banner (`apps/web/src/app/UpdatePrompt.tsx`, mounted in `providers.tsx`, strings in
+    `apps/web/src/i18n/de/pwa.ts`) offers "Neu laden" (SKIP_WAITING, reload once it controls)
+    and "Später". `wireServiceWorker` (`apps/web/src/app/swUpdate.ts`, called from `pwa.ts`) also
+    watches `updatefound`, so later deploys in a long-lived tab prompt again (workbox-window
+    reports only the first one), and checks for updates hourly.
+  - Tests: `apps/web/src/app/UpdatePrompt.test.tsx` (prompt only when a worker waits, typed input
+    kept, "Neu laden" calls `updateSW(true)` / posts SKIP_WAITING and reloads once after
+    takeover, "Später" does not activate, later deploys re-prompt, no prompt on first install,
+    config guard against `autoUpdate`/`skipWaiting: true`); `e2e/sw-update.spec.ts` (real
+    browser: a deploy while typing shows the banner, no reload, input kept; "Später"; next deploy
+    then "Neu laden" reloads under the new worker).
+  - ADR: ADR-0050 (`0050-prompted-service-worker-updates.md`).
+- Known gaps: the e2e "deploy" registers `/sw.js?deploy=N` because Playwright cannot intercept
+  the service-worker script fetch; a byte-changed `/sw.js` takes the same workbox-window path.

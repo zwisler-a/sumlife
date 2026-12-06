@@ -52,3 +52,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0047](0047-full-resync-after-purge-window.md) | Full resync after the purge window; purged records are not re-created by old edits | Accepted | INT-PURGE-CURSOR |
 | [0048](0048-targets-screen-local-first.md) | Read and write the targets screen through the local repositories (offline editing) | Accepted | INT-OFFLINE-TARGETS |
 | [0049](0049-pull-overlap-window.md) | Incremental pulls re-read a 60 s overlap window before the cursor | Accepted | INT-PULL-OVERLAP |
+| [0050](0050-prompted-service-worker-updates.md) | Prompt for service-worker updates ("Update verfügbar") instead of reloading open tabs | Accepted | INT-SW-UPDATE |

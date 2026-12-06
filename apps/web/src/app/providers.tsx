@@ -3,6 +3,7 @@ import { ToastProvider } from '../components/ui';
 import { AddSheetProvider } from './AddSheetContext';
 import { DataProvider } from '../data/DataProvider';
 import { HealthConnectAutoSync } from '../features/health-connect/HealthConnectAutoSync';
+import { UpdatePrompt } from './UpdatePrompt';
 
 /** App-wide providers. Feature tasks may wrap additional providers here (additive). */
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -11,6 +12,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <HealthConnectAutoSync />
       <ToastProvider>
         <AddSheetProvider>{children}</AddSheetProvider>
+        <UpdatePrompt />
       </ToastProvider>
     </DataProvider>
   );

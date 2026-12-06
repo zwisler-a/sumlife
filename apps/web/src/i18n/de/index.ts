@@ -28,6 +28,7 @@ import { trainingDays } from './trainingDays';
 import { voice } from './voice';
 import { imports } from './imports';
 import { share } from './share';
+import { pwa } from './pwa';
 
 export const de = {
   common,
@@ -59,6 +60,7 @@ export const de = {
   voice,
   imports,
   share,
+  pwa,
 } as const;
 
 export type Messages = typeof de;

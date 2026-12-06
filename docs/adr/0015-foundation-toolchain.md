@@ -1,6 +1,6 @@
 # ADR-0015: Foundation toolchain versions and test harness
 
-- Status: Accepted
+- Status: Accepted (PWA auto-update superseded by ADR-0050)
 - Date: 2026-12-06
 - Task: T01
 - Deciders: agent
