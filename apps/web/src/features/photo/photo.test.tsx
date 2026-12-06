@@ -1,0 +1,410 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ClientResponseError } from 'pocketbase';
+import { z } from 'zod';
+import {
+  emptyNutrients,
+  reviewItemsFromResult,
+  type AiMealResult,
+  type FoodRecord,
+} from '@sumlife/shared';
+import {
+  AiQueueProcessor,
+  SumlifeDb,
+  createRepoFactory,
+  deleteUserDb,
+  type DataSession,
+} from '../../data';
+import { ToastProvider } from '../../components/ui';
+
+const USER = 'aiuser000000001';
+let session: DataSession;
+
+vi.mock('../../data', async (importOriginal) => {
+  const actual: Record<string, unknown> = await importOriginal();
+  return { ...actual, useDataSession: () => session };
+});
+
+// imported after the mock
+const { describeAiError, toOutcome, registerAiHandlers, enqueueAiRequest } =
+  await import('./queue');
+const { prepareImage } = await import('./prepareImage');
+const { downscaleImage, JPEG_QUALITY } = await import('./downscale');
+const { confirmReview } = await import('./confirm');
+const { AiReview } = await import('./AiReview');
+const { TextPanel } = await import('../text-logging');
+
+const per100 = (kcal: number, protein = 0) => ({ ...emptyNutrients(), kcal, protein_g: protein });
+
+const meal: AiMealResult = {
+  items: [
+    { name_de: 'Ei, gekocht', grams: 116, confidence: 'high', nutrients_per_100: per100(155, 13) },
+    { name_de: 'Roggenbrot', grams: 45, confidence: 'low', nutrients_per_100: per100(259, 8.5) },
+  ],
+};
+
+function catalogFood(id: string, name: string): FoodRecord {
+  return {
+    id,
+    owner: '',
+    modified_at: 1,
+    deleted: false,
+    source: 'usda',
+    source_id: '1',
+    barcode: '',
+    name_de: name,
+    brand: '',
+    base_unit: 'g',
+    nutrients_per_100: per100(155, 13),
+    servings: null,
+    allergens: null,
+    diet_flags: null,
+    image_url: '',
+    verified: true,
+    search_text: name.toLowerCase(),
+  };
+}
+
+function httpError(status: number, code?: string, message = 'Fehler vom Server') {
+  return new ClientResponseError({
+    url: '/api/sumlife/ai/photo',
+    status,
+    response: { status, message, data: code ? { code } : {} },
+  });
+}
+
+let online = true;
+beforeEach(() => {
+  online = true;
+  const db = new SumlifeDb(USER);
+  session = {
+    userId: USER,
+    db,
+    repo: createRepoFactory(db, USER),
+    engine: {} as DataSession['engine'],
+    ai: new AiQueueProcessor(db, { isOnline: () => online }),
+  };
+});
+afterEach(async () => {
+  session.ai.stop();
+  session.db.close();
+  await deleteUserDb(USER);
+});
+
+describe('AI errors', () => {
+  it('classifies transient and permanent failures', () => {
+    expect(describeAiError(httpError(0))).toMatchObject({ retry: true });
+    expect(describeAiError(httpError(429, 'rate_limited'))).toMatchObject({
+      code: 'rate_limited',
+      retry: true,
+    });
+    expect(describeAiError(httpError(503, 'unavailable')).retry).toBe(true);
+    expect(describeAiError(httpError(413, 'image_too_large', 'Das Foto ist zu groß.'))).toEqual({
+      code: 'image_too_large',
+      message: 'Das Foto ist zu groß.',
+      retry: false,
+    });
+    expect(describeAiError(httpError(422, 'blocked')).retry).toBe(false);
+    expect(describeAiError(new TypeError('Failed to fetch')).retry).toBe(true);
+    const zodError = z.object({ a: z.string() }).safeParse({}).error;
+    expect(describeAiError(zodError)).toMatchObject({ code: 'invalid_response', retry: false });
+  });
+
+  it('turns permanent failures into an outcome and rethrows transient ones', async () => {
+    await expect(toOutcome(() => Promise.resolve(1))).resolves.toEqual({ ok: true, data: 1 });
+    await expect(toOutcome(() => Promise.reject(httpError(422, 'blocked')))).resolves.toEqual({
+      ok: false,
+      code: 'blocked',
+      message: 'Fehler vom Server',
+    });
+    await expect(toOutcome(() => Promise.reject(httpError(503)))).rejects.toBeInstanceOf(
+      ClientResponseError,
+    );
+  });
+});
+
+describe('AI queue handlers', () => {
+  it('runs a queued text request and stores the result', async () => {
+    const api = { photo: vi.fn(), label: vi.fn(), text: vi.fn().mockResolvedValue(meal) };
+    registerAiHandlers(session.ai, api);
+    const id = await enqueueAiRequest(
+      session,
+      'text',
+      { text: '2 Eier' },
+      {
+        date: '2026-12-06',
+        meal: 'breakfast',
+      },
+    );
+    await session.ai.process();
+    expect(api.text).toHaveBeenCalledWith('2 Eier');
+    const item = await session.db.ai_queue.get(id);
+    expect(item).toMatchObject({ status: 'done', result: { ok: true, data: meal } });
+    expect(item?.context).toEqual({ date: '2026-12-06', meal: 'breakfast' });
+  });
+
+  it('keeps requests queued while offline and processes them after reconnecting', async () => {
+    online = false;
+    const api = { photo: vi.fn(), label: vi.fn(), text: vi.fn().mockResolvedValue(meal) };
+    registerAiHandlers(session.ai, api);
+    const id = await enqueueAiRequest(
+      session,
+      'text',
+      { text: 'Pizza' },
+      {
+        date: '2026-12-06',
+        meal: 'dinner',
+      },
+    );
+    await session.ai.process();
+    expect(api.text).not.toHaveBeenCalled();
+    expect((await session.db.ai_queue.get(id))?.status).toBe('pending');
+    online = true;
+    await session.ai.process();
+    expect((await session.db.ai_queue.get(id))?.status).toBe('done');
+  });
+
+  it('finishes permanent failures as a failed outcome and retries transient ones', async () => {
+    const api = {
+      photo: vi.fn(),
+      label: vi.fn(),
+      text: vi
+        .fn()
+        .mockRejectedValueOnce(httpError(400, 'empty_text', 'Bitte beschreibe …'))
+        .mockRejectedValueOnce(httpError(429, 'rate_limited', 'Ausgelastet')),
+    };
+    registerAiHandlers(session.ai, api);
+    const bad = await enqueueAiRequest(session, 'text', { text: 'x' }, { date: '', meal: '' });
+    await session.ai.process();
+    expect(await session.db.ai_queue.get(bad)).toMatchObject({
+      status: 'done',
+      result: { ok: false, code: 'empty_text', message: 'Bitte beschreibe …' },
+    });
+    const busy = await enqueueAiRequest(session, 'text', { text: 'y' }, { date: '', meal: '' });
+    await session.ai.process();
+    expect(await session.db.ai_queue.get(busy)).toMatchObject({
+      status: 'pending',
+      attempts: 1,
+      error: 'Ausgelastet',
+    });
+  });
+});
+
+describe('image preparation', () => {
+  it('downscales to 1600 px JPEG at quality 0.8', async () => {
+    const close = vi.fn();
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 4000, height: 3000, close }),
+    );
+    const drawImage = vi.fn();
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({ drawImage, imageSmoothingQuality: 'low' } as never);
+    const jpeg = new Blob(['jpeg'], { type: 'image/jpeg' });
+    const toBlob = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+      this: HTMLCanvasElement,
+      cb,
+      type,
+      quality,
+    ) {
+      expect([this.width, this.height, type, quality]).toEqual([
+        1600,
+        1200,
+        'image/jpeg',
+        JPEG_QUALITY,
+      ]);
+      cb(jpeg);
+    });
+    try {
+      const out = await downscaleImage(new Blob(['raw'], { type: 'image/png' }));
+      expect(out).toBe(jpeg);
+      expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 1600, 1200);
+      expect(close).toHaveBeenCalled();
+      expect(JPEG_QUALITY).toBe(0.8);
+    } finally {
+      vi.unstubAllGlobals();
+      getContext.mockRestore();
+      toBlob.mockRestore();
+    }
+  });
+
+  it('falls back to the original file only when the server accepts it', async () => {
+    const fail = () => Promise.reject(new Error('cannot decode'));
+    const heic = new Blob(['x'], { type: 'image/heic' });
+    await expect(prepareImage(heic, fail)).resolves.toBe(heic);
+    const pdf = new Blob(['x'], { type: 'application/pdf' });
+    await expect(prepareImage(pdf, fail)).rejects.toThrow('cannot decode');
+    const ok = new Blob(['y'], { type: 'image/jpeg' });
+    await expect(prepareImage(heic, () => Promise.resolve(ok))).resolves.toBe(ok);
+  });
+});
+
+describe('confirmReview', () => {
+  const context = {
+    date: '2026-12-06',
+    meal: 'breakfast' as const,
+    logged_at: 1_000,
+    input_method: 'photo' as const,
+  };
+
+  it('links matched foods, creates AI foods for the rest and reuses them by name', async () => {
+    await session.repo('foods').cache(catalogFood('catalogegg00001', 'Ei, gekocht'));
+    const rows = reviewItemsFromResult({
+      items: [
+        { ...meal.items[0]!, matched_food_id: 'catalogegg00001' },
+        { ...meal.items[1]!, grams: 50 },
+      ],
+    });
+    const saved = await confirmReview(session, rows, context);
+    expect(saved).toHaveLength(2);
+    expect(saved[0]).toMatchObject({
+      food: 'catalogegg00001',
+      name: 'Ei, gekocht',
+      grams: 116,
+      unit: 'g',
+      input_method: 'photo',
+      date: '2026-12-06',
+      meal: 'breakfast',
+    });
+    expect(saved[0]!.nutrients.kcal).toBe(180);
+    const aiFoods = (await session.repo('foods').byIndex('owner', USER)).filter(
+      (f) => f.source === 'ai',
+    );
+    expect(aiFoods).toHaveLength(1);
+    expect(aiFoods[0]).toMatchObject({ name_de: 'Roggenbrot', source: 'ai', owner: USER });
+    expect(saved[1]).toMatchObject({ food: aiFoods[0]!.id, grams: 50 });
+    expect(saved[1]!.nutrients.kcal).toBe(130);
+
+    // the same name again reuses the AI food (with the newest estimate)
+    const again = reviewItemsFromResult({
+      items: [{ ...meal.items[1]!, name_de: ' roggenbrot ', nutrients_per_100: per100(250) }],
+    });
+    const second = await confirmReview(session, again, { ...context, input_method: 'text' });
+    expect(second[0]!.food).toBe(aiFoods[0]!.id);
+    expect(second[0]!.input_method).toBe('text');
+    const after = (await session.repo('foods').byIndex('owner', USER)).filter(
+      (f) => f.source === 'ai',
+    );
+    expect(after).toHaveLength(1);
+    expect(after[0]!.nutrients_per_100.kcal).toBe(250);
+    expect(await session.repo('log_entries').byIndex('date', '2026-12-06')).toHaveLength(3);
+  });
+
+  it('caches catalog foods the user picked via search', async () => {
+    const food = catalogFood('catalogapple001', 'Apfel');
+    const rows = [
+      {
+        key: 'user-0',
+        name: 'Apfel',
+        grams: 180,
+        confidence: null,
+        nutrients_per_100: food.nutrients_per_100,
+        matched_food_id: food.id,
+        base_unit: 'g' as const,
+      },
+    ];
+    await confirmReview(session, rows, context, new Map([[food.id, food]]));
+    expect(await session.repo('foods').get(food.id)).toMatchObject({ name_de: 'Apfel' });
+  });
+});
+
+describe('AiReview', () => {
+  function renderReview(onConfirmed = vi.fn(), onDiscard = vi.fn()) {
+    render(
+      <ToastProvider>
+        <AiReview
+          initialItems={reviewItemsFromResult(meal)}
+          date="2026-12-06"
+          meal="breakfast"
+          inputMethod="photo"
+          onConfirmed={onConfirmed}
+          onDiscard={onDiscard}
+        />
+      </ToastProvider>,
+    );
+    return { onConfirmed, onDiscard };
+  }
+
+  it('shows items with confidence badges, highlights low confidence and totals', () => {
+    renderReview();
+    const rows = screen.getAllByTestId('ai-review-item');
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]!).getByTestId('confidence-badge')).toHaveAttribute('data-level', 'high');
+    expect(rows[0]).not.toHaveAttribute('data-low');
+    expect(rows[1]).toHaveAttribute('data-low', 'true');
+    expect(within(rows[1]!).getByText('Unsicher')).toBeInTheDocument();
+    expect(screen.getByText(/unsicher – bitte besonders prüfen/)).toBeInTheDocument();
+    // 116 g × 155 = 179,8 → 180; 45 g × 259 = 116,6 → 117
+    expect(screen.getByTestId('ai-review-total')).toHaveTextContent('297 kcal');
+  });
+
+  it('edits name and grams, removes items and confirms', async () => {
+    const user = userEvent.setup();
+    const { onConfirmed } = renderReview();
+    await user.clear(screen.getByLabelText('Name von Eintrag 1'));
+    await user.type(screen.getByLabelText('Name von Eintrag 1'), 'Spiegelei');
+    const grams = screen.getByLabelText('Menge von Roggenbrot');
+    await user.clear(grams);
+    await user.type(grams, '90');
+    expect(screen.getAllByTestId('ai-review-kcal')[1]).toHaveTextContent('233 kcal');
+    await user.click(screen.getByRole('button', { name: 'Roggenbrot entfernen' }));
+    expect(screen.getAllByTestId('ai-review-item')).toHaveLength(1);
+    expect(screen.getByTestId('ai-review-total')).toHaveTextContent('180 kcal');
+    await user.click(screen.getByRole('button', { name: 'Eintragen' }));
+    await waitFor(() => expect(onConfirmed).toHaveBeenCalled());
+    const saved = onConfirmed.mock.calls[0]![0] as { name: string; input_method: string }[];
+    expect(saved).toEqual([expect.objectContaining({ name: 'Spiegelei', input_method: 'photo' })]);
+  });
+
+  it('blocks confirming with an empty name or amount', async () => {
+    const user = userEvent.setup();
+    const { onConfirmed } = renderReview();
+    await user.clear(screen.getByLabelText('Name von Eintrag 2'));
+    await user.click(screen.getByRole('button', { name: '2 Einträge eintragen' }));
+    expect(screen.getByText('Bitte einen Namen eingeben.')).toBeInTheDocument();
+    expect(onConfirmed).not.toHaveBeenCalled();
+  });
+
+  it('discards', async () => {
+    const user = userEvent.setup();
+    const { onDiscard } = renderReview();
+    await user.click(screen.getByRole('button', { name: 'Verwerfen' }));
+    expect(onDiscard).toHaveBeenCalled();
+  });
+});
+
+describe('TextPanel', () => {
+  it('queues the text and shows the review once the analysis is done', async () => {
+    const api = { photo: vi.fn(), label: vi.fn(), text: vi.fn().mockResolvedValue(meal) };
+    registerAiHandlers(session.ai, api);
+    const user = userEvent.setup();
+    const onLogged = vi.fn();
+    render(
+      <ToastProvider>
+        <TextPanel date="2026-12-06" meal="lunch" onLogged={onLogged} onClose={vi.fn()} />
+      </ToastProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Analysieren' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Bitte beschreibe');
+    await user.type(
+      screen.getByLabelText('Was hast du gegessen?'),
+      '2 Eier und eine Scheibe Roggenbrot',
+    );
+    await user.click(screen.getByRole('button', { name: 'Analysieren' }));
+    expect(await screen.findByTestId('ai-review')).toBeInTheDocument();
+    expect(api.text).toHaveBeenCalledWith('2 Eier und eine Scheibe Roggenbrot');
+    expect(screen.getByLabelText('Mahlzeit')).toHaveValue('lunch');
+    await user.click(screen.getByRole('button', { name: '2 Einträge eintragen' }));
+    await waitFor(() => expect(onLogged).toHaveBeenCalled());
+    const entries = await session.repo('log_entries').byIndex('date', '2026-12-06');
+    expect(entries.map((e) => [e.name, e.input_method, e.meal])).toEqual(
+      expect.arrayContaining([
+        ['Ei, gekocht', 'text', 'lunch'],
+        ['Roggenbrot', 'text', 'lunch'],
+      ]),
+    );
+    expect(await session.db.ai_queue.count()).toBe(0);
+  });
+});

@@ -28,6 +28,14 @@ import {
   type ExportFormat,
   type ResetPasswordResponse,
 } from '@sumlife/shared';
+import {
+  aiLabelResultSchema,
+  aiMealResultSchema,
+  aiTextRequestSchema,
+  type AiLabelResult,
+  type AiMealResult,
+  type AiTextRequest,
+} from '@sumlife/shared';
 import { ClientResponseError, type SendOptions } from 'pocketbase';
 import type { z } from 'zod';
 import { pb } from './pocketbase';
@@ -162,5 +170,45 @@ export async function removeMember(id: string): Promise<void> {
 export function resetMemberPassword(id: string): Promise<ResetPasswordResponse> {
   return sumlifeRequest(apiPaths.householdMemberResetPassword(id), resetPasswordResponseSchema, {
     method: 'POST',
+  });
+}
+
+// ---------------------------------------------------------------- AI logging (T11)
+// The AI routes answer slowly (Gemini + retries, worst case ~90 s); never auto-cancel them.
+
+function aiUpload(image: Blob, filename: string): FormData {
+  const form = new FormData();
+  form.append('image', image, filename);
+  return form;
+}
+
+/** POST /api/sumlife/ai/photo — foods, grams and nutrition estimated from a meal photo. */
+export function analyzeMealPhoto(image: Blob, signal?: AbortSignal): Promise<AiMealResult> {
+  return sumlifeRequest(apiPaths.aiPhoto, aiMealResultSchema, {
+    method: 'POST',
+    body: aiUpload(image, 'mahlzeit.jpg'),
+    requestKey: null,
+    signal,
+  });
+}
+
+/** POST /api/sumlife/ai/label — nutrition values read from a label photo (prefills DB-3). */
+export function analyzeLabelPhoto(image: Blob, signal?: AbortSignal): Promise<AiLabelResult> {
+  return sumlifeRequest(apiPaths.aiLabel, aiLabelResultSchema, {
+    method: 'POST',
+    body: aiUpload(image, 'etikett.jpg'),
+    requestKey: null,
+    signal,
+  });
+}
+
+/** POST /api/sumlife/ai/text — foods from a free-text description ("2 Eier und …"). */
+export function analyzeMealText(text: string, signal?: AbortSignal): Promise<AiMealResult> {
+  const body: AiTextRequest = aiTextRequestSchema.parse({ text });
+  return sumlifeRequest(apiPaths.aiText, aiMealResultSchema, {
+    method: 'POST',
+    body,
+    requestKey: null,
+    signal,
   });
 }

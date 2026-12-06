@@ -10,7 +10,13 @@ export const ADD_SHEET_TABS: readonly AddSheetTab[] = [
   'text',
 ];
 
-export type AddSheetRequest = { meal?: Meal; date?: string; tab?: AddSheetTab };
+export type AddSheetRequest = {
+  meal?: Meal;
+  date?: string;
+  tab?: AddSheetTab;
+  /** AI queue item to open in the Foto/Text tab (T11 "Analyse fertig" badge). */
+  aiItemId?: string;
+};
 
 type AddSheetContextValue = {
   isOpen: boolean;

@@ -4,6 +4,7 @@ import { BottomNav } from './BottomNav';
 import { SyncStatusIndicator } from './SyncStatusIndicator';
 import { AddSheet } from '../features/logging/AddSheet';
 import { useSyncStatus } from '../data/hooks';
+import { AiDoneBadge } from '../features/photo';
 
 /** Main app layout: header with sync status, centred content, bottom nav with + button. */
 export function AppLayout() {
@@ -19,14 +20,17 @@ export function AppLayout() {
       <header className="sticky top-0 z-30 border-b border-border bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-12 max-w-content items-center justify-between px-4">
           <span className="text-lg font-bold text-primary">{t('common.appName')}</span>
-          <SyncStatusIndicator
-            status={{
-              online: sync.online,
-              pending: sync.pending,
-              error: sync.error !== null,
-              message: sync.error ?? undefined,
-            }}
-          />
+          <div className="flex items-center gap-2">
+            <AiDoneBadge />
+            <SyncStatusIndicator
+              status={{
+                online: sync.online,
+                pending: sync.pending,
+                error: sync.error !== null,
+                message: sync.error ?? undefined,
+              }}
+            />
+          </div>
         </div>
       </header>
       <main id="main" className="mx-auto max-w-content px-4 py-4">
