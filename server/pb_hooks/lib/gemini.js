@@ -48,7 +48,7 @@ const KJ_PER_KCAL = 4.184;
 
 /** Errors returned to the client: HTTP status + German message (+ optional data). */
 const AI_ERRORS = {
-  no_image: { status: 400, message: 'Bitte ein Foto hochladen (JPEG, PNG, WebP oder HEIC).' },
+  no_image: { status: 400, message: 'Bitte lade ein Foto hoch (JPEG, PNG, WebP oder HEIC).' },
   unsupported_image: {
     status: 415,
     message: 'Dieses Bildformat wird nicht unterstützt. Bitte JPEG, PNG, WebP oder HEIC verwenden.',

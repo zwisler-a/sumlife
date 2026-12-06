@@ -115,7 +115,7 @@ describe('WeightPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Gewicht eintragen' });
     await user.click(within(dialog).getByRole('button', { name: 'Speichern' }));
     expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Bitte ein Gewicht zwischen 20 und 400 kg eingeben.',
+      'Bitte gib ein Gewicht zwischen 20 und 400 kg ein.',
     );
     await user.type(within(dialog).getByLabelText('Gewicht'), '78,4');
     await user.type(within(dialog).getByLabelText('Körperfett (optional)'), '22,5');

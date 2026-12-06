@@ -96,8 +96,8 @@ test.describe('Eigene Lebensmittel', () => {
     await page.goto('/lebensmittel/neu');
     await page.getByLabel('Barcode (optional)').fill('4006381333932');
     await page.getByRole('button', { name: 'Lebensmittel speichern' }).click();
-    await expect(page.getByText('Bitte einen Namen eingeben.')).toBeVisible();
-    await expect(page.getByText('Bitte den Brennwert in kcal oder kJ eingeben.')).toBeVisible();
+    await expect(page.getByText('Bitte gib einen Namen ein.')).toBeVisible();
+    await expect(page.getByText('Bitte gib den Brennwert in kcal oder kJ ein.')).toBeVisible();
     await expect(page.getByText('Dieser Barcode ist ungültig.', { exact: false })).toBeVisible();
 
     await createApfelmus(page);

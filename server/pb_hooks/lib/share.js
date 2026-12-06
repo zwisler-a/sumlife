@@ -13,7 +13,7 @@ const MAX_DAYS_VALID = 365;
 const DAY_MS = 86400000;
 
 const ERRORS = {
-  invalid_range: 'Bitte einen gültigen Zeitraum wählen (bis höchstens 366 Tage).',
+  invalid_range: 'Bitte wähle einen gültigen Zeitraum (bis höchstens 366 Tage).',
   invalid_validity: 'Die Gültigkeit muss zwischen 1 und 365 Tagen liegen.',
   not_found: 'Dieser Link existiert nicht oder wurde widerrufen.',
   expired: 'Dieser Link ist abgelaufen.',

@@ -167,7 +167,7 @@ test.describe('logging', () => {
     const s = await openAddFor(page, 'Snacks');
     await s.getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
     await s.getByRole('button', { name: 'Eintragen' }).click();
-    await expect(s.getByText('Bitte Kalorien eingeben.')).toBeVisible();
+    await expect(s.getByText('Bitte gib die Kalorien ein.')).toBeVisible();
     await s.getByLabel('Bezeichnung').fill('Kuchen beim Bäcker');
     await s.getByLabel('Kalorien').fill('300');
     await s.getByLabel('Eiweiß').fill('5');

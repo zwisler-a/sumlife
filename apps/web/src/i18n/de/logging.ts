@@ -45,7 +45,7 @@ export const logging = {
     grams: '= {grams} {unit}',
     submit: 'Hinzufügen',
     save: 'Speichern',
-    invalid: 'Bitte eine Menge größer als 0 eingeben.',
+    invalid: 'Bitte gib eine Menge größer als 0 ein.',
     back: 'Zurück',
   },
   units: {
@@ -62,7 +62,7 @@ export const logging = {
     protein: 'Eiweiß',
     carbs: 'Kohlenhydrate',
     fat: 'Fett',
-    kcalRequired: 'Bitte Kalorien eingeben.',
+    kcalRequired: 'Bitte gib die Kalorien ein.',
     submit: 'Eintragen',
   },
   edit: {

@@ -47,14 +47,14 @@ describe('onboarding', () => {
     // step 1: goal (required)
     await screen.findByRole('heading', { level: 2, name: 'Was ist dein Ziel?' });
     await user.click(screen.getByRole('button', { name: 'Weiter' }));
-    expect(screen.getByText('Bitte ausfüllen.')).toBeInTheDocument();
+    expect(screen.getByText('Bitte füll dieses Feld aus.')).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: /Abnehmen/ }));
     await user.click(screen.getByRole('button', { name: 'Weiter' }));
 
     // step 2: body data with German range errors
     await screen.findByRole('heading', { level: 2, name: 'Ein paar Angaben zu dir' });
     await user.click(screen.getByRole('button', { name: 'Weiter' }));
-    expect(screen.getByText('Bitte einen Wert zwischen 14 und 110 eingeben.')).toBeInTheDocument();
+    expect(screen.getByText('Bitte gib einen Wert zwischen 14 und 110 ein.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Alter'), '30');
     await user.click(screen.getByRole('radio', { name: 'Männlich' }));
     await user.type(screen.getByLabelText('Größe'), '180');

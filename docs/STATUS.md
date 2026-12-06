@@ -1039,3 +1039,22 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     still has the unrelated uncommitted recipe-import changes noted above.
 - Known gaps: the uncommitted recipe-import changes on main (lint error in
   `recipeImport.js:146`) are still left untouched.
+
+## Integrator fix pass — German wording (du-form)
+- Status: done
+- Fixes:
+  - Validation messages and hints now use du-form throughout ("Bitte gib einen Namen ein.",
+    "Bitte füge mindestens ein Lebensmittel hinzu.", "Bitte versuche es erneut.") in onboarding,
+    settings, foods, recipes, imports, AI review, water, weight, training days, logging, barcode,
+    voice, share, quality tips, common and the iOS install hint. Button labels stay infinitive.
+  - Server errors shown in the app (`foods.pb.js`, `off.pb.js`, `lib/gemini.js`, `lib/share.js`)
+    and the Android shell (`SumlifeShellPlugin.kt`, `android/www/index.html`) use du-form too.
+  - Tests: `i18n.test.ts` fails on any dictionary string that pairs "bitte" with an infinitive or
+    ends a sentence with an instruction infinitive, and checks the AI review and onboarding
+    messages by text; unit and e2e specs (incl. `ai.spec.ts` for the server `no_image` error)
+    expect the new strings.
+  - ADR-0052.
+  - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (183 e2e), run in a clean worktree because main
+    still has the unrelated uncommitted recipe-import changes.
+- Known gaps: `server/pb_hooks/lib/recipeImport.js` `invalid_url` is still impersonal, because the
+  file holds the uncommitted recipe-import work; change it when that work lands.

@@ -8,7 +8,7 @@ export const voice = {
   errors: {
     denied:
       'Kein Zugriff auf das Mikrofon. Bitte erlaube den Zugriff in den Browser-Einstellungen.',
-    noSpeech: 'Nichts verstanden – bitte noch einmal versuchen.',
+    noSpeech: 'Nichts verstanden – bitte versuche es noch einmal.',
     network: 'Die Spracherkennung braucht eine Internetverbindung. Du kannst den Text auch tippen.',
     generic: 'Die Spracheingabe hat nicht funktioniert. Du kannst den Text auch tippen.',
   },

@@ -70,9 +70,7 @@ describe('QuantityForm', () => {
     await user.clear(screen.getByLabelText('Menge'));
     await user.click(screen.getByRole('button', { name: 'Hinzufügen' }));
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getAllByText('Bitte eine Menge größer als 0 eingeben.').length).toBeGreaterThan(
-      0,
-    );
+    expect(screen.getAllByText('Bitte gib eine Menge größer als 0 ein.').length).toBeGreaterThan(0);
   });
 });
 
@@ -82,7 +80,7 @@ describe('QuickAddForm', () => {
     const onSubmit = vi.fn();
     render(<QuickAddForm meal="snacks" time="15:00" onSubmit={onSubmit} />);
     await user.click(screen.getByRole('button', { name: 'Eintragen' }));
-    expect(screen.getByText('Bitte Kalorien eingeben.')).toBeInTheDocument();
+    expect(screen.getByText('Bitte gib die Kalorien ein.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Kalorien'), '300');
     await user.type(screen.getByLabelText('Fett'), '12,5');
     await user.click(screen.getByRole('button', { name: 'Eintragen' }));

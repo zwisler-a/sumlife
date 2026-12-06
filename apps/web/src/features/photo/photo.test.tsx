@@ -335,7 +335,7 @@ describe('AiReview', () => {
     expect(rows[0]).not.toHaveAttribute('data-low');
     expect(rows[1]).toHaveAttribute('data-low', 'true');
     expect(within(rows[1]!).getByText('Unsicher')).toBeInTheDocument();
-    expect(screen.getByText(/unsicher – bitte besonders prüfen/)).toBeInTheDocument();
+    expect(screen.getByText(/unsicher – bitte prüfe sie besonders genau/)).toBeInTheDocument();
     // 116 g × 155 = 179,8 → 180; 45 g × 259 = 116,6 → 117
     expect(screen.getByTestId('ai-review-total')).toHaveTextContent('297 kcal');
   });
@@ -363,7 +363,7 @@ describe('AiReview', () => {
     const { onConfirmed } = renderReview();
     await user.clear(screen.getByLabelText('Name von Eintrag 2'));
     await user.click(screen.getByRole('button', { name: '2 Einträge eintragen' }));
-    expect(screen.getByText('Bitte einen Namen eingeben.')).toBeInTheDocument();
+    expect(screen.getByText('Bitte gib einen Namen ein.')).toBeInTheDocument();
     expect(onConfirmed).not.toHaveBeenCalled();
   });
 

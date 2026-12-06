@@ -54,3 +54,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0049](0049-pull-overlap-window.md) | Incremental pulls re-read a 60 s overlap window before the cursor | Accepted | INT-PULL-OVERLAP |
 | [0050](0050-prompted-service-worker-updates.md) | Prompt for service-worker updates ("Update verfügbar") instead of reloading open tabs | Accepted | INT-SW-UPDATE |
 | [0051](0051-reflow-at-200-percent-text.md) | Reflow layouts at 200 % text size (Heute summary, bottom nav, wrap rules) | Accepted | INT-A11Y-FONT |
+| [0052](0052-du-form-for-user-messages.md) | Address the user in du-form in all messages; button labels stay infinitive | Accepted | INT-DE-DUFORM |

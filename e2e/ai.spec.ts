@@ -247,7 +247,7 @@ test.describe('AI routes (Gemini mock)', () => {
         await ai(endpoint, { token: user.token, image: null }),
         400,
         'no_image',
-        /Foto hochladen/,
+        /Bitte lade ein Foto hoch/,
       );
       expectGermanError(
         await ai(endpoint, { token: user.token, image: new TextEncoder().encode('kein Bild') }),

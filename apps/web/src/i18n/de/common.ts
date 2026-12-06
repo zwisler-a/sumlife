@@ -13,7 +13,7 @@ export const common = {
   undo: 'Rückgängig',
   comingSoon: 'Kommt bald.',
   required: 'Pflichtfeld',
-  invalidNumber: 'Bitte eine gültige Zahl eingeben.',
+  invalidNumber: 'Bitte gib eine gültige Zahl ein.',
   errorGeneric: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
   notFoundTitle: 'Seite nicht gefunden',
   notFoundText: 'Diese Seite gibt es nicht.',

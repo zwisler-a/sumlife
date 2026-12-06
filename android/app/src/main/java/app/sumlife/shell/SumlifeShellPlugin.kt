@@ -51,7 +51,7 @@ class SumlifeShellPlugin : Plugin() {
     fun setServerUrl(call: PluginCall) {
         val url = ServerUrl.normalize(call.getString("url") ?: "")
         if (url == null) {
-            call.reject("Bitte eine gültige Adresse eingeben, z. B. https://sumlife.example.de", "invalid_url")
+            call.reject("Bitte gib eine gültige Adresse ein, z. B. https://sumlife.example.de", "invalid_url")
             return
         }
         scope.launch {

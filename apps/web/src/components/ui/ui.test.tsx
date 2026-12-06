@@ -53,7 +53,7 @@ describe('NumberField', () => {
     const input = screen.getByLabelText('Menge');
     await userEvent.clear(input);
     await userEvent.type(input, 'abc');
-    expect(screen.getByRole('alert')).toHaveTextContent('Bitte eine gültige Zahl eingeben.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Bitte gib eine gültige Zahl ein.');
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 });

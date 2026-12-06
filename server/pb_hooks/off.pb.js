@@ -39,7 +39,7 @@ routerAdd(
     const q = String(e.request.url.query().get('q') || '')
       .trim()
       .slice(0, 100);
-    if (!q) throw new BadRequestError('Bitte einen Suchbegriff eingeben.');
+    if (!q) throw new BadRequestError('Bitte gib einen Suchbegriff ein.');
     const out = [];
     const seen = {};
     for (const product of off.searchProducts(q, 24)) {

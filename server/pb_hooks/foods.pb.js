@@ -42,7 +42,7 @@ routerAdd(
     const q = String(query.get('q') || '')
       .trim()
       .slice(0, 100);
-    if (!q) throw new BadRequestError('Bitte einen Suchbegriff eingeben.');
+    if (!q) throw new BadRequestError('Bitte gib einen Suchbegriff ein.');
     let limit = 20;
     const rawLimit = query.get('limit');
     if (rawLimit) {

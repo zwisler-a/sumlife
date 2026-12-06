@@ -35,10 +35,10 @@ export const recipes = {
       '„{name}“ wird gelöscht. Bereits eingetragene Portionen bleiben im Tagebuch erhalten.',
     notFound: 'Dieses Rezept gibt es nicht (mehr).',
     errors: {
-      name: 'Bitte einen Namen eingeben.',
-      yield: 'Bitte die Anzahl der Portionen eingeben (größer 0).',
-      items: 'Bitte mindestens eine Zutat hinzufügen.',
-      grams: 'Bitte für jede Zutat eine Menge größer 0 eingeben.',
+      name: 'Bitte gib einen Namen ein.',
+      yield: 'Bitte gib die Anzahl der Portionen ein (größer 0).',
+      items: 'Bitte füge mindestens eine Zutat hinzu.',
+      grams: 'Bitte gib für jede Zutat eine Menge größer 0 ein.',
     },
   },
   picker: {
@@ -59,7 +59,7 @@ export const recipes = {
     preview: '{kcal} kcal · {protein} g Eiweiß · {carbs} g Kohlenhydrate · {fat} g Fett',
     submit: 'Eintragen',
     logged: '{name} eingetragen.',
-    invalid: 'Bitte eine Portionszahl größer 0 eingeben.',
+    invalid: 'Bitte gib eine Portionszahl größer 0 ein.',
   },
   meals: {
     saveFromDiary: 'Mahlzeit aus dem Tagebuch speichern',
@@ -83,7 +83,7 @@ export const recipes = {
     noEntries: 'An diesem Tag ist bei dieser Mahlzeit nichts eingetragen.',
     save: 'Als Mahlzeit speichern',
     saved: 'Mahlzeit gespeichert.',
-    nameRequired: 'Bitte einen Namen eingeben.',
+    nameRequired: 'Bitte gib einen Namen ein.',
   },
   foods: {
     newFood: 'Neues Lebensmittel',

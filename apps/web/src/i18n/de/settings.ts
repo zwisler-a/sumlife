@@ -31,7 +31,7 @@ export const settings = {
     saveError: 'Speichern fehlgeschlagen. Bitte versuche es erneut.',
     history: 'Bisherige Ziele',
     historyItem: 'ab {date}: {kcal} kcal',
-    kcalRange: 'Bitte einen Wert zwischen 800 und 6000 kcal eingeben.',
+    kcalRange: 'Bitte gib einen Wert zwischen 800 und 6000 kcal ein.',
   },
   household: {
     title: 'Haushalt',

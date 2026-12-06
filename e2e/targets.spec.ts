@@ -105,7 +105,7 @@ test.describe('Einstellungen → Ziele', () => {
     await page.getByLabel('Kalorien pro Tag').fill('300');
     await page.getByRole('button', { name: 'Neue Ziele speichern' }).click();
     await expect(
-      page.getByText('Bitte einen Wert zwischen 800 und 6000 kcal eingeben.'),
+      page.getByText('Bitte gib einen Wert zwischen 800 und 6000 kcal ein.'),
     ).toBeVisible();
     expect(await listTargets(user)).toHaveLength(1);
   });

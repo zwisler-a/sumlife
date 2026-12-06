@@ -21,7 +21,7 @@ export const barcode = {
   manualLabel: 'EAN / Barcode-Nummer',
   manualHint: '8, 12 oder 13 Ziffern unter dem Barcode',
   manualSubmit: 'Übernehmen',
-  manualInvalid: 'Ungültige Nummer. Bitte 8, 12 oder 13 Ziffern mit korrekter Prüfziffer eingeben.',
+  manualInvalid: 'Ungültige Nummer. Bitte gib 8, 12 oder 13 Ziffern mit korrekter Prüfziffer ein.',
   resultTitle: 'Erkannter Barcode',
   resultLookupHint: 'Die Produktsuche zu diesem Barcode folgt in Kürze.',
   rescan: 'Erneut scannen',

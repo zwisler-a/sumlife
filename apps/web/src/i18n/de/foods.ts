@@ -2,7 +2,7 @@
 export const foods = {
   newTitle: 'Eigenes Lebensmittel',
   editTitle: 'Lebensmittel bearbeiten',
-  prefilledHint: 'Werte vom Etikett übernommen – bitte prüfen.',
+  prefilledHint: 'Werte vom Etikett übernommen – bitte prüfe sie.',
   name: 'Name',
   brand: 'Marke (optional)',
   barcode: 'Barcode (optional)',
@@ -43,12 +43,12 @@ export const foods = {
   deleteConfirmText: '„{name}“ wird gelöscht. Bereits eingetragene Mahlzeiten bleiben erhalten.',
   notFound: 'Dieses Lebensmittel gibt es nicht (mehr).',
   errors: {
-    name: 'Bitte einen Namen eingeben.',
-    energy: 'Bitte den Brennwert in kcal oder kJ eingeben.',
+    name: 'Bitte gib einen Namen ein.',
+    energy: 'Bitte gib den Brennwert in kcal oder kJ ein.',
     macros: 'Eiweiß, Kohlenhydrate, Fett, Ballaststoffe und Salz ergeben mehr als 100 g.',
     subtotal: '„davon“-Werte dürfen nicht größer sein als der Gesamtwert.',
-    barcode: 'Dieser Barcode ist ungültig. Bitte die Ziffern prüfen.',
-    serving_label: 'Bitte jeder Portion eine Bezeichnung geben.',
-    serving_grams: 'Bitte für jede Portion eine Menge größer 0 eingeben.',
+    barcode: 'Dieser Barcode ist ungültig. Bitte prüfe die Ziffern.',
+    serving_label: 'Bitte gib jeder Portion eine Bezeichnung.',
+    serving_grams: 'Bitte gib für jede Portion eine Menge größer 0 ein.',
   },
 } as const;

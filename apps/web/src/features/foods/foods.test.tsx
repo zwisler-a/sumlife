@@ -145,8 +145,8 @@ describe('CustomFoodForm', () => {
     await user.type(screen.getByLabelText('Kohlenhydrate'), '10');
     await user.type(screen.getByLabelText('davon Zucker'), '20');
     await user.click(screen.getByRole('button', { name: 'Lebensmittel speichern' }));
-    expect(screen.getByText('Bitte einen Namen eingeben.')).toBeInTheDocument();
-    expect(screen.getByText('Bitte den Brennwert in kcal oder kJ eingeben.')).toBeInTheDocument();
+    expect(screen.getByText('Bitte gib einen Namen ein.')).toBeInTheDocument();
+    expect(screen.getByText('Bitte gib den Brennwert in kcal oder kJ ein.')).toBeInTheDocument();
     expect(
       screen.getByText('„davon“-Werte dürfen nicht größer sein als der Gesamtwert.'),
     ).toBeInTheDocument();
@@ -215,7 +215,7 @@ describe('CustomFoodForm', () => {
       },
     });
     render(<CustomFoodForm initial={state.prefill} fromLabel onSubmit={onSubmit} />);
-    expect(screen.getByText('Werte vom Etikett übernommen – bitte prüfen.')).toBeInTheDocument();
+    expect(screen.getByText('Werte vom Etikett übernommen – bitte prüfe sie.')).toBeInTheDocument();
     expect(screen.getByLabelText('Name')).toHaveValue('Proteinriegel');
     expect(screen.getByLabelText('Energie (kcal)')).toHaveValue('380');
     expect(screen.getByLabelText('Bezeichnung der Portion 1')).toHaveValue('1 Riegel');

@@ -21,18 +21,18 @@ export const quality = {
     },
     fibre: {
       good: 'Reich an Ballaststoffen.',
-      ok: 'Ballaststoffe okay – Vollkorn oder Gemüse ergänzen.',
+      ok: 'Ballaststoffe okay – ergänze Vollkorn oder Gemüse.',
       improve: 'Wenig Ballaststoffe. Vollkorn, Hülsenfrüchte und Gemüse helfen.',
     },
     sugar: {
       good: 'Zucker im Rahmen.',
       ok: 'Schon einiges an Zucker.',
-      improve: 'Viel Zucker. Süßes und süße Getränke etwas reduzieren.',
+      improve: 'Viel Zucker. Reduziere Süßes und süße Getränke etwas.',
     },
     salt: {
       good: 'Salz im Rahmen.',
       ok: 'Schon einiges an Salz.',
-      improve: 'Viel Salz. Fertigprodukte und Wurst etwas reduzieren.',
+      improve: 'Viel Salz. Reduziere Fertigprodukte und Wurst etwas.',
     },
   },
   topFoodItem: '{count}×',
