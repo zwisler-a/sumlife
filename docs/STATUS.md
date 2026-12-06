@@ -263,10 +263,11 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `useTargetForDate(date)`, `useLatestEntries()`.
   - e2e helpers: `e2e/fixtures/logging.ts` (`seedLogEntry`, `serverEntries`, `expectDayKcal`,
     `mealSection`). The barcode result keeps `data-testid="barcode-result"` on every step.
-- ADRs: `docs/adr/pending-T07-logging-ui.md`.
+- ADRs: 0026 (logging UI conventions). Merged to main.
 - Known gaps: NUT-8 "Keine Zahlen" and training/rest-day targets are not reflected in the Heute
   view yet (T12/T16); `show_calories` is not evaluated. No swipe-to-delete (delete is in the edit
-  sheet).
+  sheet). T08's `SaveMealTemplateButton` is not mounted in the Heute meal sections yet (saving a
+  meal works from the Rezepte → Mahlzeiten tab).
 
 ## T08 — Recipes, saved meals, custom foods
 - Status: done

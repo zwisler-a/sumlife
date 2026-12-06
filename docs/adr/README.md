@@ -29,3 +29,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0023](0023-weight-trend-weekly-summary.md) | Weight trend by time-aware exponential smoothing; rule-based weekly summary | Accepted | T09 |
 | [0024](0024-recipes-saved-meals-custom-foods.md) | Snapshot recipes and saved meals; integrate with Heute through exported components | Accepted | T08 |
 | [0025](0025-account-export-deletion-members.md) | Export as JSON or CSV ZIP, hard account deletion, admin member management without email | Accepted | T10 |
+| [0026](0026-logging-ui.md) | Logging UI conventions (Heute view and add sheet) | Accepted | T07 |

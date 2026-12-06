@@ -1,4 +1,4 @@
-# ADR-NNNN: Logging UI conventions (Heute view and add sheet)
+# ADR-0026: Logging UI conventions (Heute view and add sheet)
 
 - Status: Accepted
 - Date: 2026-12-06
