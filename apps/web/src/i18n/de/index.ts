@@ -8,6 +8,7 @@ import { barcode } from './barcode';
 import { auth } from './auth';
 import { onboarding } from './onboarding';
 import { settings } from './settings';
+import { search } from './search';
 
 export const de = {
   common,
@@ -19,6 +20,7 @@ export const de = {
   auth,
   onboarding,
   settings,
+  search,
 } as const;
 
 export type Messages = typeof de;

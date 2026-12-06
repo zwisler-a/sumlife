@@ -23,7 +23,7 @@ cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
 trap cleanup EXIT INT TERM
 
 echo "==> Starting container on $URL"
-docker run -d --name "$NAME" -e GEMINI_MOCK=1 -p "127.0.0.1:$PORT:8090" "$IMAGE" >/dev/null
+docker run -d --name "$NAME" -e GEMINI_MOCK=1 -e OFF_MOCK=1 -p "127.0.0.1:$PORT:8090" "$IMAGE" >/dev/null
 
 i=0
 until curl -fsS "$URL/api/health" >/dev/null 2>&1; do

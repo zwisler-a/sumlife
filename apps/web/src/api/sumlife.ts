@@ -12,7 +12,15 @@ import {
   type PingResponse,
   type RegisterRequest,
 } from '@sumlife/shared';
-import type { SendOptions } from 'pocketbase';
+import {
+  barcodeSchema,
+  foodListResponseSchema,
+  foodSchema,
+  foodSearchQuerySchema,
+  offSearchQuerySchema,
+  type FoodRecord,
+} from '@sumlife/shared';
+import { ClientResponseError, type SendOptions } from 'pocketbase';
 import type { z } from 'zod';
 import { pb } from './pocketbase';
 
@@ -44,4 +52,50 @@ export function createInvite(): Promise<InviteResponse> {
 /** GET /api/sumlife/household — members and (for admins) open invites (T02). */
 export function fetchHousehold(): Promise<HouseholdResponse> {
   return sumlifeRequest(apiPaths.household, householdResponseSchema, { method: 'GET' });
+}
+
+// ---------------------------------------------------------------- foods & Open Food Facts (T04)
+
+/** GET /api/sumlife/foods/search — catalog + own foods, ranked own → recently used → catalog. */
+export async function searchFoods(
+  q: string,
+  limit?: number,
+  signal?: AbortSignal,
+): Promise<FoodRecord[]> {
+  const query = foodSearchQuerySchema.parse({ q, limit });
+  return sumlifeRequest(apiPaths.foodsSearch, foodListResponseSchema, {
+    method: 'GET',
+    query: { q: query.q, limit: query.limit },
+    signal,
+  });
+}
+
+/**
+ * GET /api/sumlife/off/barcode/:code — product from the catalog cache or Open Food Facts.
+ * Resolves to null when the product is unknown (404), so callers can offer a custom food.
+ */
+export async function lookupBarcode(
+  code: string,
+  signal?: AbortSignal,
+): Promise<FoodRecord | null> {
+  const barcode = barcodeSchema.parse(code);
+  try {
+    return await sumlifeRequest(apiPaths.offBarcode(barcode), foodSchema, {
+      method: 'GET',
+      signal,
+    });
+  } catch (err) {
+    if (err instanceof ClientResponseError && err.status === 404) return null;
+    throw err;
+  }
+}
+
+/** GET /api/sumlife/off/search — German Open Food Facts product search (results are cached). */
+export async function searchOffProducts(q: string, signal?: AbortSignal): Promise<FoodRecord[]> {
+  const query = offSearchQuerySchema.parse({ q });
+  return sumlifeRequest(apiPaths.offSearch, foodListResponseSchema, {
+    method: 'GET',
+    query: { q: query.q },
+    signal,
+  });
 }

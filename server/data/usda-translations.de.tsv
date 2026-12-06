@@ -1,0 +1,1989 @@
+# USDA FoodData Central → German names (T04). Translated by the build agent.
+# Columns (tab-separated): fdcId, German name, optional extra search keywords (synonyms).
+# Lines starting with # are comments. Used by server/scripts/import-usda.mjs.
+# --- Gemüse
+168384	Alfalfasprossen	luzerne
+169205	Artischocke, roh
+169387	Rucola, roh	rauke
+169207	Spargel, aus der Dose, abgetropft
+168390	Spargel, gekocht
+169208	Spargel, tiefgekühlt
+168389	Spargel, grün, roh
+169212	Bambussprossen, aus der Dose
+169210	Bambussprossen, roh
+168574	Dicke Bohnen in der Schote, roh	saubohnen ackerbohnen
+169965	Grüne Bohnen, in der Mikrowelle gegart	fisolen
+169961	Grüne Bohnen, roh	fisolen brechbohnen
+169320	Wachsbohnen, roh
+170375	Rote-Bete-Blätter, roh
+169966	Rote Bete, aus dem Glas, abgetropft	rote rüben
+169146	Rote Bete, gekocht	rote rüben
+169145	Rote Bete, roh	rote rüben
+170481	Borretsch, roh
+170377	Dicke Bohnen, Kerne, roh	saubohnen
+170382	Stängelkohl, gekocht	cima di rapa
+170381	Stängelkohl, roh	cima di rapa
+169392	Chinesischer Brokkoli, gekocht	gai lan
+169404	Chinesischer Brokkoli, roh	gai lan
+169967	Brokkoli, gekocht
+169330	Brokkoliröschen, roh
+170379	Brokkoli, roh
+169331	Brokkolistiele, roh
+169972	Rosenkohl, tiefgekühlt
+170383	Rosenkohl, roh
+169974	Schwarzwurzel (Klette), roh	gobo
+170390	Pak Choi, roh
+169979	Chinakohl, roh
+169976	Weißkohl, gekocht	kraut
+170392	Kimchi
+168572	Chinakohl, gekocht
+169975	Weißkohl, roh	kraut weißkraut
+169977	Rotkohl, roh	blaukraut rotkraut
+170388	Wirsing, roh
+170491	Karottensaft	möhrensaft
+170500	Karotten, getrocknet	möhren
+168568	Babykarotten, roh	möhren
+170394	Karotten, gekocht	möhren mohrrüben
+169983	Karotten, tiefgekühlt	möhren
+170393	Karotten, roh	möhren mohrrüben gelbe rüben
+169985	Maniok, roh	cassava yuca
+168556	Ketchup	tomatenketchup
+170398	Blumenkohl, tiefgekühlt	karfiol
+169389	Grüner Blumenkohl, roh	karfiol
+169986	Blumenkohl, roh	karfiol
+169987	Knollensellerie, gekocht	sellerie
+170400	Knollensellerie, roh	sellerie
+169989	Staudensellerie, gekocht	stangensellerie
+169988	Staudensellerie, roh	stangensellerie
+169991	Mangold, roh
+170402	Chayote, roh
+169993	Zichorienwurzel, roh
+170404	Chicorée, roh
+170075	Schnittlauch, gefriergetrocknet
+169994	Schnittlauch, frisch
+170406	Blattkohl (Collard), roh
+169997	Koriandergrün, frisch	koriander
+169218	Mais mit Paprika, aus der Dose
+168538	Zuckermais, weiß, roh
+169998	Zuckermais, roh	mais maiskolben
+169219	Feldsalat, roh	rapunzel nüsslisalat
+169220	Augenbohnen, frisch
+168407	Gartenkresse, frisch	kresse
+169225	Gurke, geschält
+168409	Gurke	salatgurke
+169226	Löwenzahnblätter, roh
+168411	Edamame, zubereitet
+168410	Edamame, tiefgekühlt
+169229	Aubergine, gekocht
+169892	Aubergine, eingelegt
+169228	Aubergine, roh	melanzani
+168412	Endiviensalat, roh	endivie
+169385	Fenchel, roh
+169230	Knoblauch	knoblauchzehe
+169231	Ingwer, frisch
+169393	Weinblätter, eingelegt
+168575	Weinblätter, roh
+168569	Palmherzen, aus der Dose
+169236	Topinambur, roh
+168581	Mu-Err-Pilze, getrocknet	wolkenohrpilz
+169238	Grünkohl, gekocht
+169239	Grünkohl, tiefgekühlt
+168421	Grünkohl, roh	kale
+168425	Kohlrabi, gekocht
+168424	Kohlrabi, roh
+169246	Lauch, roh	porree
+170485	Lauch, gefriergetrocknet	porree
+168573	Zitronengras
+168427	Linsensprossen
+168429	Kopfsalat, roh	buttersalat
+169247	Römersalat, roh	romanasalat
+169249	Lollo bianco (grüner Blattsalat), roh	pflücksalat
+169248	Eisbergsalat, roh
+168431	Lollo rosso (roter Blattsalat), roh
+168396	Limabohnen, frisch, roh
+169250	Lotuswurzel, roh
+169254	Champignons, aus der Dose, abgetropft	pilze
+168422	Pfifferlinge, roh	pilze eierschwammerl
+169382	Enoki-Pilze, roh
+169403	Maitake-Pilze, roh
+168423	Morcheln, roh
+168580	Austernpilze, roh	austernseitlinge
+169243	Portobello-Pilze, gegrillt	riesenchampignon
+169255	Portobello-Pilze, roh	riesenchampignon
+168437	Shiitake-Pilze, gekocht
+168436	Shiitake-Pilze, getrocknet
+169242	Shiitake-Pilze, roh
+168435	Shiitake-Pilze, gebraten
+169402	Champignons, in der Mikrowelle gegart
+169251	Champignons, roh	pilze
+169253	Champignons, gebraten	pilze
+169256	Senfkohl, roh	senfblätter
+168571	Nopales (Kaktusblätter), roh
+169261	Okra, gekocht
+169262	Okra, tiefgekühlt
+169260	Okra, roh
+170003	Zwiebeln, aus der Dose
+170001	Zwiebeln, gekocht
+170002	Röstzwiebeln, getrocknet	zwiebelflocken
+170412	Zwiebeln, tiefgekühlt
+170000	Zwiebel, roh	zwiebeln
+170005	Frühlingszwiebeln, roh	lauchzwiebeln
+170008	Gemüsezwiebel, roh
+170007	Winterheckenzwiebel, roh
+170004	Zwiebeln, gedünstet
+170486	Petersilie, gefriergetrocknet
+170416	Petersilie, frisch
+170009	Pastinaken, gekocht
+170417	Pastinaken, roh
+170425	Erbsen und Karotten, tiefgekühlt	erbsen möhren
+170019	Erbsen mit Zwiebeln, aus der Dose
+170010	Zuckerschoten, roh	kaiserschoten
+170016	Erbsen, tiefgekühlt	grüne erbsen
+170419	Erbsen, frisch	grüne erbsen
+170422	Erbsensprossen
+169394	Paprika, mild (Bananenpaprika), roh
+169396	Ancho-Chili, getrocknet
+168577	Grüne Chilis, aus der Dose
+168570	Chilischoten, getrocknet
+170497	Grüne Chilischote, roh	peperoni
+170106	Rote Chilischote, roh	peperoni
+169766	Peperoni, eingelegt
+168576	Jalapeños, roh
+169395	Serrano-Chili, roh
+170427	Grüne Paprika, roh	paprikaschote
+170024	Grüne Paprika, gebraten
+169373	Rote Paprika, gefriergetrocknet
+170108	Rote Paprika, roh	paprikaschote
+168550	Rote Paprika, gebraten
+169383	Gelbe Paprika, roh	paprikaschote
+168561	Gurkenrelish, süß
+168558	Gewürzgurken (Dill)	essiggurken
+169379	Saure Gurken	essiggurken
+169378	Süß-saure Gurken	senfgurken
+168559	Paprika (Pimiento), aus der Dose
+168446	Kartoffelmehl	kartoffelstärke
+170092	Kartoffelpuffer	reibekuchen reiberdatschi
+170048	Kartoffel-Kroketten, aus dem Ofen	kroketten
+170047	Kartoffel-Kroketten, tiefgekühlt	kroketten
+169269	Kartoffelsalat, selbst gemacht
+168443	Kartoffelspalten, tiefgekühlt	wedges
+170442	Kartoffelgratin mit Butter	gratin
+170033	Ofenkartoffel ohne Schale
+170093	Ofenkartoffel mit Schale	backkartoffel
+170034	Kartoffelschale, gebacken
+170444	Kartoffeln, aus der Dose
+170026	Kartoffeln, roh
+170036	Rösti, selbst gemacht	hash browns bratkartoffeln
+169768	Kartoffelpüree, verzehrfertig	kartoffelbrei stampf
+170032	Kartoffelschale, roh
+170029	Rote Kartoffeln, roh
+170038	Kartoffelauflauf mit Butter
+169272	Kürbisblätter, roh
+169273	Kürbiskuchenfüllung, aus der Dose
+168450	Kürbispüree, aus der Dose
+168449	Kürbis, gekocht
+168448	Kürbis, roh
+169274	Portulak, roh
+168564	Radicchio, roh
+170095	Radieschensprossen
+168451	Rettich, roh	daikon
+169276	Radieschen, roh
+170081	Weißer Rettich, roh	eiszapfen
+168455	Steckrüben, gekocht
+168454	Steckrüben, roh	kohlrübe
+169277	Schwarzwurzeln, roh
+169278	Schwarzwurzeln, gekocht
+169279	Sauerkraut
+170090	Agar-Agar, getrocknet
+168457	Seetang (Kelp), roh	kombu
+168458	Nori-Algen, roh	nori
+170495	Spirulina, getrocknet
+170496	Wakame, roh
+170082	Schalotten, gefriergetrocknet
+170499	Schalotten, roh
+169282	Grüne Sojabohnen, roh
+170494	Spinatsoufflé
+168463	Spinat, gekocht	blattspinat
+168462	Spinat, roh	blattspinat babyspinat
+169289	Patisson-Kürbis, roh
+168472	Eichelkürbis, roh
+169295	Butternut-Kürbis, roh
+168476	Hubbard-Kürbis, gebacken
+169298	Spaghettikürbis, roh
+168565	Mini-Zucchini, roh
+168016	Süßkartoffel-Kroketten, tiefgekühlt
+169305	Süßkartoffelpüree, aus der Dose
+169306	Süßkartoffeln, tiefgekühlt
+168482	Süßkartoffel, roh	batate
+168486	Taro, gekocht
+169308	Taro, roh
+168566	Tomatillos, roh
+170461	Tomatenpulver
+170054	Tomatensauce, aus der Dose	passata
+170501	Tomaten, gehackt, aus der Dose	stückige tomaten dosentomaten
+170456	Grüne Tomaten, roh
+170502	Orange Tomaten, roh
+170050	Tomaten, gekocht
+168567	Getrocknete Tomaten
+170096	Gelbe Tomaten, roh
+170468	Rübstiel, tiefgekühlt
+170061	Rübstiel, roh	stielmus
+170058	Mairübchen, gekocht	weiße rübe
+170465	Mairübchen, roh	weiße rübe teltower rübchen
+170063	Gemüsesaft	gemüsecocktail
+168583	Wasabi, frisch
+170068	Brunnenkresse, roh
+170071	Yamswurzel, roh
+170073	Yambohne (Jicama), roh
+169222	Spargelbohnen, roh
+167717	Hefeextrakt (Brotaufstrich)	vegemite marmite
+# --- Obst
+167793	Apfel, Fuji, mit Schale
+168204	Apfel, Gala, mit Schale
+168202	Apfel, Golden Delicious, mit Schale
+168203	Apfel, Granny Smith, mit Schale
+168201	Apfel, Red Delicious, mit Schale
+171688	Apfel	äpfel
+171689	Apfel, geschält
+171696	Apfelmus, gesüßt
+167768	Aprikosen, aus der Dose, abgetropft	marillen
+173941	Aprikosen, getrocknet	marillen trockenobst
+171703	Aprikosen, tiefgekühlt, gesüßt	marillen
+171697	Aprikose	marille
+171705	Avocado
+173945	Bananen, getrocknet (Pulver)	bananenpulver
+173944	Banane
+171710	Brombeeren, tiefgekühlt
+173946	Brombeeren
+168179	Heidelbeeren, aus der Dose, abgetropft	blaubeeren
+168158	Heidelbeeren, getrocknet, gesüßt	blaubeeren
+173950	Heidelbeeren, tiefgekühlt	blaubeeren
+171711	Heidelbeeren	blaubeeren
+173949	Wilde Heidelbeeren, tiefgekühlt	blaubeeren
+167781	Kandierte Früchte	belegfrüchte
+171715	Karambole (Sternfrucht)
+173953	Cherimoya
+173954	Sauerkirschen	weichseln
+171719	Süßkirschen	kirschen
+171708	Sauerkirschen, getrocknet, gesüßt
+167807	Sauerkirschsaft
+168195	Clementine	mandarine
+171723	Cranberrys, getrocknet, gesüßt	moosbeeren
+171722	Cranberrys, frisch	moosbeeren
+168117	Cranberrysaft, ungesüßt
+173961	Cranberrysauce
+173963	Schwarze Johannisbeeren	cassis ribisel
+173964	Rote Johannisbeeren	ribisel
+171724	Korinthen
+171726	Datteln, getrocknet
+168191	Medjool-Datteln
+171727	Holunderbeeren
+168176	Feijoa
+173022	Feigen, aus der Dose
+174665	Feigen, getrocknet	trockenfeigen
+173021	Feige, frisch
+168178	Obstsalat (Fruchtcocktail), aus der Dose
+173032	Goji-Beeren, getrocknet
+173030	Stachelbeeren
+173039	Grapefruitsaft, frisch
+173033	Grapefruit	pampelmuse
+174673	Rosa Grapefruit
+173040	Muskadinertrauben
+173043	Physalis	kapstachelbeere andenbeere
+173044	Guave
+167791	Kiwano (Horngurke)
+174687	Jackfrucht
+168151	Jujube (Chinesische Dattel)
+168153	Kiwi
+168154	Kumquats
+167748	Zitronensaft aus Konzentrat
+167747	Zitronensaft, frisch gepresst
+167749	Zitronenschale	zitronenabrieb
+167746	Zitrone, ohne Schale	zitronen
+168157	Limettensaft, abgefüllt
+168156	Limettensaft, frisch gepresst
+168155	Limette
+169087	Litschis, getrocknet
+169086	Litschis	lychee
+169089	Longan
+169908	Japanische Wollmispel	loquat
+167785	Mangonektar
+169091	Mango, getrocknet, gesüßt
+169910	Mango
+169090	Mangostane, aus der Dose
+167766	Cocktailkirschen
+169092	Cantaloupe-Melone	zuckermelone
+169911	Honigmelone
+169913	Maulbeeren
+169914	Nektarine
+169096	Grüne Oliven, eingelegt
+169094	Schwarze Oliven, aus der Dose
+169099	Orangensaft, ungesüßt	o-saft
+169100	Orangensaft aus Konzentrat, gekühlt	o-saft
+169098	Orangensaft, frisch gepresst	o-saft
+169103	Orangenschale	orangenabrieb
+167792	Orangen-Ananas-Saft
+169104	Orangen-Grapefruit-Saft
+169097	Orange	apfelsine
+169917	Navel-Orange
+169926	Papaya
+169108	Passionsfrucht	maracuja
+169110	Maracujasaft
+168181	Pfirsiche, aus der Dose, abgetropft
+169930	Pfirsiche im eigenen Saft, aus der Dose
+169934	Pfirsiche, getrocknet
+169116	Pfirsiche, tiefgekühlt, gesüßt
+169928	Pfirsich
+168177	Nashi-Birne
+168182	Birnen, aus der Dose, abgetropft
+169936	Birnen im eigenen Saft, aus der Dose
+169121	Birnen, getrocknet
+169118	Birne
+167776	Birne, Williams Christ
+169942	Kaki, getrocknet
+169941	Kaki	sharonfrucht
+167767	Ananas im eigenen Saft, abgetropft
+169126	Ananas, aus der Dose, mit Saft
+169124	Ananas
+168216	Kochbanane, gekocht
+168199	Kochbanane, frittiert
+168215	Kochbanane, roh
+168183	Pflaumen, aus der Dose, abgetropft
+168162	Trockenpflaumen	backpflaumen
+169949	Pflaume	zwetschge zwetschke
+167787	Granatapfelsaft
+169134	Granatapfel
+167750	Kaktusfeige
+167753	Pflaumensaft
+167754	Pomelo
+168163	Quitte
+168165	Rosinen	sultaninen
+168164	Sultaninen, hell	rosinen
+167757	Himbeeren, tiefgekühlt, gesüßt
+168209	Himbeeren, tiefgekühlt
+167809	Himbeerpüree
+167755	Himbeeren
+168168	Rhabarber, tiefgekühlt
+167758	Rhabarber
+168174	Erdbeeren, tiefgekühlt, gesüßt
+168173	Erdbeeren, tiefgekühlt
+167762	Erdbeeren
+167763	Tamarinde
+169925	Mandarinensaft
+169106	Mandarinen, aus der Dose	mandarinorangen
+169105	Mandarine
+167765	Wassermelone
+# --- Milchprodukte und Eier
+173430	Butter, ungesalzen	süßrahmbutter
+173412	Butterreinfett	butterschmalz
+171314	Ghee (geklärte Butter)	butterschmalz
+173410	Butter, gesalzen	salzbutter
+172200	Käsesauce, selbst gemacht
+169081	Frischkäsezubereitung
+171254	Schmelzkäse (Scheiben)	toastkäse scheiblettenkäse
+172198	Mozzarella-Ersatz (Analogkäse)
+172175	Blauschimmelkäse	gorgonzola
+172177	Brie
+172178	Camembert
+173414	Cheddar
+171292	Cheddar, fettreduziert
+170899	Cheddar in Scheiben
+173416	Colby-Käse
+172180	Hüttenkäse mit Früchten	cottage cheese
+173417	Hüttenkäse, 1 % Fett	cottage cheese körniger frischkäse
+172182	Hüttenkäse, 2 % Fett	cottage cheese körniger frischkäse
+173418	Frischkäse, Doppelrahmstufe	philadelphia
+172207	Frischkäse, fettfrei
+169079	Frischkäse, fettarm
+173419	Edamer
+173420	Feta	schafskäse
+170843	Fontina
+172223	Queso fresco
+171240	Gjetost (norwegischer Braunkäse)
+172197	Ziegenkäse, hart
+173433	Ziegenkäse, halbfest
+173435	Ziegenfrischkäse	ziegenkäse
+171241	Gouda	käse
+171242	Gruyère	greyerzer
+171243	Limburger
+173439	Schnittkäse, fettarm
+170844	Monterey Jack
+170847	Mozzarella, fettreduziert
+170845	Mozzarella
+171245	Münsterkäse
+171246	Neufchâtel (Frischkäse)
+171247	Parmesan, gerieben
+170848	Parmesan	parmigiano
+173431	Parmesan, gehobelt
+170855	Schmelzkäse, Schweizer Art
+170850	Provolone
+171248	Ricotta, halbfett
+170851	Ricotta
+171249	Pecorino Romano	pecorino
+171250	Roquefort
+171251	Emmentaler	schweizer käse
+168141	Emmentaler, fettarm
+170852	Tilsiter
+171263	Kaffeeweißer, Pulver
+168097	Kaffeeweißer, flüssig
+171255	Kaffeesahne, 10 % Fett	half and half
+170859	Schlagsahne, 36 % Fett	sahne schlagrahm
+170857	Kaffeesahne, 20 % Fett	kaffeerahm
+170858	Schlagsahne, 30 % Fett	sahne schlagrahm
+171257	Saure Sahne	schmand sauerrahm
+171256	Saure Sahne, fettreduziert	sauerrahm
+170860	Sprühsahne	sahne aus der dose
+170868	Schlagcreme, tiefgekühlt (pflanzlich)
+173461	Dulce de Leche	milchkaramell
+173462	Ei-Ersatz, flüssig
+172204	Eiklarpulver
+172183	Eiweiß, roh	eiklar
+173423	Spiegelei	ei gebraten
+173424	Ei, hart gekocht	gekochtes ei frühstücksei
+172185	Omelett
+172186	Ei, pochiert	verlorenes ei
+172187	Rührei
+172188	Volleipulver
+171287	Ei, roh	hühnerei eier
+173428	Eigelbpulver
+172184	Eigelb, roh	eidotter
+171258	Eierlikör-Milch (Eggnog)
+171305	Eis am Stiel mit Schokolade und Nüssen	magnum
+173466	Eis am Stiel mit Schokoladenüberzug
+172226	Eis-Sandwich
+171306	Eistüte (Cornetto-Art)	cornetto
+173465	Softeis, Schokolade
+170883	Milchshake, Schokolade
+170884	Milchshake, Vanille
+171274	Buttermilchpulver
+172225	Buttermilch
+171275	Gezuckerte Kondensmilch
+171280	Büffelmilch
+170882	Schafsmilch
+171281	Molkenpulver, sauer
+170885	Sauermolke
+171283	Süßmolkenpulver
+171282	Süßmolke	molke
+170905	Griechischer Joghurt mit Früchten
+170903	Griechischer Joghurt, fettarm
+170894	Griechischer Joghurt, 0,2 % Fett	skyr
+171304	Griechischer Joghurt, 10 % Fett
+171300	Griechischer Joghurt Erdbeere, fettarm
+170907	Griechischer Joghurt Vanille, fettarm
+170886	Naturjoghurt, 1,5 % Fett	joghurt
+170887	Magermilchjoghurt, 0,1 % Fett	joghurt
+171284	Naturjoghurt, 3,5 % Fett	joghurt vollmilchjoghurt
+170888	Vanillejoghurt, fettarm
+171286	Fruchtjoghurt, fettarm	joghurt
+172208	Schokoladenjoghurt, fettfrei
+173443	Saure Sahne, light
+# --- Backwaren
+172664	Bagel, Zimt-Rosine
+174901	Bagel mit Ei
+171852	Mehrkornbagel
+167533	Vollkornbagel
+174907	Brot, Boston Brown (Dose)
+167944	Käsebrot
+171849	Zimtbrot
+172673	Hefezopf (Eierbrot)	brioche
+172675	Baguette	weißbrot französisch sauerteig
+174913	Ciabatta (italienisches Weißbrot)
+168013	Mehrkornbrot	vollkornbrot körnerbrot
+172678	Haferbrot
+174916	Vollkorn-Pita
+167943	Kartoffelbrot
+174917	Eiweißbrot	low carb brot
+174918	Pumpernickel
+172680	Rosinenbrot	rosinenstuten
+174920	Roggenbrot, kalorienreduziert
+172684	Roggenmischbrot	roggenbrot
+172685	Roggenmischbrot, getoastet
+174929	Grissini	brotstangen
+174930	Semmelbrösel-Füllung (Trockenmischung)
+172686	Weizenmischbrot	graubrot
+171850	Brot aus gekeimtem Weizen
+172687	Weizenmischbrot, getoastet
+167532	Weizentoast, hell
+172699	Käsekuchen-Streuselkuchen
+174937	Früchtekuchen
+172701	Lebkuchen, Backmischung
+167940	Zimtschnecken mit Zuckerguss	zimtschnecke
+171866	Schokoladen-Gebäckstangen	mikado
+172714	Schokoladenwaffeln
+171847	Kokosmakronen
+172721	Feigenriegel (Gebäck)
+172722	Glückskekse
+174956	Ingwerkekse	gingersnaps
+171867	Butterkekse (Marie)	kekse
+174963	Haferkekse mit Rosinen	cookies
+172737	Doppelkekse mit Vanillecreme	oreo
+172739	Knäckebrot, Roggen	knäckebrot
+174975	Käsecracker
+174098	Goldfischli-Cracker
+172740	Matzen
+172742	Vollkorn-Matzen
+172822	Zwieback (Melba-Toast)	zwieback
+174980	Milchcracker
+171838	Mehrkorncracker
+174981	Zwieback	rusk
+171856	Wassercracker
+174985	Weizencracker
+172749	Vollkorncracker
+174986	Windbeutel (ungefüllt)	brandteig
+174988	Apfelcroissant
+174987	Buttercroissant	croissant hörnchen
+174989	Käsecroissant
+172751	Croûtons
+172752	Croûtons, gewürzt
+172754	Käseplunder	plundergebäck
+172753	Zimtplunder	plundergebäck
+167939	Knoblauchbrot, tiefgekühlt	knoblauchbaguette
+175000	Eiswaffel (Hörnchen)
+175040	Natron	backsoda
+175041	Weinstein-Backpulver	weinstein
+172767	Blaubeermuffin	muffin
+172761	Englische Muffins	toastbrötchen
+172762	Englische Muffins, Vollkorn
+172769	Haferkleie-Muffin
+174086	Pfannkuchen, fettreduziert	pancakes
+172791	Filoteig	yufka strudelteig
+175012	Gedeckter Apfelkuchen	apple pie
+175020	Pfirsichkuchen
+172786	Pekannusskuchen	pecan pie
+175027	Milchbrötchen	brötchen
+175029	Roggenbrötchen	brötchen semmel
+174107	Süße Brötchen	rosinenbrötchen
+175030	Weizenbrötchen	brötchen semmel weck schrippe
+172794	Vollkornbrötchen	brötchen
+172795	Baguettebrötchen	brötchen
+175031	Kaisersemmel	brötchen semmel
+168126	Pumpernickelbrötchen
+175032	Apfelstrudel
+175033	Quarkplunder	quarktasche
+172800	Taco-Schalen
+172801	Toaster-Gebäck mit Zimt	pop tarts
+167525	Tostadas (Maisfladen)
+172802	Wan-Tan-Teigblätter	frühlingsrollenteig
+# --- Süßwaren
+167568	Backschokolade, ungesüßt	kakaomasse
+167972	Butterscotch-Bonbons	karamellbonbons
+167974	Karamellbonbons	toffee kaubonbons
+169634	Schokolierte Kaffeebohnen
+167580	Fudge mit Nüssen
+167989	Fruchtgummi	gummibärchen weingummi
+167996	Halva	halwa
+167990	Bonbons	hartkaramellen lutscher
+167991	Jelly Beans
+167995	Marshmallows	mäusespeck
+167587	Vollmilchschokolade	schokolade milchschokolade
+168001	Schokoerdnüsse
+169576	Schokorosinen
+168754	Vollmilchschokolade mit Mandeln	nussschokolade
+169060	Nougat mit Mandeln	türkischer honig
+169585	Erdnussriegel
+167976	Zartbitterschokolade (Halbbitter)	schokolade
+169588	Sesamkrokant	sesamriegel
+170656	Dragierte Mandeln	zuckermandeln
+167571	Weiße Schokolade	schokolade
+168771	Kaugummi
+169882	Kaugummi, zuckerfrei
+168000	Nuss-Nougat-Creme	nutella schokoaufstrich
+170271	Zartbitterschokolade 45–59 % Kakao	schokolade
+170272	Bitterschokolade 60–69 % Kakao	zartbitter schokolade
+170273	Bitterschokolade 70–85 % Kakao	zartbitter schokolade
+169593	Kakaopulver, ungesüßt	backkakao
+169602	Karamellpudding (Flan), Pulver	creme caramel
+169632	Fruchteis am Stiel
+168813	Wassereis	eis am stiel
+168104	Frozen Joghurt, Schokolade
+168105	Frozen Joghurt	frozen yogurt
+168816	Apfelkraut	apfelbutter
+167953	Fruchtsirup
+168775	Götterspeise, Pulver	wackelpudding
+169599	Gelatine, Pulver
+169640	Honig	bienenhonig
+168809	Schokoladeneis	eiscreme speiseeis
+167585	Schokoladeneis, light
+167981	Softeis, Vanille
+168810	Erdbeereis	eiscreme speiseeis
+167575	Vanilleeis	eiscreme speiseeis
+167572	Vanilleeis, light
+167573	Vanilleeis, Premium
+169641	Konfitüre	marmelade
+170645	Aprikosenkonfitüre	marillenmarmelade
+169642	Gelee	fruchtgelee
+168819	Orangenmarmelade
+168820	Melasse	zuckerrübensirup
+168821	Pektin (Geliermittel)	gelierzucker
+168822	Apfelkuchenfüllung, aus der Dose
+168824	Kirschfüllung, aus der Dose
+168778	Schokoladenpudding	pudding
+168782	Milchreis, verzehrfertig
+169614	Tapiokapudding
+169608	Vanillepudding	pudding
+167577	Orangensorbet	sorbet
+167541	Fruchtleder (Fruchtrollen)
+170674	Rohrohrzucker	brauner zucker
+168833	Brauner Zucker
+169655	Zucker	haushaltszucker kristallzucker
+169658	Ahornzucker
+169656	Puderzucker
+170679	Stevia, Pulver	süßstoff
+170277	Agavendicksaft	agavensirup
+170276	Ahornsirup
+168835	Schokoladensauce
+168836	Zuckerrohrsirup, dunkel
+168088	Grenadinesirup
+169660	Malzsirup	malzextrakt
+169661	Ahornsirup (Grad A)
+169878	Sirup, zuckerfrei
+169578	Pancake-Sirup
+168841	Karamellsauce
+169664	Marshmallow-Creme
+168758	Erdbeersauce
+# --- Snacks
+174650	Milch-Müsliriegel
+169685	Karamellpopcorn	popcorn
+170253	Kartoffelchips, fettreduziert	chips
+169064	Laugenbrezel	brezel breze
+173161	Reiscracker
+173156	Schokobrezeln
+173150	Bagel-Chips
+168849	Bananenchips
+167536	Beef Jerky	trockenfleisch
+168850	Rauchwurst-Snack (Kabanos)	kabanossi
+173155	Vollkornreis-Chips
+168857	Maiswaffeln
+173146	Müsli-Bites
+173142	Kochbananenchips
+167958	Japanischer Reiscracker-Mix
+173157	Wasabi-Erbsen
+173147	Pita-Chips
+167959	Popcorn, heißluftgepoppt, gesalzen
+170246	Popcorn, heißluftgepoppt	popcorn
+167960	Käsepopcorn
+174778	Mikrowellenpopcorn, fettarm
+167961	Schweinekrusten	chicharrones
+167962	Kartoffelchips, Barbecue	chips
+169682	Kartoffelchips, Käse	chips
+174805	Kartoffelchips, leicht gesalzen	chips
+169677	Kartoffelchips, gesalzen	chips
+170649	Kartoffelchips, ungesalzen	chips
+167963	Kartoffelchips, Sour Cream & Onion	chips
+168854	Kartoffelsticks	chipsletten
+169679	Reiswaffeln (Vollkornreis, Mais)	reiswaffel
+168855	Reiswaffeln (Vollkornreis, Roggen)	reiswaffel
+167966	Reiscracker, Vollkornreis
+173160	Krabbenchips
+173140	Sojachips
+174783	Süßkartoffelchips
+168137	Tortillachips, gebacken	nachos
+167559	Tortillachips, Käse	nachos doritos
+167970	Tortillachips, Taco	nachos
+167561	Studentenfutter	trail mix nussmischung
+170654	Studentenfutter, ungesalzen
+167968	Tropenmischung (Trockenfrüchte, Nüsse)
+174796	Gemüsechips
+173152	Maniokchips
+173143	Tortillachips, gesalzen	nachos
+167542	Müsliriegel, knusprig	granola riegel
+167543	Müsliriegel mit Mandeln
+# --- Getränke
+168749	Bier, light	leichtbier
+168746	Bier (Pils, Lager)	pils helles lager
+174817	Rum
+174818	Wodka
+174819	Whisky
+175098	Kaffeelikör mit Sahne	baileys
+175097	Kaffeelikör
+174141	Alkoholische Limonade	alcopop
+168752	Piña Colada
+167723	Sake (Reiswein)
+173662	Whiskey Sour
+169070	Kochwein
+173176	Dessertwein, süß	portwein likörwein
+175112	Dessertwein, trocken	sherry
+173185	Wein	tafelwein
+173190	Rotwein	wein
+174837	Weißwein	wein
+171908	Roséwein	wein
+171906	Starkbier	bockbier
+174820	Mandeldrink, Schokolade
+174832	Mandeldrink, ungesüßt	mandelmilch
+174842	Mineralwasser mit Kohlensäure	sprudel sodawasser
+174852	Cola	coca cola
+174851	Cola, koffeinfrei
+174846	Ginger Ale
+173205	Zitronenlimonade	sprite limo
+174854	Orangenlimonade	fanta limo
+171871	Root Beer
+171869	Tonic Water
+174117	Schokoladensirup
+174118	Kakao mit Vollmilch (aus Sirup)	schokomilch
+174122	Kakaogetränkepulver	kaba nesquik
+174123	Kakao, mit Wasser zubereitet	trinkschokolade
+174831	Kokoswasser
+171890	Kaffee, schwarz	filterkaffee
+174134	Instantkaffee mit Zichorie	caro
+173214	Cranberry-Saftgetränk
+174140	Cranberry-Apfel-Saftgetränk
+174821	Energydrink	red bull
+174822	Energydrink, zuckerfrei
+171916	Traubensaftgetränk
+171941	Horchata
+174858	Limonadenpulver
+174866	Malzgetränkepulver, Schokolade	ovomaltine
+169044	Orangensaftgetränk
+173235	Orangengetränkepulver
+173181	Sojaproteinpulver	proteinpulver
+173180	Whey-Proteinpulver	proteinpulver eiweißpulver
+171942	Reisdrink, ungesüßt	reismilch
+174144	Eistee, schwarz
+171946	Hibiskustee	malventee
+174120	Oolong-Tee	tee
+173647	Leitungswasser	wasser trinkwasser
+173177	Whey-Isolat	proteinpulver
+174157	Alkoholfreier Wein
+173199	Cream Soda
+173216	Limonadenkonzentrat
+174863	Malzbier	alkoholfreies bier
+174158	Mineralwasser, still	wasser tafelwasser
+174869	Erdbeermilchpulver
+173226	Vanille-Milchshake (Fast Food)
+# --- Fette und Öle
+172345	Speckfett
+172344	Halbfettbutter	butter light
+171400	Rindertalg
+173564	Hühnerfett
+173572	Gänseschmalz
+173577	Lebertran
+172343	Lachsöl
+171401	Schweineschmalz	schmalz
+173589	Halbfettmargarine	margarine
+167736	Mayonnaise, cholesterinfrei
+167695	Vegane Mayonnaise (mit Tofu)
+171031	Mandelöl
+173573	Avocadoöl
+172336	Rapsöl	öl
+171421	Kakaobutter
+171412	Kokosöl	kokosfett
+167702	Leinöl
+171028	Traubenkernöl
+171427	Haselnussöl
+172337	Senföl
+171413	Olivenöl	öl
+171015	Palmöl
+171410	Erdnussöl
+171013	Reiskeimöl
+171016	Sesamöl
+171426	Sojalecithin	lecithin
+171411	Sojaöl
+171030	Walnussöl
+171014	Weizenkeimöl
+171046	Honig-Senf-Dressing, fettfrei
+171045	Caesar-Dressing, fettfrei
+169877	Caesar-Dressing, kalorienreduziert
+169056	Krautsalat-Dressing
+171416	French Dressing, selbst gemacht
+173594	Salatmayonnaise, light	miracel whip
+171009	Mayonnaise	mayo
+171005	Russisches Dressing
+169875	Süß-Sauer-Dressing
+172332	Pflanzenfett (gehärtet)	palmin
+167691	Streichfett, kalorienreduziert	margarine
+171422	Palmkernöl
+# --- Wurst und Aufschnitt
+171639	Putenbacon, gebraten
+174592	Putenbacon, roh
+170604	Bündnerfleisch (Rinderschinken, getrocknet)	bresaola
+170204	Pastrami (Rind)
+171616	Bierwurst	bierschinken
+171618	Blutwurst	rotwurst
+172012	Fleischwurst, Rind	lyoner
+172013	Fleischwurst	lyoner gelbwurst
+167685	Fleischwurst, fettarm
+173857	Putenfleischwurst
+172957	Hähnchenbratwurst
+171620	Bratwurst, gebraten	rostbratwurst
+174595	Kalbsbratwurst	weißwurst
+171621	Braunschweiger Leberwurst	leberwurst
+173858	Hähnchenaufstrich
+174614	Rindswürstchen, erhitzt	wiener würstchen
+173862	Rindswürstchen	wiener würstchen
+171624	Geflügelwürstchen	geflügelwiener
+172968	Wiener Würstchen	frankfurter würstchen hot dog
+174615	Wiener Würstchen, erhitzt	frankfurter würstchen
+172964	Frankfurter Würstchen (Schwein)	wiener
+171625	Putenwürstchen
+171628	Schinken-Käse-Rolle (Aufschnitt)
+171627	Kochschinken, gehackt (Formfleisch)
+173865	Schinkenwurst
+171630	Presskopf (Sülze)	schwartenmagen
+173869	Leberkäse	fleischkäse
+173870	Leberwurst	streichwurst
+174596	Leberwurst, streichfähig
+174571	Frühstücksfleisch, Dose	spam
+174573	Mortadella
+172959	Rinderpastrami, mager
+172927	Putenpastrami
+172928	Hühnerleberpastete	leberpastete
+172967	Trüffelpastete
+174574	Pfefferbraten-Aufschnitt
+174577	Krakauer	polnische wurst
+172935	Salami, gekocht
+172936	Salami, gekocht (Rind und Schwein)
+172937	Putensalami
+172938	Salami, luftgetrocknet	hartwurst
+174603	Italienische Salami	milano salami
+174583	Fleischsalat-Aufstrich
+# --- Geflügel
+171515	Hähnchen-Nuggets, paniert, roh	chicken nuggets
+171513	Hähnchen-Burger-Patty, gebraten
+171057	Hühnerklein, roh	innereien
+171447	Hähnchenfleisch mit Haut, roh	hähnchen huhn
+171052	Hähnchenfleisch ohne Haut, roh	hähnchen huhn
+171452	Hähnchenhaut, roh
+171110	Hähnchenfleisch, aus der Dose
+173645	Kapaun, roh
+171507	Stubenküken mit Haut, roh
+171119	Hühnerfüße, gekocht
+171456	Hühnermagen, roh
+171116	Hähnchenhackfleisch, roh	hähnchenhack
+171458	Hühnerherzen, roh
+171060	Hühnerleber, roh	geflügelleber
+172402	Suppenhuhn, Fleisch, roh
+172400	Suppenhuhn mit Haut, roh
+169905	Taube, gegart
+174467	Entenleber, roh
+172408	Ente mit Haut, roh
+172410	Entenfleisch ohne Haut, roh	ente
+174468	Wildente, roh
+174470	Gans mit Haut, roh
+172413	Gänsefleisch ohne Haut, roh	gans
+172415	Gänseleber, roh
+172416	Perlhuhn, roh
+174481	Straußenhackfleisch, roh
+172845	Straußenfilet, roh
+171100	Gänseleberpastete	foie gras
+174474	Fasanenbrust, roh
+169903	Fasan, gegart
+172829	Wachtelbrust, roh
+169902	Wachtel, gegart
+172418	Wachtel mit Haut, roh
+171500	Putenfleisch in Soße, tiefgekühlt
+171103	Puten-Sticks, paniert, frittiert
+171486	Putenleber, roh
+171101	Putenfleisch, aus der Dose
+171488	Putenkeule (dunkles Fleisch) mit Haut, roh	pute truthahn
+171506	Putenhackfleisch, gebraten	putenhack
+172847	Putenhackfleisch, fettfrei, roh	putenhack
+171505	Putenhackfleisch, roh	putenhack
+171490	Putenbrust (helles Fleisch), roh	pute truthahn
+171081	Pute mit Haut, roh	truthahn
+171480	Putenfleisch ohne Haut, roh	truthahn
+171082	Putenhaut, gebraten
+# --- Schwein
+168383	Kasseler-Aufschnitt, gebraten	canadian bacon
+167869	Kasseler-Aufschnitt	lachsschinken
+168377	Schweinerippchen, gebraten (mager)	spareribs
+168324	Speckfett, ausgelassen	griebenschmalz
+167914	Bacon, im Ofen gebacken	frühstücksspeck
+168321	Bacon, in der Mikrowelle gegart	frühstücksspeck
+168322	Bacon, gebraten	frühstücksspeck bacon
+168277	Bacon (Frühstücksspeck), roh	speck
+168296	Kochschinken, erhitzt	schinken
+168295	Kochschinken	schinken gekochter schinken
+167885	Dosenschinken
+168287	Pökelspeck	salzspeck
+167879	Schweineschulter, gepökelt, gebraten
+167811	Rückenspeck, roh	fettspeck
+168299	Schweinerippchen, roh	spareribs
+167812	Schweinebauch, roh	bauchfleisch
+167903	Schweinehackfleisch, gebraten	hackfleisch gehacktes
+167902	Schweinehackfleisch, roh	hackfleisch mett gehacktes
+168222	Schweinekeule, roh	schweinefleisch
+168312	Schweinefilet, roh	schweinelende
+167818	Schweinelachs (Kotelettstrang), roh	schweinerücken kotelett
+168255	Schweineschulter, roh	schäufele
+167854	Spareribs, geschmort
+169178	Spareribs, gegrillt
+167853	Spareribs, roh
+167859	Schweinefüße, roh	eisbein
+168267	Schweineherz, roh
+168270	Schweinenieren, roh
+167862	Schweineleber, roh
+168275	Schweinezunge, roh
+168372	Schweinehackfleisch, 16 % Fett, roh	hackfleisch
+169190	Schweinehackfleisch, mager, roh	hackfleisch
+168374	Schweinehackfleisch, 16 % Fett, gebraten
+169157	Eisbein, gepökelt	schweinshaxe
+# --- Rind
+171203	Rindergulasch-Fleisch, geschmort	gulasch
+171206	Rindergulasch-Fleisch, roh	gulasch rindfleisch
+170200	Corned Beef, gegart
+170199	Corned Beef (gepökelte Rinderbrust), roh
+168608	Rinderhackfleisch, Weiderind, roh	hackfleisch
+169429	Rinder-Strip-Steak, Weiderind, roh	roastbeef rumpsteak
+168652	Rinderhackfleisch, 30 % Fett, roh	hackfleisch
+174037	Rinderhackfleisch, 25 % Fett, roh	hackfleisch
+171799	Rinderhackfleisch, 20 % Fett, gebraten	hackfleisch
+171797	Hamburger-Patty, 20 % Fett, gegrillt	frikadelle
+174036	Rinderhackfleisch, 20 % Fett, roh	hackfleisch
+174034	Rinderhackfleisch, 15 % Fett, gebraten	hackfleisch
+171796	Rinderhackfleisch, 15 % Fett, roh	hackfleisch
+174033	Hamburger-Patty, 15 % Fett, gebraten	frikadelle
+171794	Rinderhackfleisch, 10 % Fett, gebraten	hackfleisch
+174030	Rinderhackfleisch, 10 % Fett, roh	hackfleisch tatar
+171795	Hackbraten (Rind, 10 % Fett)	falscher hase
+173110	Rinderhackfleisch, 7 % Fett, roh	hackfleisch
+171790	Rinderhackfleisch, 5 % Fett, roh	tatar schabefleisch
+174028	Rinderhackfleisch, 5 % Fett, gebraten
+169447	Hamburger-Patty, tiefgekühlt, gegrillt
+172161	Rinderhackfleisch, gebraten	hackfleisch
+174746	Flanksteak (Rind), roh	bavette
+174726	Rinderoberschale, roh	rouladenfleisch
+173109	Rinderfilet, roh	filetsteak
+173107	Rinder-Roastbeef (Striploin), roh	entrecote rumpsteak
+174750	Rinderhüfte, roh	hüftsteak
+173093	Kalbsbries, roh
+170600	Rindfleisch, dünn geschnitten (Formfleisch)
+169448	Rinderherz, gekocht
+168625	Rinderherz, roh
+169449	Rinderniere, roh
+168626	Rinderleber, geschmort
+168627	Rinderleber, gebraten
+169451	Rinderleber, roh
+170193	Rindernierenfett	nierenfett talg
+170598	Rinderzunge, gekocht	ochsenzunge
+170196	Rinderzunge, roh
+174769	Kutteln, gekocht	pansen
+170599	Kutteln, roh	pansen
+# --- Lamm, Kalb, Wild
+173847	Bisonhackfleisch, gebraten
+175293	Bisonhackfleisch, roh
+175297	Wildschwein, roh
+175299	Wasserbüffel, roh
+175085	Hirsch, gebraten	reh wild
+172602	Hirschhackfleisch, roh
+173855	Hirsch, roh	reh wild rehfleisch
+175301	Elch (Wapiti), roh
+175303	Ziegenfleisch, roh
+175304	Ziegenfleisch, gebraten
+175087	Pferdefleisch, gebraten
+175086	Pferdefleisch, roh
+174347	Wildkaninchen, roh	kaninchen hase
+172544	Lammhackfleisch, gegrillt
+174370	Lammhackfleisch, roh	lamm
+175291	Kalbshackfleisch, gegrillt
+175290	Kalbshackfleisch, roh	kalb
+173823	Kalbslende, roh	kalbsrücken kalb
+175275	Kalbskotelett, roh
+172648	Kalbshaxe, roh	ossobuco
+# --- Frühstückscerealien
+171646	Granola, selbst gemacht	knuspermüsli crunchy
+169077	Früchtemüsli mit Nüssen, gesüßt	müsli
+173896	Weizenkeime, geröstet
+171655	Maisgrieß, gekocht	polenta grits
+171654	Maisgrieß, trocken	polenta grits
+171668	Weizenvollkornbrei, gekocht
+171667	Weizenvollkorngrieß, trocken
+167724	Hirse, gepufft	puffhirse
+# --- Hülsenfrüchte
+169893	Vegane Speckwürfel
+172439	Veganer Bacon
+173727	Adzukibohnen, getrocknet
+175185	Baked Beans mit Speck
+173731	Baked Beans, selbst gemacht	weiße bohnen in tomatensauce
+175186	Schwarze Bohnen, getrocknet
+173734	Schwarze Bohnen, getrocknet (Turtle)
+173747	Weiße Bohnen, aus der Dose
+173745	Weiße Bohnen (Navy), getrocknet
+174286	Pintobohnen, aus der Dose
+175199	Pintobohnen, getrocknet
+175204	Weiße Bohnen, abgetropft, aus der Dose	cannellini
+175202	Weiße Bohnen, getrocknet	cannellini
+173754	Dicke Bohnen, aus der Dose	saubohnen
+175205	Dicke Bohnen, getrocknet	saubohnen favabohnen
+173755	Johannisbrotkernmehl (Carobmehl)
+169886	Vegetarisches Hähnchen-Ersatzprodukt
+167719	Veganes Schnitzel, paniert
+174288	Kichererbsenmehl
+175207	Chili con Carne mit Bohnen, aus der Dose	chili
+172455	Falafel
+169887	Vegetarische Würstchen	vegane würstchen
+174289	Hummus
+172454	Hummus, selbst gemacht
+172421	Linsen, gekocht	tellerlinsen
+174284	Rote Linsen, getrocknet
+172420	Linsen, getrocknet	tellerlinsen berglinsen
+174252	Limabohnen, getrocknet	butterbohnen
+169066	Vegetarischer Aufschnitt
+172424	Lupinen, gekocht
+172423	Lupinen, getrocknet
+169067	Vegetarische Fleischbällchen
+172442	Miso
+174256	Mungbohnen, getrocknet
+172443	Natto
+172452	Okara
+168106	Papadam
+172469	Erdnussbutter, crunchy	erdnusscreme
+174294	Erdnussbutter, cremig	erdnusscreme
+172458	Erdnussbutter, fettreduziert
+174267	Erdnussmehl, entölt
+173806	Erdnüsse, geröstet	erdnüsse ungesalzen
+175258	Erdnüsse, in Öl geröstet, gesalzen	salzerdnüsse
+172430	Erdnüsse, roh
+172438	Refried Beans (Bohnenmus)
+174296	Refried Beans, vegetarisch
+174269	Vegane Wurst
+174275	Sojamehl, entölt
+174273	Sojamehl, vollfett
+174276	Sojaproteinisolat
+174279	Sojasauce (aus Pflanzeneiweiß)
+174278	Tamari (Sojasauce)
+174277	Sojasauce	shoyu
+174271	Sojabohnen, gekocht
+172441	Sojabohnen, geröstet
+174270	Sojabohnen, getrocknet
+173765	Sojadrink	sojamilch
+174272	Tempeh
+172467	Tempeh, gebraten
+167722	Sojajoghurt
+172450	Tofu, gefriergetrocknet
+174290	Tofu, extra fest	naturtofu
+172451	Tofu, frittiert
+174291	Tofu, fest
+174280	Tofu, fermentiert
+169068	Vegetarische Fischfilets
+169888	Vegetarische Bratlinge	gemüsebratling
+174287	Veggie-Burger-Patties	sojaburger
+169884	Sojanudeln
+173730	Yokan (Adzukibohnen-Gelee)
+# --- Fisch und Meeresfrüchte
+171966	Krabbenfleisch, aus der Dose	krebsfleisch
+174204	Blaukrabbe, roh
+171968	Taschenkrebs, roh
+171969	Schneekrabbe, roh
+174208	Hummer, roh
+175180	Garnelen, gekocht	shrimps krabben scampi
+171972	Garnelen, aus der Dose	krabben
+175179	Garnelen, roh	shrimps scampi gambas
+174211	Languste, roh
+174182	Sardellen, roh	anchovis
+171948	Wolfsbarsch, roh	loup de mer
+171950	Quappe, roh
+174185	Karpfen, gegart
+171952	Karpfen, roh
+174188	Kaviar
+171954	Renke (Maräne), geräuchert	felchen
+174190	Klippfisch (getrockneter Kabeljau)	stockfisch bacalao
+171955	Kabeljau, roh	dorsch
+175178	Kabeljau, gegart	dorsch
+174191	Pazifischer Kabeljau, roh	dorsch
+174193	Aal, roh
+174195	Fischstäbchen, zubereitet
+174197	Scholle, gegart	seezunge flunder
+174196	Scholle, roh	seezunge flunder plattfisch
+171961	Gefilte Fisch
+171962	Zackenbarsch, roh
+174198	Schellfisch, gegart
+171964	Schellfisch, roh
+174199	Schellfisch, geräuchert
+174200	Heilbutt, roh
+171965	Schwarzer Heilbutt, roh
+173668	Bückling (geräucherter Hering)	räucherhering
+175118	Hering, eingelegt	bismarckhering rollmops matjes
+175116	Hering, roh
+174234	Leng, gegart
+173670	Leng, roh
+175119	Makrele, roh
+168149	Makrele, gesalzen
+171992	Goldmakrele (Mahi-Mahi), gegart
+171959	Goldmakrele (Mahi-Mahi), roh
+171996	Seeteufel, gegart	lotte
+173676	Seeteufel, roh	lotte
+175123	Meeräsche, roh
+175125	Rotbarsch, roh
+173678	Flussbarsch, roh	barsch
+173680	Hecht, roh
+175128	Zander, roh
+175129	Seelachs (Köhler), roh	pollack
+175132	Fischrogen, roh
+175133	Granatbarsch, roh
+173685	Schwarzer Heilbutt, geräuchert
+173686	Wildlachs, roh	lachs
+173688	Königslachs, roh	lachs
+173687	Räucherlachs	lachs geräuchert
+173715	Lachs, Zucht, roh	lachs
+175138	Buckellachs, roh	lachs
+173691	Rotlachs (Sockeye), roh	lachs
+175142	Seebarsch, roh	wolfsbarsch
+173697	Hai, roh	schillerlocke
+175146	Stint, roh
+173698	Red Snapper, roh	schnapper
+173701	Stör, roh
+175149	Stör, geräuchert
+173702	Surimi	krebsfleischimitat
+173704	Schwertfisch, gegart
+173703	Schwertfisch, roh
+175177	Tilapia, gegart	buntbarsch
+175176	Tilapia, roh	buntbarsch
+175153	Forelle, roh
+175154	Regenbogenforelle, roh	forelle
+175160	Thunfischsalat
+173706	Roter Thunfisch, roh	thunfisch
+175156	Echter Bonito, roh	thunfisch
+173710	Steinbutt, roh
+173711	Felchen, roh	renke maräne
+173712	Felchen, geräuchert	renke
+173713	Wittling, roh	merlan
+175162	Steinbeißer (Seewolf), roh	katfisch
+175163	Gelbschwanzmakrele, roh	hamachi
+168148	Froschschenkel, roh
+174212	Abalone (Seeohr), roh
+174214	Venusmuscheln, roh	vongole
+174215	Tintenfisch (Sepia), roh
+174216	Miesmuscheln, roh	muscheln
+174218	Oktopus, roh	krake
+171981	Austern, aus der Dose
+174219	Austern, roh
+174220	Jakobsmuscheln, roh	kammmuscheln
+167744	Weinbergschnecken, roh	schnecken
+174223	Kalmar, roh	calamari tintenfisch
+171983	Wellhornschnecke, roh
+173721	Lachs-Nuggets, paniert
+175174	Lachs, aus der Dose
+# --- Getreide und Teigwaren
+170683	Amaranth, gekocht
+170682	Amaranth, roh
+170684	Pfeilwurzelmehl
+169739	Gerstenmehl
+170283	Gerste, ungeschält
+170285	Perlgraupen, gekocht	gerstengraupen
+170284	Perlgraupen, roh	gerstengraupen rollgerste
+170286	Buchweizen
+170687	Buchweizenmehl
+170686	Buchweizengrütze, gekocht	kascha
+170685	Buchweizengrütze, geröstet	kascha
+170287	Bulgur, gekocht
+170688	Bulgur, roh
+169694	Maismehl (Masa harina)
+169748	Maisvollkornmehl, weiß
+170290	Maisvollkornmehl	maismehl
+168867	Maisgrieß (Polenta), roh	polenta
+169697	Maisvollkorngrieß
+169698	Maisstärke	speisestärke mondamin
+169700	Couscous, gekocht
+169699	Couscous, roh
+169701	Hominy (Maiskörner), aus der Dose
+168903	Gemüsenudeln, roh
+172023	Hirsemehl
+168871	Hirse, gekocht
+169702	Hirse, roh
+168905	Chow-Mein-Nudeln
+169731	Eiernudeln, roh	bandnudeln
+169732	Eiernudeln, gekocht	bandnudeln
+168907	Sobanudeln, gekocht
+168906	Sobanudeln, roh
+168909	Somen-Nudeln, gekocht
+168872	Haferkleie
+169741	Hafermehl
+169705	Haferflocken	hafer porridge
+169736	Nudeln, roh	pasta spaghetti teigwaren makkaroni
+168900	Glutenfreie Nudeln (Mais), gekocht
+168899	Glutenfreie Nudeln (Mais), roh
+168901	Selbstgemachte Eiernudeln, gekocht	spätzle
+168910	Vollkornnudeln, gekocht	vollkornpasta
+169738	Vollkornnudeln, roh	vollkornpasta
+168917	Quinoa, gekocht
+168874	Quinoa, roh
+169713	Reiskleie
+168898	Vollkornreismehl
+168914	Reisnudeln, gekocht	glasnudeln
+169742	Reisnudeln, roh
+169704	Naturreis, gekocht	vollkornreis brauner reis
+169703	Naturreis, roh	vollkornreis brauner reis
+168885	Roggenvollkornmehl	roggenmehl type 1800
+168887	Roggenmehl, hell	roggenmehl type 815
+168886	Roggenmehl Type 1150	roggenmehl
+168884	Roggen (Korn)
+169715	Hartweizengrieß	grieß semola
+168943	Sorghummehl
+169716	Sorghum (Hirse)
+168912	Spinatspaghetti, gekocht
+169746	Dinkel, gekocht
+169745	Dinkel, roh	dinkelkörner
+169717	Tapiokaperlen
+168918	Teff, gekocht
+169747	Teff, roh
+169718	Triticale
+168147	Weizengluten	seitan
+169722	Weizenkleie	kleie
+168896	Weizenmehl Type 550	mehl
+169723	Weizenmehl Type 405	mehl auszugsmehl
+168893	Weizenvollkornmehl	vollkornmehl
+168892	Weizenkeime
+169721	Hartweizen	durum
+169744	Kamut, gekocht	khorasan
+169743	Kamut, roh	khorasan
+169725	Weizensprossen
+168897	Wildreis, gekocht
+169726	Wildreis, roh
+# --- Nüsse und Samen
+170160	Marzipanrohmasse	marzipan mandelpaste
+170567	Mandeln	mandelkerne
+170568	Mandeln, blanchiert
+168592	Honigmandeln
+168602	Mandeln, geröstet, leicht gesalzen
+170569	Paranüsse
+170162	Cashewkerne	cashews
+170168	Maronen, gegart	esskastanien
+170575	Maronen, roh	esskastanien
+170190	Maronen, geröstet	esskastanien heiße maroni
+170580	Kokoscreme
+170170	Kokosraspel	kokosflocken
+170579	Kokosraspel, geröstet
+170169	Kokosnuss, frisch
+170173	Kokosmilch, aus der Dose
+170174	Kokoswasser (frisch)
+170581	Haselnüsse
+170582	Haselnüsse, blanchiert
+170178	Macadamianüsse
+170182	Pekannüsse
+170591	Pinienkerne
+170184	Pistazien
+170187	Walnüsse	walnusskerne
+170593	Walnüsse, karamellisiert
+170554	Chiasamen
+169414	Leinsamen	leinsaat
+170148	Hanfsamen, geschält
+170556	Kürbiskerne
+170557	Kürbiskerne, geröstet
+170191	Sesampaste
+168604	Tahini (Sesammus)	tahin
+169412	Sesam, geschält
+170150	Sesam	sesamsamen
+170151	Sesam, geröstet
+170155	Sonnenblumenkernmus
+170562	Sonnenblumenkerne
+170563	Sonnenblumenkerne, geröstet
+# --- Fertiggerichte
+173330	Rindfleischeintopf, aus der Dose	gulaschsuppe
+173336	Burrito mit Bohnen und Käse, tiefgekühlt
+173335	Burrito mit Rind und Bohnen, tiefgekühlt
+173331	Hähnchenpastete (Pot Pie), tiefgekühlt
+172097	Chili con Carne, aus der Dose	chili
+172098	Chili con Carne ohne Bohnen, aus der Dose
+169779	Pierogi mit Kartoffel-Käse-Füllung	maultaschen teigtaschen
+173334	Lasagne Bolognese, tiefgekühlt	lasagne
+172114	Lasagne Bolognese, zubereitet	lasagne
+173333	Käselasagne, zubereitet	lasagne
+172106	Gemüselasagne, gebacken	lasagne
+169770	Makkaroni mit Käsesauce (Fertiggericht), zubereitet	mac and cheese käsenudeln
+173342	Makkaroni mit Käse, tiefgekühlt	mac and cheese
+172100	Nudeln in Tomatensauce, aus der Dose
+168957	Pizza-Rolls, tiefgekühlt
+173343	Kartoffelsalat mit Ei
+173344	Pulled Pork in Barbecuesauce
+173328	Ravioli mit Käsefüllung, aus der Dose	ravioli
+168965	Hacksteak mit Soße, tiefgekühlt	frikadelle
+172089	Spaghetti Bolognese, tiefgekühlt	spaghetti bolognese
+172099	Spaghetti mit Fleischbällchen, aus der Dose
+168959	Paella-Reismischung, trocken
+# --- Gewürze und Kräuter
+172232	Basilikum, frisch
+172238	Kapern
+172233	Dill, frisch
+173472	Meerrettich, gerieben	kren
+172234	Senf, mittelscharf	senf
+173474	Pfefferminze, frisch	minze
+173473	Rosmarin, frisch
+173468	Speisesalz	salz kochsalz
+173476	Chili-Gewürzmischung
+172243	Taco-Gewürzmischung
+173475	Minze, frisch	grüne minze
+171315	Piment, gemahlen
+171316	Anis
+171317	Basilikum, getrocknet
+170917	Lorbeerblätter
+170918	Kümmel
+170919	Kardamom
+171318	Kerbel, getrocknet
+171319	Chilipulver
+171320	Zimt, gemahlen
+171321	Nelken, gemahlen	gewürznelken
+170921	Koriandergrün, getrocknet
+170922	Koriandersamen
+170923	Kreuzkümmel	cumin
+170924	Currypulver	curry
+171322	Dill, getrocknet
+171323	Fenchelsamen
+171324	Bockshornklee
+171325	Knoblauchpulver	knoblauchgranulat
+170926	Ingwer, gemahlen
+170927	Muskatblüte	macis
+170928	Majoran, getrocknet
+170929	Senfmehl
+171326	Muskatnuss, gemahlen	muskat
+171327	Zwiebelpulver
+171328	Oregano, getrocknet
+171329	Paprikapulver	paprika edelsüß
+170930	Petersilie, getrocknet
+170931	Schwarzer Pfeffer	pfeffer
+170932	Cayennepfeffer
+170933	Weißer Pfeffer
+171330	Mohn	mohnsamen
+171332	Lebkuchengewürz	pumpkin spice
+171333	Rosmarin, getrocknet
+170934	Safran
+170935	Salbei, getrocknet
+170936	Bohnenkraut, getrocknet
+170937	Estragon, getrocknet
+170938	Thymian, getrocknet
+172231	Kurkuma, gemahlen	gelbwurz
+173470	Thymian, frisch
+173471	Vanilleextrakt
+172241	Balsamico-Essig	aceto balsamico
+173469	Apfelessig
+172237	Branntweinessig	essig tafelessig
+172240	Rotweinessig
+# --- Suppen und Soßen
+171832	Bohnendip
+174068	Käse-Salsa-Dip	nacho dip
+171606	Fischfond
+171564	Bratensoße (Rind), verzehrfertig	soße jus
+171588	Bratensoße, Instantpulver	soßenbinder
+171567	Geflügelsoße, Pulver
+171170	Pilzsoße, verzehrfertig	champignonsoße
+171568	Putensoße, verzehrfertig
+171608	Kartoffelsuppe, Instantpulver
+171603	Alfredo-Sauce, Pulver
+174523	Barbecuesauce	bbq soße
+171191	Käsesauce, verzehrfertig
+174067	Cocktailsauce
+174531	Fischsauce
+172886	Hoisinsauce
+174525	Béchamelsauce	weiße soße
+171833	Meerrettichsauce
+171186	Sriracha
+174529	Austernsauce
+172880	Pizzasauce, aus der Dose
+172879	Pflaumensauce
+174527	Chilisauce, scharf	tabasco
+174524	Salsa (Tomate)
+171824	Salsa verde
+171825	Steaksauce
+174066	Süß-Sauer-Sauce
+171826	Remoulade	sauce tartare
+171167	Teriyakisauce
+171610	Worcestershiresauce
+174073	Graupensuppe mit Rindfleisch
+171538	Rinderbrühe, verzehrfertig	bouillon rindersuppe
+171561	Brühwürfel (Rind)	suppenwürfel
+171539	Rindfleisch-Nudelsuppe, Konzentrat
+171141	Bohnensuppe, Konzentrat
+171563	Hühnerbrühwürfel	suppenwürfel
+171562	Hühnerbrühe, Pulver	gekörnte brühe
+174536	Hühnerbrühe, verzehrfertig	hühnersuppe
+171571	Hühnernudelsuppe, Pulver	hühnersuppe
+171166	Gemüsecremesuppe, Pulver
+174807	Eierflockensuppe
+174808	Sauer-scharf-Suppe	pekingsuppe
+171153	Minestrone, Konzentrat
+171551	Zwiebelsuppe, Konzentrat
+171165	Zwiebelsuppe, Pulver
+171177	Ramen-Instantnudeln	instantnudeln yum yum
+172883	Rinderfond, selbst gemacht	rinderbrühe
+172884	Hühnerfond, selbst gemacht	hühnerbrühe
+172885	Fischfond, selbst gemacht
+172882	Tomatensuppe, Konzentrat
+171583	Gemüsebrühe, verzehrfertig	gemüsesuppe bouillon
+171821	Wan-Tan-Suppe
+171831	Wasabipaste
+# --- Fast Food
+173321	Hähnchenstreifen (Fast Food)	chicken tenders
+170300	Krautsalat (Fast Food)	coleslaw
+172035	French-Toast-Sticks
+170320	Cheeseburger (Fast Food)	cheeseburger
+173297	Chicken Nuggets (Fast Food)	nuggets
+172065	Doppelter Cheeseburger (Fast Food)
+173307	Frühstücks-Muffin mit Ei (Fast Food)
+170721	Pommes frites (Fast Food)	pommes fritten
+170717	Hamburger (Fast Food)	burger
+173298	Kartoffelrösti (Fast Food)	hash brown
+173302	Eisbecher mit Schokoladensauce (Fast Food)	sundae
+173299	Pancakes (Fast Food)
+173305	Hähnchenburger (Fast Food)	chickenburger
+# --- Grundnahrungsmittel (gezielt ergänzt)
+172217	Vollmilch, 3,5 % Fett	milch frischmilch
+172205	Milch, 2 % Fett	milch
+173441	Fettarme Milch, 1,5 % Fett	milch h-milch
+173432	Magermilch, 0,1 % Fett	milch entrahmte milch
+171278	Ziegenmilch
+173454	Vollmilchpulver	milchpulver
+172195	Magermilchpulver	milchpulver
+170881	Kakao (Schokomilch), fettarm	schokomilch
+171277	Heiße Schokolade, selbst gemacht	kakao trinkschokolade
+170439	Kartoffelschale, gekocht
+170493	Kartoffelpüree, selbst gemacht	kartoffelbrei stampf
+168948	Pommes frites, tiefgekühlt	pommes
+168946	Kartoffelecken, tiefgekühlt	wedges
+168879	Weißer Reis (Mittelkorn), roh	reis
+168880	Weißer Reis (Mittelkorn), gekocht	reis
+168882	Rundkornreis, gekocht	milchreis risottoreis
+168881	Rundkornreis, roh	milchreis risottoreis
+169711	Klebreis, gekocht	sushireis
+168883	Klebreis, roh	sushireis
+169728	Frische Nudeln, gekocht	pasta tagliatelle
+169727	Frische Nudeln, roh	pasta
+169730	Frische Spinatnudeln, gekocht
+169737	Nudeln, gekocht	pasta spaghetti teigwaren makkaroni
+170457	Tomate	tomaten paradeiser
+170052	Tomaten, geschmort, aus der Dose
+170051	Tomaten im eigenen Saft, aus der Dose	dosentomaten pelati
+170487	Sommerkürbis, roh
+169291	Zucchini	zucchetti
+168469	Zucchini, tiefgekühlt
+170488	Zucchini, gekocht
+171077	Hähnchenbrustfilet, roh	hähnchenbrust hühnerbrust
+171477	Hähnchenbrust, gebraten	hähnchenbrust hühnerbrust
+171478	Hähnchenbrust, gekocht	hühnerbrust
+171078	Hähnchenbrust, in der Pfanne gebraten	hühnerbrust
+171474	Hähnchenbrust mit Haut, roh
+171075	Hähnchenbrust mit Haut, gebraten
+171445	Grillhähnchen, Brustfleisch	brathähnchen
+171125	Grillhähnchen, Brust mit Haut	brathähnchen
+173619	Hähnchenschenkel ohne Haut, roh	hähnchenkeule
+172378	Hähnchenschenkel mit Haut, roh	hähnchenkeule
+172385	Hähnchenoberschenkel mit Haut, roh
+172390	Hähnchenflügel mit Haut, roh	chicken wings
+173632	Hähnchenflügel ohne Haut, roh
+171127	Grillhähnchen, Oberschenkel mit Haut	brathähnchen
+172830	Grillhähnchen, Flügel mit Haut	chicken wings
+171114	Grillhähnchen, Unterschenkel	hähnchenkeule
+174683	Weintrauben	trauben
+173933	Apfelsaft	apfelsaft naturtrüb
+173042	Traubensaft
+169947	Ananassaft
+169117	Pfirsichnektar
+172380	Hähnchenschenkel, gebraten	hähnchenkeule
+172379	Hähnchenschenkel, frittiert
+172388	Hähnchenoberschenkel, gebraten
+172375	Hähnchenunterschenkel, frittiert
+173617	Hähnchenschenkel mit Haut, gebraten	hähnchenkeule
+168607	Rinderbrust, mager, roh	brisket
+168233	Schweinelachs (Kotelettstrang), mager, gebraten	schweinebraten
+167821	Schweinebraten (Lende), gebraten	schweinebraten
+167820	Schweinekotelett, gegrillt	kotelett
+172491	Lammlachs (Lende), roh	lammrücken lamm
+174321	Lammkotelett, roh	lammkarree
+175269	Kalbsoberschale, mager, roh	kalbfleisch
+172643	Kalbsschnitzel, roh	schnitzel
+173822	Kalbsbraten, gebraten
+174091	Vollkornbaguette
+172688	Weizenvollkornbrot	vollkornbrot
+172689	Weizenvollkornbrot, getoastet
+174925	Toastbrot, getoastet	toast
+169075	Schweizer Müsli (ungesüßt)	müsli bircher
+174924	Weißbrot (Toastbrot)	toastbrot toast weißbrot
+174776	Flanksteak, mager, roh	bavette
+174055	Hüftsteak (Top Sirloin), mager, roh	rumpsteak steak
+168726	Hüftsteak (Top Sirloin), roh	rumpsteak steak
+172143	Ribeye-Steak, mager, roh	entrecote steak
+174648	Cornflakes	cornflakes
+173912	Puffreis	reis gepufft
+173913	Puffweizen	weizen gepufft
+174950	Butterkekse	kekse
+174953	Cookie-Teig mit Schokostückchen
+172735	Zuckerkekse, gebacken	plätzchen
+174088	Schokoladen-Waffelriegel	kitkat
+172763	Arme Ritter (French Toast), tiefgekühlt	french toast
+175039	Waffeln, selbst gemacht	waffel
+175009	Pfannkuchen, selbst gemacht	pfannkuchen eierkuchen pancakes palatschinken
+175038	Waffeln, tiefgekühlt
+175036	Maistortillas	tortilla
+174081	Vollkorn-Weizentortillas	wraps
+175037	Weizentortillas	wraps tortilla
+173291	Käsepizza (Pfannenboden)	pizza margherita
+172053	Salamipizza (Pfannenboden)	pizza peperoni
+171893	Instantkaffee, Pulver	löslicher kaffee nescafe
+173230	Instant-Tee, Pulver
+171891	Espresso
+174125	Espresso, entkoffeiniert
+171917	Grüner Tee	tee
+174156	Kamillentee	kräutertee tee
+171910	Grüner Tee, entkoffeiniert
+174128	Grüner Eistee, gesüßt	eistee
+171881	Kaffee (Frühstücksmischung)	kaffee
+171889	Kaffee, entkoffeiniert	koffeinfrei
+172707	Biskuitkuchen, selbst gemacht	biskuit
+172706	Biskuitboden	tortenboden biskuit
+172757	Berliner mit Cremefüllung	krapfen
+172759	Berliner mit Marmelade	krapfen pfannkuchen kreppel
+174992	Donut, glasiert	doughnut
+174993	Schoko-Donut	doughnut
+172765	Blaubeermuffins	muffin
+172764	Muffins, selbst gemacht	muffin
+173744	Kidneybohnen, getrocknet	rote bohnen
+175188	Schwarze Bohnen, aus der Dose
+173756	Kichererbsen, getrocknet
+173800	Kichererbsen, aus der Dose	kichererbsen abgetropft
+173757	Kichererbsen, gekocht
+168428	Linsensprossen, gebraten
+170420	Erbsen, gekocht	grüne erbsen
+170421	Erbsen, aus der Dose	grüne erbsen
+169216	Mais, aus der Dose	zuckermais dosenmais
+169215	Rahmmais, aus der Dose
+168400	Maiskolben, tiefgekühlt
+169964	Grüne Bohnen, tiefgekühlt, gegart
+169143	Grüne Bohnen, aus der Dose	brechbohnen
+169141	Grüne Bohnen, gekocht	fisolen
+169286	Spinat, aus der Dose
+170397	Blumenkohl, gekocht	karfiol
+169971	Rosenkohl, gekocht
+169978	Rotkohl, gekocht	blaukraut rotkraut
+169288	Spinat, tiefgekühlt, gekocht	blattspinat
+169287	Spinat, tiefgekühlt	blattspinat
+169999	Zuckermais, gekocht	maiskolben
+174285	Kidneybohnen, aus der Dose	rote bohnen
+175194	Kidneybohnen, gekocht	rote bohnen
+173735	Schwarze Bohnen, gekocht
+175200	Pintobohnen, gekocht
+175203	Weiße Bohnen, gekocht	cannellini
+169252	Champignons, gekocht	pilze
+170110	Rote Paprika, gekocht
+170410	Zwiebeln, gehackt, tiefgekühlt
+168426	Lauch, gekocht	porree
+169209	Spargel, tiefgekühlt, gekocht
+169968	Brokkoli, tiefgekühlt
+170380	Brokkoli, tiefgekühlt, gekocht
+170396	Karotten, aus der Dose	möhren
+168484	Süßkartoffel, gekocht	batate
+168483	Süßkartoffel, gebacken	batate
+169296	Butternut-Kürbis, gebacken
+170490	Kürbis, gebacken
+168387	Artischocken, tiefgekühlt
+168386	Artischocke, gekocht
+170438	Kartoffeln, gekocht (Pellkartoffeln)	pellkartoffeln
+170440	Salzkartoffeln, gekocht	kartoffeln gekocht
+170118	Pommes frites, aus dem Ofen	pommes fritten
+168445	Steakhouse-Pommes, aus dem Ofen	pommes
+170028	Kartoffeln (festkochend), roh	kartoffel erdäpfel
+170434	Ofenkartoffel	backkartoffel
+168717	T-Bone-Steak, roh	steak
+174041	Roastbeef-Steak (Top Loin), mager, roh	entrecote steak
+174056	Rinderschmorbraten (Schulter), mager, roh	schmorbraten
+168668	Rinderschmorbraten (Schulter), roh	schmorbraten tafelspitz
+168251	Schweinelendchen-Kotelett ohne Knochen, mager, roh	schweineschnitzel kotelett
+167829	Schweinekotelett mit Knochen, mager, roh	kotelett
+167839	Schweineschnitzel (Lachs), roh	schnitzel
+171089	Putenbrust mit Haut, gebraten	putenbraten
+173864	Kochschinken, Aufschnitt	schinken
+173863	Kochschinken, mager, Aufschnitt	schinken putenschinken
+174617	Putenbratwurst, roh
+172952	Italienische Bratwurst (Salsiccia)	salsiccia
+173871	Putenbratwurst, gebraten
+174582	Salami (Rind und Schwein), luftgetrocknet	salami
+174575	Peperoni-Salami (Pepperoni)	pepperoni
+175167	Lachsfilet (Zucht), roh	lachs lachsfilet
+175168	Lachsfilet (Zucht), gegart	lachs lachsfilet
+173708	Thunfisch in Öl, abgetropft	thunfischdose
+175157	Weißer Thunfisch in Öl, abgetropft	albacore thunfisch
+175158	Weißer Thunfisch im eigenen Saft, abgetropft	thunfisch naturell
+173726	Alaska-Seelachs, gegart	seelachs
+171956	Atlantischer Kabeljau, gegart	dorsch
+174233	Hering, gegart
+175139	Sardinen in Öl	ölsardinen
+175140	Sardinen in Tomatensauce
+173709	Thunfisch im eigenen Saft, abgetropft	thunfisch naturell thunfischdose
+172001	Buckellachs, gegart	lachs
+173692	Rotlachs, gegart	lachs
+175120	Makrele, gegart
+175164	Königskrabbe, roh	king crab
+174205	Krabbenfleisch, gekocht
+171967	Krabbenküchlein, selbst gemacht	crab cakes
+168136	Schokoladeneis, Premium
+170659	Vanilleeis, fettfrei
+168815	Frozen Joghurt, Vanille (Softeis)
+171415	Halbfettmargarine, 35–39 % Fett	margarine
+171018	Margarine (Hartfett)
+172370	Pflanzenöl, raffiniert	speiseöl
+171025	Sonnenblumenöl	öl
+172338	Sonnenblumenöl, high oleic	bratöl
+173584	Pflanzenfett	backfett
+171443	Mayonnaise mit Olivenöl, fettreduziert
+173592	Ranch-Dressing
+171420	French Dressing, fettfrei
+171192	Tomatensauce für Pasta (Marinara)	nudelsoße arrabbiata napoli
+171554	Erbsensuppe, Konzentrat
+171043	Honig-Senf-Dressing
+168096	Italienisches Dressing, kalorienreduziert	vinaigrette
+172356	Thousand-Island-Dressing, fettfrei
+171579	Pesto, gekühlt	pesto genovese basilikumpesto
+171580	Pesto (Glas)	pesto genovese
+171540	Selleriecremesuppe, Konzentrat
+171146	Hühnercremesuppe, Konzentrat
+171155	Champignoncremesuppe, Konzentrat	pilzcremesuppe
+171163	Gemüsesuppe mit Rindfleisch, Konzentrat
+171543	Hühnernudelsuppe, Konzentrat	nudelsuppe
+171549	Linsensuppe mit Schinken	linseneintopf
+172095	Pizza mit Fleischbelag, dicker Boden, tiefgekühlt, gebacken	pizza
+170373	Käsepizza, dünner Boden, tiefgekühlt, gebacken	pizza margherita tiefkühlpizza
+170317	Käsepizza, tiefgekühlt, gebacken	pizza tiefkühlpizza
+172112	Hähnchennuggets, vorgegart, tiefgekühlt	chicken nuggets
+174670	Obstsalat im eigenen Saft, aus der Dose	fruchtcocktail
+168197	Apfel-Trauben-Saft
+169102	Orangensaft aus Konzentrat	o-saft
+174859	Zitronenlimonade aus Pulver
+172446	Sojadrink, ungesüßt, natur	sojamilch
+174293	Sojadrink, Schokolade	sojamilch
+168751	Mandeldrink, Vanille, gesüßt	mandelmilch
+174116	Kokosdrink	kokosmilch getränk
+169071	Wein, leicht
+169575	Bier, low carb
+174815	Spirituosen (Gin, Rum, Wodka, Whisky), 40 %	schnaps gin korn
+171920	Spirituosen, 45 %	schnaps
+173233	Mineralwasser, sprudelnd	sprudel
+167777	Birne, rote Sorte
+171691	Apfelringe, getrocknet	trockenobst
+169119	Birnen in Wasser, aus der Dose
+167752	Backpflaumen, gedünstet, gezuckert	pflaumenkompott
+167769	Sauerkirschen, aus dem Glas, abgetropft	schattenmorellen
+167770	Süßkirschen, aus der Dose, abgetropft
+173957	Süßkirschen in Wasser, aus der Dose
+169093	Casaba-Melone
+169765	Ingwer, eingelegt (Sushi-Ingwer)	gari
+169095	Schwarze Oliven, extra groß
+170158	Mandeln, geröstet, ungesalzen
+170159	Mandeln, in Öl geröstet, ungesalzen
+170163	Cashewmus
+168588	Mandelmus	mandelbutter
+172694	Engelskuchen (Angel Food Cake)
+174939	Früchtebrot	stollen kletzenbrot
+172702	Lebkuchen, selbst gemacht	honigkuchen
+172711	Käsekuchen	cheesecake
+174943	Biskuit-Snackkuchen mit Cremefüllung
+173916	Weizengrieß, trocken	grieß
+171657	Grießbrei, mit Wasser gekocht	grießbrei
+173904	Haferflocken, zart und kernig	haferflocken
+173906	Instant-Haferbrei mit Zimt, zubereitet	porridge
+174974	Vanillewaffeln	waffelkekse
+174948	Brownie-Backmischung
+173905	Haferbrei, mit Wasser gekocht	porridge haferschleim
+174949	Brownies, selbst gemacht	brownie
+172713	Brownies	brownie
+167555	Salzbrezeln	salzstangen knabbergebäck
+173131	Mikrowellenpopcorn, 94 % fettfrei
+167551	Karamellpopcorn mit Erdnüssen
+167952	Müsliriegel mit Schokostückchen	schokomüsliriegel
+167954	Müsliriegel, weich	müsliriegel
+167544	Müsliriegel mit Rosinen, weich
+169863	Kokos-Müsliriegel mit Schokolade
+169674	Müsliriegel mit Schokostückchen, weich
+168784	Vanillepuddingpulver (Instant)	puddingpulver
+169609	Vanillepuddingpulver	puddingpulver
+168779	Schokoladenpuddingpulver (Instant)
+169603	Schokoladenpuddingpulver	puddingpulver
+169059	Schokolierte Karamell-Nuss-Pralinen	pralinen
+169601	Apfel-Crumble, selbst gemacht	apfelcrumble streusel
+168777	Mousse au Chocolat, selbst gemacht
+169595	Eierstich-Pudding (gebackene Creme)	creme brulee
+167574	Crème Caramel, selbst gemacht	flan
+167706	Konfitüre, zuckerreduziert	marmelade fruchtaufstrich
+170280	Fruchtaufstrich mit Fruchtsaft gesüßt	marmelade
+172796	Burgerbrötchen	hamburgerbrötchen hot dog brötchen
+172797	Mehrkorn-Burgerbrötchen
+174090	Vollkorn-Burgerbrötchen
+172676	Haferkleiebrot
+174915	Pitabrot	fladenbrot pita
+174914	Mehrkornbrot, getoastet
+171845	Naan
+174906	Bananenbrot
+172667	Buttermilch-Biscuits, gebacken	scones
+172746	Salzcracker	saltines
+167942	Vollkorn-Salzcracker
+172790	Blätterteig, tiefgekühlt	blätterteig
+172738	Blätterteig, gebacken
+167932	Mürbeteig, gekühlt	tarteteig
+167930	Mürbeteig, gebacken
+169733	Spinat-Eiernudeln, roh
+169734	Spinat-Eiernudeln, gekocht
+168926	Eiernudeln, ungesalzen, gekocht	bandnudeln
+174258	Glasnudeln, getrocknet	glasnudeln
+173329	Ravioli in Tomatensauce, aus der Dose	ravioli
+172094	Tortellini mit Käsefüllung, frisch	tortellini
+172113	Käseravioli mit Tomatensauce, tiefgekühlt
+168932	Rundkornreis, gekocht, ohne Zusätze
+168930	Mittelkornreis, gekocht, ohne Zusätze
+168877	Langkornreis, roh	reis basmati jasmin
+170043	Rösti, tiefgekühlt	hash browns
+170044	Rösti, in der Pfanne gebraten	hash browns
+172103	Frühlingsrolle mit Schweinefleisch	frühlingsrolle
+172105	Gemüse-Frühlingsrolle	frühlingsrolle
+172104	Hähnchen-Frühlingsrolle	frühlingsrolle
+170602	Corned Beef, aus der Dose
+173332	Corned-Beef-Hash mit Kartoffeln	labskaus
+174330	Lammschulter, mager, roh	lamm
+168878	Reis, gekocht	langkornreis weißer reis basmati jasmin
+169707	Parboiled Reis, roh	reis
+169708	Parboiled Reis, gekocht	reis
+169709	Instantreis, roh	kochbeutelreis
+169710	Instantreis, zubereitet	kochbeutelreis
+170471	Gemüsemischung, tiefgekühlt	mischgemüse buttergemüse
+170065	Gemüsemischung, aus der Dose	mischgemüse leipziger allerlei
+170472	Gemüsemischung, gekocht	mischgemüse
+170424	Erbsen und Karotten, aus der Dose	erbsen möhren
+169322	Wachsbohnen, gekocht
+170407	Blattkohl, gekocht
+170401	Mangold, gekocht
+170060	Mairübchen, tiefgekühlt, gekocht
+168434	Braune Champignons, roh	egerlinge pilze
+171707	Avocado (Florida)
+171706	Avocado (Hass)
+174684	Weintrauben in Wasser, aus der Dose
+174666	Feigen, getrocknet, gedünstet
+173942	Aprikosen, getrocknet, gedünstet	aprikosenkompott
+168211	Gold-Kiwi
+169125	Ananas in Wasser, aus der Dose
+167774	Rosa Grapefruitsaft
+174676	Weiße Grapefruit
+171800	Hackbraten (Rind, 20 % Fett)	falscher hase
+167846	Schweineschulter, mager, gebraten	schweinebraten
+168225	Schweinekeule, mager, gebraten	schweinebraten
+168250	Schweinefilet, gebraten	schweinemedaillons
+167844	Schweineschulterbraten	schweinebraten krustenbraten
+168284	Gekochter Schinken, mager, erhitzt
+167874	Schinkensteak, mager
+174879	Kalbshackfleisch, gebraten
+173830	Kalbsbraten (Rippe), gebraten
+172495	Lammkarree, gebraten
+174320	Lammrücken, gebraten
+175298	Wildschwein, gebraten
+174348	Wildkaninchen, geschmort
+172603	Hirschhackfleisch, gebraten
+172521	Kaninchen, roh	hase
+174346	Kaninchen, geschmort	kaninchenbraten
+174430	Hirschfilet, gegrillt	rehrücken
+171820	Rinderoberschale-Steak, mager, roh	rouladen minutensteak
+169532	Rinderoberschale mit Fettrand, roh	rinderbraten
+172137	Skirt-Steak (Saumfleisch), roh	nierenzapfen
+169498	Hochrippe (Rind), roh	rinderbraten prime rib
+168679	Rinderbraten (Hochrippe), gebraten	roastbeef
+# --- Restaurant und Imbiss
+167665	Mexikanischer Reis	tomatenreis
+167674	Zitronenhähnchen (China-Restaurant)
+167679	Orangenhähnchen (China-Restaurant)
+168087	Sesamhähnchen (China-Restaurant)
+169856	Käse-Tamales
+167676	Kung-Pao-Hähnchen	gong bao
+169027	Zwiebelringe, frittiert	onion rings
+169855	Käse-Enchilada	enchiladas
+168083	Gebratene Nudeln mit Hähnchen (Chow Mein)	bami goreng chinanudeln
+169035	Käse-Quesadilla	quesadilla
+169850	Lasagne (Restaurant)	lasagne
+169016	Hüftsteak, gegrillt (Restaurant)	rumpsteak
+168072	Rindfleisch mit Gemüse (China-Restaurant)
+168082	Schweinefleisch süß-sauer	süß sauer
+168080	Garnelen mit Gemüse (China-Restaurant)
+167678	Hähnchen mit Gemüse (China-Restaurant)
+168081	Hähnchen süß-sauer	süß sauer
+167668	Gebratener Reis, vegetarisch	nasi goreng
+167680	Spaghetti Bolognese (Restaurant)	spaghetti bolognese
+169015	Frittierte Mozzarella-Sticks
+169029	Spaghetti mit Fleischbällchen
+168062	Hähnchen Parmigiana	hähnchenschnitzel überbacken
+169028	Chili con Carne (Restaurant)
+169838	Frittierte panierte Garnelen
+167677	Gebratene Gemüsenudeln (Lo Mein)	mie nudeln
+169038	Käseravioli mit Tomatensauce
+169033	Spaghetti Pomodoro	spaghetti tomatensauce
+169846	Backfisch, paniert, frittiert	fish and chips fischfilet
+167658	Weicher Taco mit Hackfleisch und Käse	taco
+170699	Kartoffelpüree (Fast Food)
+170291	Nachos mit Käse
+170765	Quesadilla mit Hähnchen
+172037	Panierte Garnelen (Fast Food)
+170695	Roastbeef-Sandwich
+170697	Zwiebelringe (Fast Food)	onion rings
+170698	Pommes frites, in Pflanzenöl frittiert	pommes fritten
+170296	Fischburger mit Remoulade	fischbrötchen
+170693	Hamburger, einfach	burger
+170690	Cheeseburger, einfach	burger
+170294	Cheeseburger, groß	burger
+170295	Hähnchenburger	chickenburger
+170763	Taco mit Rindfleisch, weich
+170764	Taco mit Hähnchen, weich
+170689	Taco mit Rindfleisch, knusprig
+170710	Hamburger, groß, mit Belag	burger
+170756	Brathähnchen (Brust), paniert	backhendl fried chicken
+170359	Brathähnchen (Oberschenkel), paniert	fried chicken
+170360	Chicken Wings, paniert	fried chicken
+170718	Hähnchenstücke, paniert, frittiert	chicken nuggets
+173294	Käsepizza, dünner Boden (Lieferdienst)	pizza margherita
+173293	Käsepizza, dicker Boden (Lieferdienst)	pizza
+170366	Pizza mit Wurst, dünner Boden	pizza
+170709	Sub-Sandwich mit Fleischbällchen	baguette sandwich
+170787	Frühstücks-Burrito mit Ei, Käse und Wurst
+173270	Croissant mit Ei, Käse und Schinken
+173273	Kartoffelrösti, rund (Fast Food)	hash brown
+173274	Softeis in der Waffel	softeis
+# --- Foundation Foods (neuere Analysen)
+2262074	Mandelmus, cremig	mandelbutter
+2257045	Mandeldrink, ungesüßt, gekühlt	mandelmilch
+2747652	Sardellenfilets in Olivenöl	anchovis
+2003590	Apfelsaft aus Konzentrat	apfelsaft
+1750343	Apfel, Honeycrisp, mit Schale
+2346414	Apfelmus, ungesüßt	apfelmark
+2710822	Babyrucola	rucola
+2710823	Grüner Spargel	spargel
+2710824	Avocado, Hass, geschält	avocado
+1105073	Banane, überreif
+2644285	Schwarze Bohnen, aus der Dose, abgespült
+2644287	Cannellini-Bohnen, aus der Dose, abgespült	weiße bohnen
+2644281	Cannellini-Bohnen, getrocknet	weiße bohnen
+2346400	Grüne Bohnen (Prinzessbohnen), roh	fisolen
+2646174	Rinderschulter (Bratenstück), roh	schmorbraten
+2646175	Flanksteak, roh	bavette
+2514744	Rinderhackfleisch 80/20, roh	hackfleisch
+2514743	Rinderhackfleisch 90/10, roh	hackfleisch
+2646172	Ribeye-Steak, roh	entrecote steak
+2646173	Rinderoberschale (Choice), roh
+2727572	Rumpsteak (New York Strip), roh	rumpsteak steak
+2727573	Rinderfiletsteak, roh	filet mignon
+2727574	Hüftsteak, roh	sirloin steak
+2685576	Rote Bete, frisch	rote rüben
+2727571	Bisonhackfleisch	bison
+2346411	Heidelbeeren, frisch	blaubeeren
+325871	Toastbrot (Weißbrot)	toast weißbrot
+335240	Vollkorntoast	vollkornbrot
+2512378	Buchweizen, Vollkorn
+2259792	Buttermilch, fettarm
+2685572	Pak Choi	bok choy
+2346407	Weißkohl	kraut
+2346408	Rotkohl	blaukraut
+2258587	Babykarotten	möhren
+2258586	Karotten (Möhren), frisch	möhren karotte
+2685573	Blumenkohl	karfiol
+2346405	Staudensellerie	stangensellerie
+328637	Cheddar, gereift
+328841	Hüttenkäse, 2 % Fett, körnig	cottage cheese
+2259796	Feta, zerbröselt	schafskäse
+329370	Mozzarella (Pizzakäse), fettreduziert	pizzakäse geriebener käse
+2647439	Schmelzkäsescheiben	scheiblettenkäse toastkäse
+2647440	Provolone in Scheiben
+746766	Ricotta, Vollmilch
+2346399	Kirschen, dunkel	süßkirschen
+2646170	Hähnchenbrustfilet ohne Haut	hähnchenbrust hühnerbrust
+2727569	Hähnchenbrust mit Haut
+331960	Hähnchenbrustfilet, gegart	hähnchenbrust hühnerbrust
+2727566	Hähnchenunterschenkel mit Haut, roh	drumsticks
+2514746	Hähnchenhackfleisch	hähnchenhack
+2646171	Hähnchenoberschenkelfilet ohne Haut, roh
+2727567	Hähnchenoberschenkel mit Haut
+2727568	Chicken Wings, roh	hähnchenflügel
+2644288	Kichererbsen, aus der Dose, abgespült
+2747654	Alaska-Kabeljau, tiefgekühlt	dorsch
+333008	Haferkekse mit Rosinen, weich
+2710826	Zuckermais, frisch
+2346384	Hüttenkäse, vollfett	cottage cheese
+2346385	Frischkäse (Block)	philadelphia
+2346386	Sahne, 36 % Fett	schlagsahne
+2346387	Saure Sahne, vollfett	schmand
+2684443	Garnelen (Zucht), roh	shrimps
+2346406	Salatgurke	gurke
+2685577	Aubergine	melanzani
+748967	Ei (Größe L)	hühnerei
+747997	Eiweiß (Größe L)	eiklar
+748236	Eigelb (Größe L)	eidotter
+2710827	Einkorn
+2710828	Farro (Emmer), roh	emmer
+2684445	Wels (Zucht), roh	pangasius
+2684444	Wildkabeljau, roh	dorsch
+333476	Seelachs, roh	pollack
+2684441	Atlantischer Lachs (Zucht)	lachsfilet
+2684440	Wildlachs (Sockeye)
+2684442	Tilapia (Zucht)
+334194	Thunfisch naturell, abgetropft	thunfischdose
+2262075	Leinsamen, geschrotet
+2003586	Pizzamehl Tipo 00	mehl
+2261420	Mandelmehl	gemahlene mandeln
+790146	Brotmehl Type 812	weizenmehl
+2512377	Maniokmehl
+2515382	Kokosmehl
+2261421	Hafervollkornmehl
+2512372	Quinoamehl
+790214	Reismehl
+2512375	Roggenmehl
+2003589	Hartweizengrieß, fein
+2003587	Dinkelvollkornmehl	dinkelmehl
+789890	Weizenmehl (Allzweck)	mehl type 405
+2346413	Grüne Weintrauben, kernlos	trauben
+2346412	Rote Weintrauben, kernlos	trauben
+2747656	Heilbutt, tiefgekühlt
+326196	Grünkohl, tiefgekühlt, gekocht
+323505	Grünkohl, frisch
+2727570	Lammhackfleisch
+2346388	Eisbergsalat
+2346389	Römersalat
+2747657	Hummerschwanz, tiefgekühlt
+2710832	Mandarine, kernlos
+2710833	Mango (Tommy Atkins)
+746782	Vollmilch 3,25 %	milch
+746778	Milch 2 %	milch
+1999629	Champignons, weiß	pilze
+2003601	Braune Champignons (Crimini)	egerlinge
+1999627	Austernpilze
+2003599	Kräuterseitlinge
+1999628	Shiitake
+2003603	Buchenpilze	shimeji
+2346393	Mandeln, roh
+2515379	Pistazien, roh
+2346394	Walnusskerne, roh	walnüsse
+2257046	Haferdrink, ungesüßt	hafermilch oatly
+2346396	Haferflocken, Großblatt	haferflocken kernig
+2346397	Hafergrütze (Steel Cut)
+748608	Olivenöl, extra vergine	olivenöl
+332791	Grüne Oliven mit Paprikafüllung
+790577	Rote Zwiebel	zwiebel
+1104962	Weiße Zwiebel	zwiebel
+790646	Gelbe Zwiebel	zwiebel
+2003597	Orangensaft, Direktsaft	o-saft
+2710836	Birne, Anjou
+2258588	Grüne Paprika	paprikaschote
+2258591	Orange Paprika	paprikaschote
+2258590	Rote Paprika	paprikaschote
+2258589	Gelbe Paprika	paprikaschote
+2346398	Ananas, frisch
+2727576	Schweinebauch mit Schwarte, roh	krustenbraten
+2727575	Schweinekotelett, roh	kotelett
+2514745	Schweinehackfleisch	mett hackfleisch
+2646168	Schweinelachs, roh	schweinerücken
+2646169	Schweinefilet
+2346403	Kartoffeln, gelb, geschält	kartoffel
+2346402	Rote Kartoffeln, geschält
+2346401	Mehligkochende Kartoffeln, geschält	russet kartoffel
+2512380	Naturreis, Langkorn, roh	vollkornreis
+746777	Tomatensalsa, gekühlt
+746780	Italienische Bratwurst, gebraten	salsiccia
+746781	Chorizo, gebraten
+2747667	Jakobsmuscheln, tiefgekühlt
+2515380	Kürbiskerne, roh
+2515381	Sonnenblumenkerne, roh
+2262073	Tahini, cremig	sesammus
+2257044	Sojadrink, gesüßt	sojamilch
+1999630	Sojadrink, ungesüßt	sojamilch
+1999632	Babyspinat	spinat
+1999633	Blattspinat	spinat
+2685569	Gelbe Zucchini
+2346404	Süßkartoffel, geschält	batate
+2003596	Tomatensaft
+2685580	Tomatenmark	tomatenpüree
+2685582	Passierte Tomaten	passata
+1999634	Romatomate	tomate eiertomate
+333281	Gewürfelte Tomaten, aus der Dose	stückige tomaten
+321360	Cocktailtomaten	cherrytomaten kirschtomaten
+2747673	Thunfischsteak (Gelbflossen)	thunfisch
+2514747	Putenhackfleisch 93/7	putenhack
+2259794	Griechischer Joghurt, vollfett	joghurt
+2647437	Magerjoghurt, natur	joghurt
+2259793	Vollmilchjoghurt, natur	joghurt

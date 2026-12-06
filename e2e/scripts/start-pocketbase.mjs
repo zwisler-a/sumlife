@@ -40,7 +40,8 @@ const dirs = [
   `--migrationsDir=${join(serverDir, 'pb_migrations')}`,
   `--hooksDir=${join(serverDir, 'pb_hooks')}`,
 ];
-const env = { ...process.env, GEMINI_MOCK: '1', GEMINI_API_KEY: '' };
+// OFF_MOCK=1: Open Food Facts answered from recorded fixtures (server/pb_hooks/fixtures/off)
+const env = { ...process.env, GEMINI_MOCK: '1', GEMINI_API_KEY: '', OFF_MOCK: '1' };
 const quiet = process.env.E2E_PB_LOG === '1' ? 'inherit' : 'ignore';
 
 const cleanup = () => {

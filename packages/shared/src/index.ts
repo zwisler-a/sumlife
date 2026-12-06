@@ -8,3 +8,4 @@ export * from './api';
 export * from './gtin';
 export * from './sync';
 export * from './targets';
+export * from './search';
