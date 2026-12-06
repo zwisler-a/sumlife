@@ -17,6 +17,10 @@ import { account } from './account';
 import { today } from './today';
 import { logging } from './logging';
 import { aiLogging } from './aiLogging';
+import { water } from './water';
+import { micros } from './micros';
+import { flags } from './flags';
+import { quality } from './quality';
 
 export const de = {
   common,
@@ -37,6 +41,10 @@ export const de = {
   today,
   logging,
   aiLogging,
+  water,
+  micros,
+  flags,
+  quality,
 } as const;
 
 export type Messages = typeof de;

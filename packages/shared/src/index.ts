@@ -13,3 +13,7 @@ export * from './trends';
 export * from './recipes';
 export * from './logging';
 export * from './ai';
+export * from './water';
+export * from './flags';
+export * from './micros';
+export * from './quality';

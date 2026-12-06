@@ -11,6 +11,7 @@ import { Button, Dialog, Input, Select, useToast } from '../../components/ui';
 import { useDataSession, useLiveRecords } from '../../data';
 import { formatNumber, t } from '../../i18n';
 import { mealForTime, saveMealTemplate } from './actions';
+import { useNumbersVisible } from '../numbers/useNumbersVisible';
 
 export type SaveMealTemplateDialogProps = {
   open: boolean;
@@ -44,6 +45,7 @@ function SaveMealTemplateForm({
   const [nameTouched, setNameTouched] = useState(false);
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const numbers = useNumbersVisible();
 
   const entries =
     useLiveRecords(
@@ -112,21 +114,28 @@ function SaveMealTemplateForm({
           <ul className="flex flex-col gap-1 text-sm">
             {entries.map((e) => (
               <li key={e.id}>
-                {t('recipes.entry', {
-                  name: e.name,
-                  kcal: formatNumber(Math.round(e.nutrients.kcal)),
-                })}
+                {numbers
+                  ? t('recipes.entry', {
+                      name: e.name,
+                      kcal: formatNumber(Math.round(e.nutrients.kcal)),
+                    })
+                  : e.name}
               </li>
             ))}
           </ul>
         )}
         {entries.length > 0 && (
           <p className="mt-1 text-sm font-medium">
-            {t('recipes.meals.summary', {
-              meal: t(`common.meals.${meal}`),
-              count: entries.length,
-              kcal: formatNumber(Math.round(kcal)),
-            })}
+            {numbers
+              ? t('recipes.meals.summary', {
+                  meal: t(`common.meals.${meal}`),
+                  count: entries.length,
+                  kcal: formatNumber(Math.round(kcal)),
+                })
+              : t('recipes.meals.summaryNoNumbers', {
+                  meal: t(`common.meals.${meal}`),
+                  count: entries.length,
+                })}
           </p>
         )}
       </section>

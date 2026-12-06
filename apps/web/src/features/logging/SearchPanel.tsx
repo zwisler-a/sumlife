@@ -4,6 +4,9 @@ import { Button, Input, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { useFoodSearch } from '../search/useFoodSearch';
 import { useLocalFoods } from './data';
+import { useNumbersVisible } from '../numbers/useNumbersVisible';
+import { useDietPrefs } from '../flags/useDietPrefs';
+import { ConflictBadge } from '../flags/FoodFlags';
 
 export type SearchPanelProps = {
   latest: LogEntryRecord[] | undefined;
@@ -107,6 +110,8 @@ function ResultList({
   foods: FoodRecord[];
   onSelect: (food: FoodRecord) => void;
 }) {
+  const numbers = useNumbersVisible();
+  const prefs = useDietPrefs();
   return (
     <section aria-label={title}>
       <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{title}</h3>
@@ -124,11 +129,16 @@ function ResultList({
                   <span className="block truncate text-sm text-muted">{food.brand}</span>
                 )}
               </span>
-              <span className="shrink-0 text-sm text-muted">
-                {t('logging.search.per100', {
-                  kcal: Math.round(food.nutrients_per_100.kcal),
-                  unit: food.base_unit,
-                })}
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                <ConflictBadge food={food} prefs={prefs} />
+                {numbers && (
+                  <span className="text-sm text-muted">
+                    {t('logging.search.per100', {
+                      kcal: Math.round(food.nutrients_per_100.kcal),
+                      unit: food.base_unit,
+                    })}
+                  </span>
+                )}
               </span>
             </button>
           </li>

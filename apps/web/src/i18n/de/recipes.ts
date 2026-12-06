@@ -8,6 +8,7 @@ export const recipes = {
     emptyTitle: 'Noch keine Rezepte',
     emptyText: 'Lege ein Rezept aus Zutaten an – Sumlife rechnet die Nährwerte pro Portion aus.',
     perServing: '{kcal} kcal pro Portion · ergibt {servings} Portionen',
+    servings: 'ergibt {servings} Portionen',
     log: 'Eintragen',
     logLabel: '{name} eintragen',
     editLabel: '{name} bearbeiten',
@@ -66,6 +67,7 @@ export const recipes = {
     emptyText:
       'Speichere eine Mahlzeit, die du oft isst, und trage sie später mit einem Tipp wieder ein.',
     summary: '{meal} · {count} Lebensmittel · {kcal} kcal',
+    summaryNoNumbers: '{meal} · {count} Lebensmittel',
     log: 'Eintragen',
     logLabel: '{name} heute eintragen',
     logged: '{name} eingetragen.',
@@ -88,6 +90,7 @@ export const recipes = {
     emptyText:
       'Lege Lebensmittel mit den Werten vom Etikett an. Sie erscheinen in der Suche ganz oben.',
     summary: '{kcal} kcal / 100 {unit}',
+    summaryNoNumbers: 'Werte pro 100 {unit}',
     editLabel: '{name} bearbeiten',
   },
   entry: '{name} · {kcal} kcal',

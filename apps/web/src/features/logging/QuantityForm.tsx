@@ -10,6 +10,9 @@ import {
 } from '@sumlife/shared';
 import { Button, Input, NumberField, Select } from '../../components/ui';
 import { formatNumber, t } from '../../i18n';
+import { useNumbersVisible } from '../numbers/useNumbersVisible';
+import { useDietPrefs } from '../flags/useDietPrefs';
+import { ConflictWarning, FoodFlagChips } from '../flags/FoodFlags';
 
 export type QuantitySubmit = { choice: QuantityChoice; meal: Meal; time: string };
 
@@ -56,6 +59,8 @@ export function QuantityForm({
   const [time, setTime] = useState(initialTime);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const numbers = useNumbersVisible();
+  const prefs = useDietPrefs();
 
   const units = useMemo(
     () => availableUnits({ base_unit: food.base_unit, servings: food.servings }),
@@ -89,13 +94,17 @@ export function QuantityForm({
       <div>
         <h3 className="text-lg font-semibold">{food.name_de}</h3>
         {food.brand && <p className="text-sm text-muted">{food.brand}</p>}
-        <p className="text-sm text-muted">
-          {t('logging.search.per100', {
-            kcal: Math.round(food.nutrients_per_100.kcal),
-            unit: food.base_unit,
-          })}
-        </p>
+        {numbers && (
+          <p className="text-sm text-muted">
+            {t('logging.search.per100', {
+              kcal: Math.round(food.nutrients_per_100.kcal),
+              unit: food.base_unit,
+            })}
+          </p>
+        )}
+        <FoodFlagChips food={food} />
       </div>
+      <ConflictWarning food={food} prefs={prefs} />
       <div className="grid grid-cols-2 gap-3">
         <NumberField
           label={t('logging.quantity.amount')}
@@ -141,17 +150,23 @@ export function QuantityForm({
       >
         {preview ? (
           <>
-            <p className="text-2xl font-bold">
-              {t('logging.quantity.previewKcal', { kcal: Math.round(preview.nutrients.kcal) })}
-            </p>
-            <p className="text-sm text-muted">
-              {t('logging.quantity.previewMacros', {
-                protein: fmt1(preview.nutrients.protein_g),
-                carbs: fmt1(preview.nutrients.carbs_g),
-                fat: fmt1(preview.nutrients.fat_g),
-              })}
-            </p>
-            {unit !== food.base_unit && (
+            {numbers && (
+              <>
+                <p className="text-2xl font-bold">
+                  {t('logging.quantity.previewKcal', {
+                    kcal: Math.round(preview.nutrients.kcal),
+                  })}
+                </p>
+                <p className="text-sm text-muted">
+                  {t('logging.quantity.previewMacros', {
+                    protein: fmt1(preview.nutrients.protein_g),
+                    carbs: fmt1(preview.nutrients.carbs_g),
+                    fat: fmt1(preview.nutrients.fat_g),
+                  })}
+                </p>
+              </>
+            )}
+            {(unit !== food.base_unit || !numbers) && (
               <p className="text-sm text-muted">
                 {t('logging.quantity.grams', { grams: fmt1(preview.grams), unit: food.base_unit })}
               </p>

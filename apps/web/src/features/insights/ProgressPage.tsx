@@ -13,6 +13,8 @@ import { WeightCard } from '../weight/WeightCard';
 import { formatKg, formatSignedKg } from '../weight/weightData';
 import { KcalWeekChart } from './KcalWeekChart';
 import { useWeeklySummary } from './useWeeklySummary';
+import { useNumbersVisible } from '../numbers/useNumbersVisible';
+import { WeeklyMicrosCard, WeeklyQualityCard } from '../micros/WeeklyMicros';
 
 const RANGE_DATE = new Intl.DateTimeFormat('de-DE', {
   day: 'numeric',
@@ -116,21 +118,23 @@ function MacroSplit({ summary }: { summary: WeeklySummary }) {
   );
 }
 
-function WeeklySummaryView({ summary }: { summary: WeeklySummary }) {
+function WeeklySummaryView({ summary, numbers }: { summary: WeeklySummary; numbers: boolean }) {
   const focus = summary.focus;
   return (
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-2 gap-3">
-        <Stat
-          testId="summary-kcal"
-          label={t('insights.avgKcal')}
-          value={
-            summary.avgKcal === null
-              ? '–'
-              : t('insights.avgKcalValue', { value: kcal(summary.avgKcal) })
-          }
-          hint={kcalHint(summary)}
-        />
+        {numbers && (
+          <Stat
+            testId="summary-kcal"
+            label={t('insights.avgKcal')}
+            value={
+              summary.avgKcal === null
+                ? '–'
+                : t('insights.avgKcalValue', { value: kcal(summary.avgKcal) })
+            }
+            hint={kcalHint(summary)}
+          />
+        )}
         <Stat
           testId="summary-streak"
           label={t('insights.streak')}
@@ -155,11 +159,13 @@ function WeeklySummaryView({ summary }: { summary: WeeklySummary }) {
           }
         />
       </dl>
-      <KcalWeekChart days={summary.days} />
-      <section className="flex flex-col gap-2">
-        <h3 className="font-semibold">{t('insights.macros')}</h3>
-        <MacroSplit summary={summary} />
-      </section>
+      {numbers && <KcalWeekChart days={summary.days} />}
+      {numbers && (
+        <section className="flex flex-col gap-2">
+          <h3 className="font-semibold">{t('insights.macros')}</h3>
+          <MacroSplit summary={summary} />
+        </section>
+      )}
       <section className="flex flex-col gap-2">
         <h3 className="font-semibold">{t('insights.topFoods')}</h3>
         {summary.topFoods.length === 0 ? (
@@ -170,20 +176,24 @@ function WeeklySummaryView({ summary }: { summary: WeeklySummary }) {
               <li key={f.key}>
                 <span className="font-medium">{f.name}</span>{' '}
                 <span className="text-muted">
-                  {t('insights.topFoodItem', { count: f.count, kcal: kcal(f.kcal) })}
+                  {numbers
+                    ? t('insights.topFoodItem', { count: f.count, kcal: kcal(f.kcal) })
+                    : t('quality.topFoodItem', { count: f.count })}
                 </span>
               </li>
             ))}
           </ol>
         )}
       </section>
-      <section
-        className="flex flex-col gap-1 rounded-xl border border-primary bg-primary-soft p-3"
-        data-testid="summary-focus"
-      >
-        <h3 className="font-semibold">{t('insights.focus.title')}</h3>
-        <p>{t(`insights.focus.${focus.kind}`, { count: focus.count, total: focus.total })}</p>
-      </section>
+      {numbers && (
+        <section
+          className="flex flex-col gap-1 rounded-xl border border-primary bg-primary-soft p-3"
+          data-testid="summary-focus"
+        >
+          <h3 className="font-semibold">{t('insights.focus.title')}</h3>
+          <p>{t(`insights.focus.${focus.kind}`, { count: focus.count, total: focus.total })}</p>
+        </section>
+      )}
     </div>
   );
 }
@@ -196,6 +206,7 @@ export default function ProgressPage() {
   const weekStart = requested && isLocalDate(requested) ? startOfWeek(requested) : currentWeek;
   const summary = useWeeklySummary(weekStart, today);
   const isCurrent = weekStart === currentWeek;
+  const numbers = useNumbersVisible();
 
   const goTo = (start: string) => {
     if (start >= currentWeek) setParams({}, { replace: true });
@@ -234,8 +245,13 @@ export default function ProgressPage() {
             {t('insights.week.toCurrent')}
           </Button>
         )}
-        {summary ? <WeeklySummaryView summary={summary} /> : <Spinner />}
+        {summary ? <WeeklySummaryView summary={summary} numbers={numbers} /> : <Spinner />}
       </Card>
+      {numbers ? (
+        <WeeklyMicrosCard weekStart={weekStart} />
+      ) : (
+        <WeeklyQualityCard weekStart={weekStart} />
+      )}
       <WeightCard />
     </div>
   );

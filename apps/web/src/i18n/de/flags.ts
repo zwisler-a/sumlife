@@ -1,0 +1,33 @@
+// T12: allergen and diet flags (NUT-7).
+export const flags = {
+  allergens: {
+    gluten: 'Gluten',
+    krebstiere: 'Krebstiere',
+    eier: 'Eier',
+    fisch: 'Fisch',
+    erdnuesse: 'Erdnüsse',
+    soja: 'Soja',
+    milch: 'Milch',
+    schalenfruechte: 'Schalenfrüchte',
+    sellerie: 'Sellerie',
+    senf: 'Senf',
+    sesam: 'Sesam',
+    sulfite: 'Sulfite',
+    lupinen: 'Lupinen',
+    weichtiere: 'Weichtiere',
+  },
+  diet: {
+    vegan: 'vegan',
+    vegetarisch: 'vegetarisch',
+    glutenfrei: 'glutenfrei',
+    laktosefrei: 'laktosefrei',
+    bio: 'Bio',
+  },
+  contains: 'Enthält: {list}',
+  dietFlags: 'Merkmale',
+  conflictBadge: 'Passt nicht',
+  conflictBadgeLabel: 'Passt nicht zu deinen Vorlieben: {list}',
+  conflictTitle: 'Achtung: passt nicht zu deinen Vorlieben',
+  conflictDiet: 'Nicht {pref} – enthält {allergens}.',
+  conflictAllergen: 'Enthält {allergen}, das du meiden möchtest.',
+} as const;

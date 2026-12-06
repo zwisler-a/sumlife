@@ -23,6 +23,11 @@ const SETTINGS_LINKS = [
     label: () => t('account.settingsLink'),
     hint: () => t('account.settingsLinkHint'),
   },
+  {
+    to: '/einstellungen/ernaehrung',
+    label: () => t('quality.settings.link'),
+    hint: () => t('quality.settings.linkHint'),
+  },
 ];
 
 export default function SettingsPage() {

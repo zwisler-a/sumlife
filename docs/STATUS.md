@@ -408,7 +408,48 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   that the browser cannot decode (HEIC outside Safari) are uploaded unscaled if ≤ 8 MB.
 
 ## T12 — Nutrition extras
-- Status: todo
+- Status: done
+- Summary:
+  - Shared (`packages/shared/src`): `water.ts` (default goal 2 l, progress, amount/goal bounds),
+    `flags.ts` (14 EU allergen keys, diet flags/preferences, `flagConflicts()` — only proven
+    conflicts, flags like `laktosefrei` override), `micros.ts` (fibre/sugar/saturates/salt vs.
+    reference values, vitamin/mineral rows from `micros` keys, weekly daily averages),
+    `quality.ts` (food-quality rules: vegetables/fruit, protein, fibre, sugar, salt →
+    good/ok/improve, day and period) — 13 unit tests. `LoggableFood` got optional
+    `allergens`/`diet_flags`.
+  - Migration `1796700000_t12_nutrition_extras.js`: `profiles.water_goal_ml` (0 = 2000 ml) and
+    `profiles.diet_prefs` (json string[]); zod defaults for older records; architecture row
+    updated.
+  - Web: `features/profile` (`useProfile()`/`useUpdateProfile()` via Dexie, Einstellungen →
+    **Ernährung** `/einstellungen/ernaehrung`: Keine-Zahlen switch, water goal, diet preferences,
+    allergens to avoid; optimistic toggles); `features/numbers` (central `useNumbersVisible()` =
+    `!no_numbers && show_calories`, `QualityFeedback`); `features/water` (`WaterCard` on Heute:
+    +250/+500 ml, custom amount dialog, remove last with undo, goal dialog);
+    `features/micros` (collapsible Details on Heute, weekly card on Fortschritt);
+    `features/flags` (chips, conflict badge in search results, `role="alert"` warning on the
+    quantity screen).
+  - Keine Zahlen hides kcal/macros on Heute (summary → day quality feedback, meal totals, entry
+    kcal, micros), Fortschritt (avg kcal, chart, macro split, focus, top-food kcal, micros →
+    weekly quality), quantity preview, search results, Zuletzt/Häufig and Rezepte (recipe list
+    kcal per serving, meal template kcal, own-food kcal/100, log-recipe preview, nutrient
+    summary, ingredient picker, save-meal dialog).
+  - Tests: web unit `features/numbers/nutritionExtras.test.tsx` (12, incl. no "kcal" on all
+    Rezepte tabs and in the log-recipe dialog); e2e `nutrition.spec.ts`
+    (water quick/custom/goal/sync/reload/remove; vegan preference → badge + warning for
+    Magerquark, none for Apfel; Keine Zahlen → no "kcal" text in the body on Heute and
+    Fortschritt, quality feedback shown, switching back restores numbers).
+- Notes for later tasks:
+  - Anything rendering kcal/macros must check `useNumbersVisible()` (`features/numbers`).
+  - T15/T16: the profile is read/written locally with `useProfile()`/`useUpdateProfile()`
+    (`features/profile`); onboarding/targets still write `profiles` via PocketBase directly.
+  - Integrator: `features/profile` is outside T12's owned paths (added files only). A later
+    profile/settings task should reuse `useProfile()` rather than add a duplicate hook.
+  - T13 (Monday push) may want to respect `no_numbers` in its summary text.
+- ADRs: pending-T12-nutrition-extras (contract change, Keine-Zahlen semantics, quality and
+  conflict rules, reference values).
+- Known gaps: USDA seed foods carry no allergen/diet flags (no warnings for them); quick-add,
+  custom food form and targets still show kcal in Keine-Zahlen mode (deliberate data entry);
+  quality rules need a human sanity check (`docs/human-verification.md`).
 
 ## T13 — Web Push
 - Status: todo

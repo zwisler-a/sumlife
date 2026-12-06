@@ -3,6 +3,7 @@ import { frequentFoods, recentFoods, type LogEntryRecord, type RecentFood } from
 import { Button, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { formatAmount, formatKcal } from './format';
+import { useNumbersVisible } from '../numbers/useNumbersVisible';
 
 export type RecentPanelProps = {
   entries: LogEntryRecord[] | undefined;
@@ -64,6 +65,7 @@ function FoodList({
   onRelog: (entry: LogEntryRecord) => void;
   onAdjust: (entry: LogEntryRecord) => void;
 }) {
+  const numbers = useNumbersVisible();
   return (
     <section aria-label={title}>
       <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{title}</h3>
@@ -82,9 +84,11 @@ function FoodList({
                   <span className="block truncate font-medium">{last.name}</span>
                   <span className="block text-sm text-muted">{amount}</span>
                 </span>
-                <span className="shrink-0 text-sm text-muted">
-                  {formatKcal(last.nutrients.kcal)}
-                </span>
+                {numbers && (
+                  <span className="shrink-0 text-sm text-muted">
+                    {formatKcal(last.nutrients.kcal)}
+                  </span>
+                )}
               </button>
               <button
                 type="button"

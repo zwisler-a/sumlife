@@ -4,6 +4,7 @@ import { Input, Spinner, cn } from '../../components/ui';
 import { useDataSession, useLiveRecords } from '../../data';
 import { formatNumber, t } from '../../i18n';
 import { useFoodSearch } from '../search/useFoodSearch';
+import { useNumbersVisible } from '../numbers/useNumbersVisible';
 
 export type FoodPickerProps = {
   onPick: (food: FoodRecord) => void;
@@ -49,6 +50,7 @@ export function FoodPicker({ onPick, limit = 15 }: FoodPickerProps) {
   const listId = useId();
   const session = useDataSession();
   const search = useFoodSearch(query, { limit });
+  const numbers = useNumbersVisible();
   const local = useLiveRecords('foods', (repo) => repo.query(), []) ?? [];
   const trimmed = query.trim();
   const results = trimmed
@@ -109,12 +111,14 @@ export function FoodPicker({ onPick, limit = 15 }: FoodPickerProps) {
                       </span>
                     )}
                   </span>
-                  <span className="text-sm text-muted">
-                    {t('recipes.picker.per100', {
-                      kcal: formatNumber(Math.round(food.nutrients_per_100.kcal)),
-                      unit: food.base_unit,
-                    })}
-                  </span>
+                  {numbers && (
+                    <span className="text-sm text-muted">
+                      {t('recipes.picker.per100', {
+                        kcal: formatNumber(Math.round(food.nutrients_per_100.kcal)),
+                        unit: food.base_unit,
+                      })}
+                    </span>
+                  )}
                 </span>
                 <span aria-hidden="true" className="text-xl">
                   +
