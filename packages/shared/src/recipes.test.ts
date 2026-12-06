@@ -128,6 +128,18 @@ describe('recipes', () => {
     });
     expect(recipeItemFromFood({ ...food, brand: '' }, 10).name).toBe('Skyr');
   });
+
+  it('snapshots allergen and diet flags into ingredients (NUT-7)', () => {
+    const food = { id: 'f1', name_de: 'Skyr', brand: '', nutrients_per_100: n(63) };
+    const item = recipeItemFromFood(
+      { ...food, allergens: ['milch'], diet_flags: ['vegetarisch'] },
+      150,
+    );
+    expect(item).toMatchObject({ allergens: ['milch'], diet_flags: ['vegetarisch'] });
+    const unknown = recipeItemFromFood({ ...food, allergens: null, diet_flags: null }, 150);
+    expect(unknown).not.toHaveProperty('allergens');
+    expect(unknown).not.toHaveProperty('diet_flags');
+  });
 });
 
 describe('meal templates', () => {
@@ -254,6 +266,18 @@ describe('custom foods', () => {
       verified: false,
     });
     expect(fields.nutrients_per_100.fibre_g).toBe(0);
+    // nothing ticked = unknown, never a conflict
+    expect(fields.allergens).toBeNull();
+    expect(fields.diet_flags).toBeNull();
+  });
+
+  it('stores the allergens and diet flags the user ticked (NUT-7)', () => {
+    const d = valid();
+    d.allergens = ['milch', 'gluten', 'unbekannt'];
+    d.diet_flags = ['bio', 'vegetarisch'];
+    const fields = customFoodFields(d);
+    expect(fields.allergens).toEqual(['gluten', 'milch']);
+    expect(fields.diet_flags).toEqual(['vegetarisch', 'bio']);
   });
 
   it('prefills from an AI label result', () => {
@@ -271,6 +295,16 @@ describe('custom foods', () => {
     expect(draft.barcode).toBe('4006381333931');
     expect(draft.nutrients.kcal).toBeCloseTo(400, 0);
     expect(draft.servings).toEqual([{ label: '1 Riegel', grams: 45 }]);
+    expect(draft.allergens).toEqual([]);
+    expect(draft.diet_flags).toEqual([]);
+    const flagged = customFoodDraftFromLabel({
+      base_unit: 'g',
+      nutrients_per_100: { ...emptyNutrients(), kcal: 535 },
+      allergens: ['soja', 'milch', 'x'],
+      diet_flags: ['bio'],
+    });
+    expect(flagged.allergens).toEqual(['soja', 'milch']);
+    expect(flagged.diet_flags).toEqual(['bio']);
     const unknown = customFoodDraftFromLabel({
       base_unit: 'ml',
       nutrients_per_100: emptyNutrients(),
@@ -281,7 +315,11 @@ describe('custom foods', () => {
   });
 
   it('round-trips an existing food into a draft', () => {
-    const fields = customFoodFields(valid());
+    const fields = customFoodFields({
+      ...valid(),
+      allergens: ['eier'],
+      diet_flags: ['vegetarisch'],
+    });
     const draft = customFoodDraftFromFood({
       id: 'f',
       owner: 'u',
@@ -291,5 +329,7 @@ describe('custom foods', () => {
     });
     expect(draft.name_de).toBe('Apfelmus');
     expect(draft.nutrients.kcal).toBe(80);
+    expect(draft.allergens).toEqual(['eier']);
+    expect(draft.diet_flags).toEqual(['vegetarisch']);
   });
 });

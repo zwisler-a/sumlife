@@ -726,3 +726,26 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - ADR: ADR-0036 (`0036-optional-google-sign-in.md`).
 - Known gaps: real Google sign-in not tested (no OAuth client; human-verification). Google-created
   accounts need a password reset before account deletion or password change (ADR-0036).
+
+## Integrator fix pass — flags on own foods and recipes (NUT-7)
+- Status: done
+- Fixes:
+  - Custom food form has a card "Allergene und Merkmale" (diet flag and allergen checkboxes,
+    `features/flags/CheckGroup.tsx`, shared with Einstellungen → Ernährung). `CustomFoodDraft`
+    carries `allergens`/`diet_flags`; `customFoodFields()` stores known keys, `null` when nothing
+    is ticked (unknown). Editing loads and saves the flags from the form.
+  - Label prefill: `AiLabelResult` has optional `allergens`/`diet_flags`; Gemini label prompt,
+    response schema and `validateLabelResult()` handle them (unknown keys dropped); mock fixtures
+    carry flags.
+  - Recipes: items snapshot ingredient flags; `combinedFoodFlags()` (all allergens, diet flags
+    only when every ingredient has them); the log-recipe dialog shows chips and the conflict
+    warning.
+  - Tests: shared `extras.test.ts` (normalise, combine), `recipes.test.ts` (fields, label/food
+    drafts, item snapshot); web `foods.test.tsx` (form ticks, save/clear),
+    `nutritionExtras.test.tsx` (vegan conflict when logging a recipe with an own milk food);
+    server `validation.test.ts` (label flags, key lists equal shared ones); e2e
+    `ai-logging.spec.ts` (label prefill ticks Gluten/vegan and saves them).
+  - ADR: ADR-0037 (`0037-flags-on-own-foods-and-recipes.md`); architecture recipes row updated.
+- Known gaps: USDA and AI meal foods still have no flags (ADR-0028). Recipes saved earlier show
+  no flags until their ingredients are re-added. Real Gemini allergen reading unverified (no key).
+- `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (171 e2e).

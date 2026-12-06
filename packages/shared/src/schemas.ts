@@ -180,6 +180,9 @@ export const recipeItemSchema = z.object({
   name: z.string().min(1),
   grams: z.number().finite().positive(),
   nutrients_per_100: nutrientSetSchema,
+  /** NUT-7 snapshot of the ingredient's flags; missing/null = unknown (older recipes). */
+  allergens: z.array(z.string()).nullable().optional(),
+  diet_flags: z.array(z.string()).nullable().optional(),
 });
 
 export const recipeSchema = z.object({

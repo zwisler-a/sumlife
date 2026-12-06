@@ -55,7 +55,22 @@ describe('custom food actions', () => {
     );
     expect(updated.id).toBe(created.id);
     expect(updated.barcode).toBe('');
+    expect(updated.allergens).toBeNull();
+
     expect((await ownFoods(repo('foods'), USER)).map((f) => f.name_de)).toEqual(['Skyr Natur']);
+    // flags from the form are stored, and unticking all of them clears them again
+    const flagged = await saveCustomFood(
+      repo,
+      draft({ name_de: 'Skyr Natur', allergens: ['milch'], diet_flags: ['vegetarisch'] }),
+      created.id,
+    );
+    expect(flagged).toMatchObject({ allergens: ['milch'], diet_flags: ['vegetarisch'] });
+    const cleared = await saveCustomFood(
+      repo,
+      draft({ name_de: 'Skyr Natur', allergens: [], diet_flags: [] }),
+      created.id,
+    );
+    expect(cleared).toMatchObject({ allergens: null, diet_flags: null });
   });
 
   it('lists only the user’s own foods (not cached catalog foods)', async () => {
@@ -161,6 +176,31 @@ describe('CustomFoodForm', () => {
       servings: [{ label: '1 Glas', grams: 200 }],
     });
     expect(submitted.nutrients).toMatchObject({ kj: 196, fat_g: 1.5, salt_g: 0.09, kcal: null });
+  });
+
+  it('lets the user tick allergens and diet flags (NUT-7)', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const { state } = customFoodFormLocation({
+      label: {
+        name_de: 'Vollmilchschokolade',
+        base_unit: 'g',
+        nutrients_per_100: { ...emptyNutrients(), kcal: 535, fat_g: 31, carbs_g: 57 },
+        allergens: ['milch', 'soja'],
+      },
+    });
+    render(<CustomFoodForm initial={state.prefill} fromLabel onSubmit={onSubmit} />);
+    // label prefill ticks the allergens it read
+    expect(screen.getByRole('checkbox', { name: 'Milch' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Soja' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'vegan' })).not.toBeChecked();
+    await user.click(screen.getByRole('checkbox', { name: 'Soja' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Schalenfrüchte' }));
+    await user.click(screen.getByRole('checkbox', { name: 'vegetarisch' }));
+    await user.click(screen.getByRole('button', { name: 'Lebensmittel speichern' }));
+    const submitted = onSubmit.mock.calls[0]![0] as CustomFoodDraft;
+    expect(submitted.allergens).toEqual(['milch', 'schalenfruechte']);
+    expect(submitted.diet_flags).toEqual(['vegetarisch']);
   });
 
   it('shows label prefill with a hint and lets servings be removed', async () => {

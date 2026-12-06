@@ -13,6 +13,7 @@ import {
   NUTRIENT_KEYS,
 } from './nutrition';
 import type { AiLabelResult } from './api';
+import { normalizeFoodFlags, type FlaggedFood } from './flags';
 import type {
   FoodRecord,
   LogEntryRecord,
@@ -67,11 +68,20 @@ export function validateRecipe(draft: {
 
 /** An ingredient snapshot from a food (nutrients are copied so the recipe stays stable). */
 export function recipeItemFromFood(
-  food: Pick<FoodRecord, 'id' | 'name_de' | 'brand' | 'nutrients_per_100'>,
+  food: Pick<FoodRecord, 'id' | 'name_de' | 'brand' | 'nutrients_per_100'> & FlaggedFood,
   grams: number,
 ): RecipeItem {
   const name = food.brand ? `${food.name_de} (${food.brand})` : food.name_de;
-  return { food_id: food.id, name, grams, nutrients_per_100: food.nutrients_per_100 };
+  const item: RecipeItem = {
+    food_id: food.id,
+    name,
+    grams,
+    nutrients_per_100: food.nutrients_per_100,
+  };
+  // allergen/diet flags are snapshotted too (NUT-7); left out when unknown
+  if (food.allergens) item.allergens = [...food.allergens];
+  if (food.diet_flags) item.diet_flags = [...food.diet_flags];
+  return item;
 }
 
 /** Log entry for `portions` servings of a recipe (input method "recipe"). */
@@ -159,6 +169,10 @@ export type CustomFoodDraft = {
   base_unit: 'g' | 'ml';
   nutrients: Record<(typeof NUTRIENT_KEYS)[number], number | null>;
   servings: { label: string; grams: number | null }[];
+  /** NUT-7: allergen keys (flags.ts) the user ticked; empty = unknown. */
+  allergens: string[];
+  /** NUT-7: diet flag keys (vegan, vegetarisch, glutenfrei, laktosefrei, bio); empty = unknown. */
+  diet_flags: string[];
 };
 
 export function emptyCustomFoodDraft(): CustomFoodDraft {
@@ -179,6 +193,8 @@ export function emptyCustomFoodDraft(): CustomFoodDraft {
       salt_g: null,
     },
     servings: [],
+    allergens: [],
+    diet_flags: [],
   };
 }
 
@@ -209,7 +225,13 @@ export function customFoodDraftFromLabel(
     base_unit: label.base_unit,
     nutrients,
     servings: (label.servings ?? []).map((s) => ({ label: s.label, grams: s.grams })),
+    ...draftFlags(label),
   };
+}
+
+function draftFlags(food: FlaggedFood): Pick<CustomFoodDraft, 'allergens' | 'diet_flags'> {
+  const flags = normalizeFoodFlags(food);
+  return { allergens: flags.allergens ?? [], diet_flags: flags.diet_flags ?? [] };
 }
 
 /** Draft for editing an existing custom food. */
@@ -221,6 +243,7 @@ export function customFoodDraftFromFood(food: FoodRecord): CustomFoodDraft {
     base_unit: food.base_unit,
     nutrients: nutrientsToDraft(food.nutrients_per_100),
     servings: (food.servings ?? []).map((s) => ({ label: s.label, grams: s.grams })),
+    ...draftFlags(food),
   };
 }
 
@@ -274,8 +297,8 @@ export function customFoodFields(draft: CustomFoodDraft, normalizedBarcode = dra
     base_unit: draft.base_unit,
     nutrients_per_100: customFoodNutrients(draft),
     servings,
-    allergens: null,
-    diet_flags: null,
+    // NUT-7: the user's own flags; nothing ticked stays null (unknown, never a conflict)
+    ...normalizeFoodFlags(draft),
     image_url: '',
     verified: false,
     // the server builds the normalised search text (T04 hook)

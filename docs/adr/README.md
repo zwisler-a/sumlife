@@ -40,3 +40,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0034](0034-isolated-perf-tests.md) | Run latency budgets in an isolated Playwright project; wait for loaded data in tests | Accepted | INT-4 |
 | [0035](0035-show-total-kcal.md) | Show total kcal on Heute and Fortschritt; 0 means "not reported" | Accepted | INT-3 |
 | [0036](0036-optional-google-sign-in.md) | Optional Google sign-in, configured by environment variables, with invite rules | Accepted | INT-ACC1 |
+| [0037](0037-flags-on-own-foods-and-recipes.md) | Let users set allergen/diet flags on own foods; derive recipe flags from ingredients | Accepted | INT-NUT7 |

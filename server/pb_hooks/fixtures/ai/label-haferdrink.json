@@ -20,6 +20,8 @@
         "label": "1 Glas",
         "grams": 200
       }
-    ]
+    ],
+    "allergens": ["gluten"],
+    "diet_flags": ["vegan"]
   }
 }

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   MEALS,
+  combinedFoodFlags,
   recipePortionEntry,
   toLocalDate,
   type Meal,
@@ -11,6 +12,8 @@ import { useDataSession } from '../../data';
 import { formatNumber, t } from '../../i18n';
 import { logRecipePortion, mealForTime, undoEntries } from './actions';
 import { useNumbersVisible } from '../numbers/useNumbersVisible';
+import { useDietPrefs } from '../flags/useDietPrefs';
+import { ConflictWarning, FoodFlagChips } from '../flags/FoodFlags';
 
 export type LogRecipeDialogProps = {
   recipe: RecipeRecord | null;
@@ -47,6 +50,9 @@ function LogRecipeForm({
   const [meal, setMeal] = useState<Meal>(initialMeal ?? mealForTime());
   const [error, setError] = useState<string>();
   const numbers = useNumbersVisible();
+  const prefs = useDietPrefs();
+  // NUT-7: allergens of any ingredient; diet flags only when every ingredient has them
+  const flags = useMemo(() => combinedFoodFlags(recipe.items), [recipe.items]);
   const valid = portions !== null && portions > 0;
   const preview = valid
     ? recipePortionEntry(recipe, portions, { date, meal, logged_at: 0 }).nutrients
@@ -83,6 +89,8 @@ function LogRecipeForm({
       }}
       noValidate
     >
+      <FoodFlagChips food={flags} />
+      <ConflictWarning food={flags} prefs={prefs} />
       <NumberField
         label={t('recipes.log.portions')}
         value={portions}

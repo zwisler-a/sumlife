@@ -20,6 +20,7 @@
         "label": "1 Riegel (4 Stücke)",
         "grams": 25
       }
-    ]
+    ],
+    "allergens": ["milch", "soja"]
   }
 }

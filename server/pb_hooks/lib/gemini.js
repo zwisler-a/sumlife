@@ -12,6 +12,24 @@ const MAX_IMAGE_EDGE_PX = 1600;
 /** Upload limit for /ai/photo and /ai/label. A 1600 px JPEG is usually < 1 MB. */
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_TEXT_LENGTH = 2000;
+/** NUT-7 keys (packages/shared/src/flags.ts ALLERGEN_KEYS / DIET_FLAG_KEYS) for label results. */
+const ALLERGEN_KEYS = [
+  'gluten',
+  'krebstiere',
+  'eier',
+  'fisch',
+  'erdnuesse',
+  'soja',
+  'milch',
+  'schalenfruechte',
+  'sellerie',
+  'senf',
+  'sesam',
+  'sulfite',
+  'lupinen',
+  'weichtiere',
+];
+const DIET_FLAG_KEYS = ['vegan', 'vegetarisch', 'glutenfrei', 'laktosefrei', 'bio'];
 const DEFAULT_MODEL = 'gemini-2.5-flash';
 const DEFAULT_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const TIMEOUT_SECONDS = 30;
@@ -150,6 +168,12 @@ function buildLabelPrompt() {
       'base_unit ist "ml" bei Getränken bzw. wenn die Tabelle "pro 100 ml" angibt, sonst "g".',
       'Energie: Trage kcal und kJ ein, wenn beides gedruckt ist. "davon gesättigte Fettsäuren" → sat_fat_g, "davon Zucker" → sugar_g, "Ballaststoffe" → fibre_g (0 wenn nicht angegeben), "Salz" → salt_g.',
       'Wenn sichtbar, übernimm Produktname (name_de) und Marke (brand). Portionsangaben (z. B. "1 Riegel = 25 g") als servings mit label und grams.',
+      'Allergene: Nur wenn die Zutatenliste sichtbar ist, trage die darin (meist fett) hervorgehobenen Hauptallergene als allergens ein (Schlüssel: ' +
+        ALLERGEN_KEYS.join(', ') +
+        '; Hafer, Weizen, Dinkel usw. → gluten). "Kann Spuren enthalten" zählt nicht.',
+      'diet_flags nur für ausdrücklich aufgedruckte Angaben oder Siegel: ' +
+        DIET_FLAG_KEYS.join(', ') +
+        '. Nichts ableiten.',
       'Erfinde keine Werte. Nicht lesbare Werte als 0 angeben.',
     ])
   );
@@ -222,9 +246,19 @@ const LABEL_RESPONSE_SCHEMA = {
         propertyOrdering: ['label', 'grams'],
       },
     },
+    allergens: { type: 'ARRAY', items: { type: 'STRING', enum: ALLERGEN_KEYS } },
+    diet_flags: { type: 'ARRAY', items: { type: 'STRING', enum: DIET_FLAG_KEYS } },
   },
   required: ['base_unit', 'nutrients_per_100'],
-  propertyOrdering: ['name_de', 'brand', 'base_unit', 'nutrients_per_100', 'servings'],
+  propertyOrdering: [
+    'name_de',
+    'brand',
+    'base_unit',
+    'nutrients_per_100',
+    'servings',
+    'allergens',
+    'diet_flags',
+  ],
 };
 
 // ---------------------------------------------------------------- request building
@@ -477,7 +511,21 @@ function validateLabelResult(raw) {
     }
     if (servings.length) value.servings = servings;
   }
+  const allergens = knownKeys(raw.allergens, ALLERGEN_KEYS);
+  if (allergens.length) value.allergens = allergens;
+  const dietFlags = knownKeys(raw.diet_flags, DIET_FLAG_KEYS);
+  if (dietFlags.length) value.diet_flags = dietFlags;
   return { ok: true, value: value };
+}
+
+/** Known keys of a model-provided list, lower-cased, without duplicates, in key order. */
+function knownKeys(list, keys) {
+  if (!Array.isArray(list)) return [];
+  const seen = {};
+  for (const v of list) if (typeof v === 'string') seen[v.trim().toLowerCase()] = true;
+  return keys.filter(function (k) {
+    return seen[k] === true;
+  });
 }
 
 function validateResult(kind, raw) {
@@ -1209,6 +1257,8 @@ module.exports = {
   MAX_IMAGE_EDGE_PX,
   MAX_IMAGE_BYTES,
   MAX_TEXT_LENGTH,
+  ALLERGEN_KEYS,
+  DIET_FLAG_KEYS,
   DEFAULT_MODEL,
   DEFAULT_API_BASE,
   TIMEOUT_SECONDS,

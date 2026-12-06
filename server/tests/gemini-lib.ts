@@ -50,6 +50,8 @@ export type GeminiLib = {
   MAX_IMAGE_EDGE_PX: number;
   MAX_IMAGE_BYTES: number;
   MAX_TEXT_LENGTH: number;
+  ALLERGEN_KEYS: string[];
+  DIET_FLAG_KEYS: string[];
   DEFAULT_MODEL: string;
   TIMEOUT_SECONDS: number;
   MAX_ATTEMPTS: number;

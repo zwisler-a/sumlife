@@ -79,6 +79,10 @@ export const aiLabelResultSchema = z.object({
   base_unit: z.enum(['g', 'ml']),
   nutrients_per_100: nutrientSetSchema,
   servings: z.array(servingSchema).optional(),
+  /** NUT-7: allergen keys (flags.ts) printed on the pack, e.g. bold in the ingredient list. */
+  allergens: z.array(z.string()).optional(),
+  /** NUT-7: diet claims printed on the pack (vegan, vegetarisch, glutenfrei, laktosefrei, bio). */
+  diet_flags: z.array(z.string()).optional(),
 });
 export type AiLabelResult = z.infer<typeof aiLabelResultSchema>;
 

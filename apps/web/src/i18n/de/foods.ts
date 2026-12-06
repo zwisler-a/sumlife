@@ -26,6 +26,11 @@ export const foods = {
   energyHint: 'kcal oder kJ genügt – der andere Wert wird berechnet.',
   servings: 'Portionen',
   servingsHint: 'Zum Beispiel „1 Stück“ oder „1 Riegel“ mit Gewicht.',
+  flagsTitle: 'Allergene und Merkmale',
+  flagsHint:
+    'Optional. Angekreuzte Angaben zeigen Hinweise, wenn ein Lebensmittel nicht zu deinen Vorlieben passt. Nichts angekreuzt heißt: unbekannt.',
+  dietFlags: 'Merkmale',
+  allergens: 'Enthält Allergene',
   servingLabel: 'Bezeichnung der Portion {index}',
   servingGrams: 'Menge der Portion {index}',
   addServing: 'Portion hinzufügen',

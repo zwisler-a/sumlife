@@ -1,5 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import {
+  ALLERGEN_KEYS,
+  DIET_FLAG_KEYS,
   NUTRIENT_KEYS,
   emptyCustomFoodDraft,
   validateCustomFood,
@@ -9,6 +11,7 @@ import {
 import { Button, Card, Input, NumberField, Select, Sheet } from '../../components/ui';
 import { t } from '../../i18n';
 import { BarcodeScanner } from '../barcode';
+import { CheckGroup } from '../flags/CheckGroup';
 import { isValidBarcodeInput } from './actions';
 
 export type CustomFoodFormProps = {
@@ -54,6 +57,12 @@ export function CustomFoodForm({
     setDraft((d) => ({
       ...d,
       servings: d.servings.map((s, i) => (i === index ? { ...s, ...patch } : s)),
+    }));
+
+  const toggleFlag = (list: 'allergens' | 'diet_flags', key: string, on: boolean) =>
+    setDraft((d) => ({
+      ...d,
+      [list]: on ? [...d[list].filter((k) => k !== key), key] : d[list].filter((k) => k !== key),
     }));
 
   const submit = async (e: FormEvent) => {
@@ -196,6 +205,26 @@ export function CustomFoodForm({
           >
             {t('foods.addServing')}
           </Button>
+        </Card>
+
+        <Card title={t('foods.flagsTitle')}>
+          <p className="mb-3 text-sm text-muted">{t('foods.flagsHint')}</p>
+          <div className="flex flex-col gap-3">
+            <p className="text-sm font-medium">{t('foods.dietFlags')}</p>
+            <CheckGroup
+              label={t('foods.dietFlags')}
+              options={DIET_FLAG_KEYS.map((k) => ({ value: k, label: t(`flags.diet.${k}`) }))}
+              selected={draft.diet_flags}
+              onChange={(k, on) => toggleFlag('diet_flags', k, on)}
+            />
+            <p className="text-sm font-medium">{t('foods.allergens')}</p>
+            <CheckGroup
+              label={t('foods.allergens')}
+              options={ALLERGEN_KEYS.map((k) => ({ value: k, label: t(`flags.allergens.${k}`) }))}
+              selected={draft.allergens}
+              onChange={(k, on) => toggleFlag('allergens', k, on)}
+            />
+          </div>
         </Card>
 
         {generalIssues.length > 0 && (

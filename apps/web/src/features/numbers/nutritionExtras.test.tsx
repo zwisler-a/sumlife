@@ -18,7 +18,7 @@ import { numbersVisibleFor } from './useNumbersVisible';
 import RecipesPage from '../recipes/RecipesPage';
 import { saveMealTemplate, saveRecipe } from '../recipes/actions';
 import { saveCustomFood } from '../foods/actions';
-import { customFoodDraftFromLabel } from '@sumlife/shared';
+import { customFoodDraftFromLabel, recipeItemFromFood } from '@sumlife/shared';
 
 vi.mock('../../data/session', async (importOriginal) => {
   const mod = await importOriginal<typeof SessionModule>();
@@ -307,6 +307,38 @@ describe('flags', () => {
   it('renders no warning without a conflict', () => {
     render(<ConflictWarning food={{ allergens: ['milch'] }} prefs={['glutenfrei']} />);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('flags on own foods and recipes', () => {
+  it('warns when logging a recipe whose own food conflicts with a diet preference', async () => {
+    await seedProfile({ diet_prefs: ['vegan'] });
+    const session = sessionManager().get()!;
+    const quark = await saveCustomFood(session.repo, {
+      ...customFoodDraftFromLabel({ base_unit: 'g', nutrients_per_100: n({ kcal: 67 }) }),
+      name_de: 'Mein Quark',
+      allergens: ['milch'],
+      diet_flags: ['vegetarisch'],
+    });
+    expect(quark).toMatchObject({ allergens: ['milch'], diet_flags: ['vegetarisch'] });
+    const oats = await saveCustomFood(session.repo, {
+      ...customFoodDraftFromLabel({ base_unit: 'g', nutrients_per_100: n({ kcal: 370 }) }),
+      name_de: 'Meine Haferflocken',
+      allergens: ['gluten'],
+      diet_flags: ['vegan'],
+    });
+    await saveRecipe(session.repo, {
+      name: 'Overnight Oats',
+      yield_servings: 1,
+      items: [recipeItemFromFood(quark, 150), recipeItemFromFood(oats, 50)],
+    });
+    const user = userEvent.setup();
+    renderAt(<RecipesPage />, '/rezepte');
+    await user.click(await screen.findByRole('button', { name: 'Overnight Oats eintragen' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Overnight Oats eintragen' });
+    expect(within(dialog).getByTestId('food-flags')).toHaveTextContent('vegetarisch');
+    expect(within(dialog).getByTestId('food-flags')).toHaveTextContent('Enthält: Gluten, Milch');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Nicht vegan – enthält Milch.');
   });
 });
 

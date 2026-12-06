@@ -1,4 +1,9 @@
-import { aiLabelResultSchema, aiMealResultSchema } from '@sumlife/shared';
+import {
+  ALLERGEN_KEYS,
+  DIET_FLAG_KEYS,
+  aiLabelResultSchema,
+  aiMealResultSchema,
+} from '@sumlife/shared';
 import { describe, expect, it } from 'vitest';
 import { gemini } from './gemini-lib';
 
@@ -188,6 +193,27 @@ describe('validateLabelResult', () => {
     const noServings = gemini.validateLabelResult({ ...label, servings: [], base_unit: 'kg' });
     expect(noServings.ok && noServings.value.servings).toBeUndefined();
     expect(noServings.ok && noServings.value.base_unit).toBe('g');
+  });
+
+  it('keeps known allergen and diet flag keys from the label (NUT-7)', () => {
+    expect(gemini.ALLERGEN_KEYS).toEqual([...ALLERGEN_KEYS]);
+    expect(gemini.DIET_FLAG_KEYS).toEqual([...DIET_FLAG_KEYS]);
+    const r = gemini.validateLabelResult({
+      ...label,
+      allergens: ['Soja', 'milch', 'nuts', 7, 'milch'],
+      diet_flags: ['vegan', 'keto'],
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.allergens).toEqual(['soja', 'milch']);
+    expect(r.value.diet_flags).toEqual(['vegan']);
+    expect(aiLabelResultSchema.parse(r.value)).toEqual(r.value);
+    const none = gemini.validateLabelResult({ ...label, allergens: 'milch', diet_flags: [] });
+    expect(none.ok && none.value.allergens).toBeUndefined();
+    expect(none.ok && none.value.diet_flags).toBeUndefined();
+    const schema = gemini.LABEL_RESPONSE_SCHEMA as { properties: Record<string, unknown> };
+    expect(schema.properties.allergens).toBeDefined();
+    expect(gemini.buildLabelPrompt()).toContain('allergens');
   });
 
   it('rejects labels without readable nutrition', () => {

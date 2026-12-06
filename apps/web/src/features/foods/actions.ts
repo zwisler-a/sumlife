@@ -82,9 +82,7 @@ export async function saveCustomFood(
   return repo('foods').put({
     ...(id ? { id } : {}),
     ...fields,
-    // keep server-side extras (allergens, flags, image) of an existing food
-    allergens: existing?.allergens ?? fields.allergens,
-    diet_flags: existing?.diet_flags ?? fields.diet_flags,
+    // allergens/diet flags come from the form (prefilled from the food); keep the image
     image_url: existing?.image_url ?? fields.image_url,
   });
 }

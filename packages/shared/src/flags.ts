@@ -107,3 +107,54 @@ export function foodFlags(food: FlaggedFood): { allergens: AllergenKey[]; diet: 
     diet: DIET_FLAG_KEYS.filter((k) => flags.has(k)),
   };
 }
+
+/** Known flag keys of a list in display order; null when nothing is left (null = unknown). */
+export function normalizeFoodFlagList(
+  values: readonly string[] | null | undefined,
+  keys: readonly string[],
+): string[] | null {
+  const set = new Set(values ?? []);
+  const list = keys.filter((k) => set.has(k));
+  return list.length > 0 ? list : null;
+}
+
+/** Cleans allergens/diet flags entered by the user (custom foods, label prefill). */
+export function normalizeFoodFlags(food: FlaggedFood): {
+  allergens: string[] | null;
+  diet_flags: string[] | null;
+} {
+  return {
+    allergens: normalizeFoodFlagList(food.allergens, ALLERGEN_KEYS),
+    diet_flags: normalizeFoodFlagList(food.diet_flags, DIET_FLAG_KEYS),
+  };
+}
+
+/**
+ * Flags of a dish made of several foods (recipes): it contains every allergen any ingredient
+ * lists, and carries a diet flag only when every ingredient carries it. Ingredients with unknown
+ * flags (`null`/missing) add no allergens and prevent all diet flags, so a recipe never claims
+ * "vegan" on incomplete data.
+ */
+export function combinedFoodFlags(ingredients: readonly FlaggedFood[]): {
+  allergens: string[] | null;
+  diet_flags: string[] | null;
+} {
+  const allergens = ingredients.flatMap((i) => i.allergens ?? []);
+  const known = ingredients.length > 0 && ingredients.every((i) => i.diet_flags != null);
+  // a vegan ingredient also counts as vegetarian and lactose-free (same rule as conflicts)
+  const fits = (i: FlaggedFood, flag: DietFlagKey) => {
+    const own = i.diet_flags ?? [];
+    return isDietPreferenceKey(flag)
+      ? PROVING_FLAGS[flag].some((f) => own.includes(f))
+      : own.includes(flag);
+  };
+  let diet: string[] = known
+    ? DIET_FLAG_KEYS.filter((k) => ingredients.every((i) => fits(i, k)))
+    : [];
+  // vegan already proves the implied flags; keep the list short
+  if (diet.includes('vegan')) diet = diet.filter((k) => k !== 'vegetarisch' && k !== 'laktosefrei');
+  return {
+    allergens: normalizeFoodFlagList(allergens, ALLERGEN_KEYS),
+    diet_flags: normalizeFoodFlagList(diet, DIET_FLAG_KEYS),
+  };
+}

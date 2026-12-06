@@ -93,7 +93,14 @@ async function reviewTotalKcal(s: Locator): Promise<string> {
   return match[1]!;
 }
 
-type ServerFood = { id: string; name_de: string; source: string; owner: string };
+type ServerFood = {
+  id: string;
+  name_de: string;
+  source: string;
+  owner: string;
+  allergens: string[] | null;
+  diet_flags: string[] | null;
+};
 
 async function ownServerFoods(user: TestUser): Promise<ServerFood[]> {
   const res = await api<ListResult<ServerFood>>(
@@ -229,11 +236,16 @@ test.describe('AI logging', () => {
     await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Haferdrink Barista');
     await expect(page.getByLabel('Marke (optional)')).toHaveValue('Beispielmarke');
     await expect(page.getByLabel('Energie (kcal)')).toHaveValue('59');
+    // NUT-7: allergens and diet claims read from the pack are prefilled and saved
+    await expect(page.getByRole('checkbox', { name: 'Gluten', exact: true })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'vegan', exact: true })).toBeChecked();
     await page.getByRole('button', { name: 'Lebensmittel speichern' }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect
-      .poll(async () => (await ownServerFoods(user)).map((f) => [f.name_de, f.source]))
-      .toEqual([['Haferdrink Barista', 'user']]);
+      .poll(async () =>
+        (await ownServerFoods(user)).map((f) => [f.name_de, f.source, f.allergens, f.diet_flags]),
+      )
+      .toEqual([['Haferdrink Barista', 'user', ['gluten'], ['vegan']]]);
   });
 
   test('offline: the photo is queued, analysed after reconnect and the badge opens the review', async ({

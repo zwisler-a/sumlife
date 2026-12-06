@@ -8,7 +8,13 @@ import {
   waterProgress,
   waterTotalMl,
 } from './water';
-import { flagConflicts, foodFlags, normalizeDietPrefs } from './flags';
+import {
+  combinedFoodFlags,
+  flagConflicts,
+  foodFlags,
+  normalizeDietPrefs,
+  normalizeFoodFlags,
+} from './flags';
 import { mainMicros, microRows, parseMicroKey, weeklyMicros } from './micros';
 import { dayQuality, isVegOrFruit, periodQuality, rateQuality } from './quality';
 import { emptyNutrients } from './nutrition';
@@ -108,6 +114,41 @@ describe('flags', () => {
     expect(
       foodFlags({ allergens: ['milch', 'gluten', 'foo'], diet_flags: ['bio', 'vegan'] }),
     ).toEqual({ allergens: ['gluten', 'milch'], diet: ['vegan', 'bio'] });
+  });
+
+  it('normalises user-entered food flags, empty = unknown', () => {
+    expect(normalizeFoodFlags({ allergens: ['milch', 'x', 'eier'], diet_flags: ['bio'] })).toEqual({
+      allergens: ['eier', 'milch'],
+      diet_flags: ['bio'],
+    });
+    expect(normalizeFoodFlags({ allergens: [], diet_flags: ['keto'] })).toEqual({
+      allergens: null,
+      diet_flags: null,
+    });
+  });
+
+  it('combines ingredient flags for recipes', () => {
+    const oats = { allergens: ['gluten'], diet_flags: ['vegan'] };
+    const tofu = { allergens: ['soja'], diet_flags: ['vegan', 'glutenfrei'] };
+    const cheese = { allergens: ['milch'], diet_flags: ['vegetarisch'] };
+    const unknown = { allergens: null, diet_flags: null };
+    expect(combinedFoodFlags([oats, tofu])).toEqual({
+      allergens: ['gluten', 'soja'],
+      diet_flags: ['vegan'],
+    });
+    // vegan implies vegetarian, so tofu + cheese is still vegetarian
+    expect(combinedFoodFlags([tofu, cheese])).toEqual({
+      allergens: ['soja', 'milch'],
+      diet_flags: ['vegetarisch'],
+    });
+    // unknown ingredients add no allergens and block every diet claim
+    expect(combinedFoodFlags([tofu, unknown])).toEqual({ allergens: ['soja'], diet_flags: null });
+    expect(combinedFoodFlags([])).toEqual({ allergens: null, diet_flags: null });
+    // a recipe with a milk ingredient conflicts with "vegan"
+    expect(flagConflicts(combinedFoodFlags([tofu, cheese]), ['vegan'])).toEqual([
+      { kind: 'diet', pref: 'vegan', allergens: ['milch'] },
+    ]);
+    expect(flagConflicts(combinedFoodFlags([oats, tofu]), ['laktosefrei'])).toEqual([]);
   });
 });
 
