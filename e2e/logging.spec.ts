@@ -161,6 +161,48 @@ test.describe('logging', () => {
     await expect(page.getByTestId('meal-dinner-kcal')).toHaveText('281 kcal');
   });
 
+  test('keeps focus inside the sheet when the step changes (WCAG 2.4.3, ADR-0068)', async ({
+    page,
+  }) => {
+    const user = await createOnboardedUser();
+    await openToday(page, user);
+    const s = await openAddFor(page, 'Mittagessen');
+    await s.getByRole('tab', { name: 'Suche' }).click();
+    const search = s.getByLabel('Lebensmittel suchen');
+    await search.fill('Apfel');
+    // keyboard: Enter on a result opens the quantity form with the Menge field focused
+    const result = s.getByRole('button', { name: /^Apfel/ }).first();
+    await result.focus();
+    await page.keyboard.press('Enter');
+    await expect(s.getByRole('heading', { name: 'Apfel' })).toBeVisible();
+    const amount = s.getByLabel('Menge', { exact: true });
+    await expect(amount).toBeFocused();
+    // the prefilled amount is selected: typing replaces it
+    await page.keyboard.type('3');
+    await expect(amount).toHaveValue('3');
+
+    // Zurück returns focus to the search field
+    await s.getByRole('button', { name: 'Zurück' }).click();
+    await expect(search).toBeFocused();
+
+    // tap: the Menge field is focused as well
+    await search.fill('Apfel');
+    await s
+      .getByRole('button', { name: /^Apfel/ })
+      .first()
+      .click();
+    await expect(s.getByLabel('Menge', { exact: true })).toBeFocused();
+    await s.getByRole('button', { name: 'Zurück' }).click();
+    await expect(search).toBeFocused();
+
+    // Quick-Add from Zuletzt: its first field is focused; Zurück focuses the selected tab
+    await s.getByRole('tab', { name: 'Zuletzt' }).click();
+    await s.getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
+    await expect(s.getByLabel('Bezeichnung')).toBeFocused();
+    await s.getByRole('button', { name: 'Zurück' }).click();
+    await expect(s.getByRole('tab', { name: 'Zuletzt' })).toBeFocused();
+  });
+
   test('quick-adds calories and macros without a food', async ({ page }) => {
     const user = await createOnboardedUser();
     await openToday(page, user);

@@ -1404,3 +1404,17 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   push service; a subscription stored before ADR-0067 (no owner marker) is claimed once by the
   next signed-in user. Real push delivery after sign-out needs a phone
   (`docs/human-verification.md`, INT-SIGNOUT-PUSH).
+
+## Integrator fix pass — add sheet focus on step change (INT-A11Y-STEP-FOCUS)
+- Status: done
+- Summary:
+  - Major: choosing a food in the add sheet (Enter or tap) or pressing "Zurück" swapped the
+    sheet content and dropped focus to `<body>`, outside the modal (WCAG 2.4.3). The quantity
+    form now focuses and selects the Menge field on mount (`autoFocusAmount`, set by the add
+    sheet only), Quick-Add focuses its first field, and "Zurück" focuses the search field on the
+    Suche tab or else the selected tab. `NumberField` forwards a `ref`. ADR-0068.
+  - Tests: `logging.test.tsx` covers the opt-in focus and select (typing replaces the amount)
+    and no focus by default; `e2e/logging.spec.ts` drives the keyboard (Enter on a result) and
+    tap paths, "Zurück" back to search, and Quick-Add from Zuletzt and back to the tab.
+- Known gaps: the search query is not kept after "Zurück" (the panel remounts, unchanged).
+  Screen-reader announcement on a real phone is not verified by a human yet.

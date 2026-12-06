@@ -1,4 +1,4 @@
-import { useId, useState, type InputHTMLAttributes } from 'react';
+import { useId, useState, type InputHTMLAttributes, type Ref } from 'react';
 import { parseDecimalDe } from '@sumlife/shared';
 import { t } from '../../i18n';
 import { cn } from './cn';
@@ -20,6 +20,8 @@ export type NumberFieldProps = Omit<
   hint?: string;
   error?: string;
   id?: string;
+  /** Ref to the input element (e.g. to move focus to it). */
+  ref?: Ref<HTMLInputElement>;
 };
 
 function format(value: number | null, decimals: number): string {
@@ -47,6 +49,7 @@ export function NumberField({
   id,
   className,
   onBlur,
+  ref,
   ...rest
 }: NumberFieldProps) {
   const autoId = useId();
@@ -90,6 +93,7 @@ export function NumberField({
     <Field id={inputId} label={label} hint={hint} error={shownError}>
       <div className="relative flex items-center">
         <input
+          ref={ref}
           id={inputId}
           type="text"
           inputMode="decimal"

@@ -1,4 +1,4 @@
-import { useCallback, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import {
   MEALS,
@@ -119,6 +119,29 @@ function AddSheetContent({
   const [tab, setTab] = useState<AddSheetTab>(initialTab);
   const [meal, setMeal] = useState<Meal>(() => initialMeal ?? mealForTime(Date.now()));
   const [step, setStep] = useState<Step>({ kind: 'tabs' });
+  // Focus management (WCAG 2.4.3, ADR-0068): a step change swaps the sheet's content, which
+  // would drop focus to <body> outside the dialog. Coming back via "Zurück" focuses the search
+  // field on the Suche tab, otherwise the selected tab; the quantity form focuses its Menge
+  // field itself and Quick-Add its first field.
+  const returnedToTabs = useRef(false);
+  const tablistRef = useRef<HTMLDivElement>(null);
+  const tabpanelRef = useRef<HTMLDivElement>(null);
+  const quickAddRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (step.kind === 'quickAdd') {
+      quickAddRef.current?.querySelector<HTMLElement>('input, select, textarea')?.focus();
+      return;
+    }
+    if (step.kind !== 'tabs' || !returnedToTabs.current) return;
+    returnedToTabs.current = false;
+    const target =
+      (tab === 'search'
+        ? tabpanelRef.current?.querySelector<HTMLElement>('input[type="search"]')
+        : null) ?? tablistRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    target?.focus();
+    // runs on step changes only; `tab` is read at that moment
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step.kind]);
   // an AI request (status or review) is open in the Foto/Text tab: it has its own meal picker
   const [aiDetail, setAiDetail] = useState(false);
   const [now] = useState(() => timeOfDay(Date.now()));
@@ -206,7 +229,13 @@ function AddSheetContent({
   };
 
   const back = (
-    <Button variant="ghost" onClick={() => setStep({ kind: 'tabs' })}>
+    <Button
+      variant="ghost"
+      onClick={() => {
+        returnedToTabs.current = true;
+        setStep({ kind: 'tabs' });
+      }}
+    >
       {t('logging.quantity.back')}
     </Button>
   );
@@ -228,6 +257,7 @@ function AddSheetContent({
         submitLabel={t('logging.quantity.submit')}
         onSubmit={(v) => submitQuantity(step, v)}
         secondary={back}
+        autoFocusAmount
         header={
           <>
             {dateLine}
@@ -240,7 +270,7 @@ function AddSheetContent({
 
   if (step.kind === 'quickAdd') {
     return (
-      <div className="flex flex-col gap-3">
+      <div ref={quickAddRef} className="flex flex-col gap-3">
         <h3 className="text-lg font-semibold">{t('logging.quickAdd.title')}</h3>
         {dateLine}
         <QuickAddForm meal={meal} time={now} onSubmit={submitQuickAdd} secondary={back} />
@@ -264,6 +294,7 @@ function AddSheetContent({
       )}
       {dateLine && <div className="mb-3">{dateLine}</div>}
       <div
+        ref={tablistRef}
         role="tablist"
         aria-label={t('addSheet.tabsLabel')}
         // wraps instead of scrolling sideways, so no chip is hidden off-screen (ADR-0057)
@@ -289,7 +320,12 @@ function AddSheetContent({
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`add-panel-${tab}`} aria-labelledby={`add-tab-${tab}`}>
+      <div
+        ref={tabpanelRef}
+        role="tabpanel"
+        id={`add-panel-${tab}`}
+        aria-labelledby={`add-tab-${tab}`}
+      >
         {tab === 'recent' ? (
           <RecentPanel
             entries={latest}

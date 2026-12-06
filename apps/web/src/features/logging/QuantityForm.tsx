@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   MEALS,
   availableUnits,
@@ -27,6 +27,11 @@ export type QuantityFormProps = {
   secondary?: ReactNode;
   /** Content above the form (e.g. the scanned barcode). */
   header?: ReactNode;
+  /**
+   * Focus (and select) the Menge field on mount. Set when the form replaces another panel inside
+   * an open dialog, so focus does not fall to <body> (WCAG 2.4.3, ADR-0068).
+   */
+  autoFocusAmount?: boolean;
 };
 
 const fmt1 = (v: number) => formatNumber(v, { maximumFractionDigits: 1 });
@@ -49,7 +54,16 @@ export function QuantityForm({
   onSubmit,
   secondary,
   header,
+  autoFocusAmount = false,
 }: QuantityFormProps) {
+  const amountRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!autoFocusAmount) return;
+    const input = amountRef.current;
+    input?.focus();
+    // typing replaces the prefilled amount right away
+    input?.select();
+  }, [autoFocusAmount]);
   const [quantity, setQuantity] = useState<number | null>(initial.quantity);
   const [unit, setUnit] = useState<Unit>(initial.unit);
   const [servingLabel, setServingLabel] = useState(
@@ -107,6 +121,7 @@ export function QuantityForm({
       <ConflictWarning food={food} prefs={prefs} />
       <div className="grid grid-cols-2 gap-3">
         <NumberField
+          ref={amountRef}
           label={t('logging.quantity.amount')}
           value={quantity}
           onChange={(v) => {

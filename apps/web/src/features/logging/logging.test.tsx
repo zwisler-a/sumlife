@@ -74,6 +74,41 @@ describe('QuantityForm', () => {
   });
 });
 
+describe('QuantityForm focus (ADR-0068)', () => {
+  it('focuses and selects the Menge field on mount when asked, so typing replaces it', async () => {
+    const user = userEvent.setup();
+    render(
+      <QuantityForm
+        food={quark}
+        initial={{ quantity: 200, unit: 'g' }}
+        meal="breakfast"
+        time="08:00"
+        submitLabel="Hinzufügen"
+        onSubmit={vi.fn()}
+        autoFocusAmount
+      />,
+    );
+    const amount = screen.getByLabelText('Menge');
+    expect(amount).toHaveFocus();
+    await user.keyboard('150');
+    expect(amount).toHaveValue('150');
+  });
+
+  it('leaves focus alone by default (the dialog sets it, e.g. in the edit sheet)', () => {
+    render(
+      <QuantityForm
+        food={quark}
+        initial={{ quantity: 200, unit: 'g' }}
+        meal="breakfast"
+        time="08:00"
+        submitLabel="Hinzufügen"
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText('Menge')).not.toHaveFocus();
+  });
+});
+
 describe('QuickAddForm', () => {
   it('requires calories and passes optional macros', async () => {
     const user = userEvent.setup();
