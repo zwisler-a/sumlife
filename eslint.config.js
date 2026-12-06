@@ -48,6 +48,7 @@ const pocketbaseGlobals = Object.fromEntries(
     'DynamicModel',
     'DateTime',
     'ApiError',
+    'ValidationError',
     'NotFoundError',
     'BadRequestError',
     'ForbiddenError',
