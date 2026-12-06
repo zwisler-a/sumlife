@@ -32,6 +32,7 @@ export const pingResponseSchema = z.object({
   ok: z.literal(true),
   user: z.string(),
   time: z.string(),
+  gemini_mock: z.boolean(),
 });
 export type PingResponse = z.infer<typeof pingResponseSchema>;
 

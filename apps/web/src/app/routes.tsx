@@ -1,0 +1,38 @@
+import type { RouteObject } from 'react-router';
+import TodayPage from '../features/today/TodayPage';
+import RecipesPage from '../features/recipes/RecipesPage';
+import ProgressPage from '../features/insights/ProgressPage';
+import SettingsPage from '../features/settings/SettingsPage';
+import LoginPage from '../features/auth/LoginPage';
+import RegisterPage from '../features/auth/RegisterPage';
+import OnboardingPage from '../features/onboarding/OnboardingPage';
+
+/**
+ * Route registry. Additive edits only: append routes, never reorder others.
+ * German paths are part of the UI (ADR-0008).
+ */
+
+/** Pages inside the main layout (header + bottom nav). */
+export const appRoutes: RouteObject[] = [
+  { index: true, element: <TodayPage /> },
+  { path: 'rezepte', element: <RecipesPage /> },
+  { path: 'fortschritt', element: <ProgressPage /> },
+  { path: 'einstellungen', element: <SettingsPage /> },
+];
+
+/** Pages without navigation. */
+export const bareRoutes: RouteObject[] = [
+  { path: 'login', element: <LoginPage /> },
+  { path: 'registrieren', element: <RegisterPage /> },
+  { path: 'onboarding', element: <OnboardingPage /> },
+];
+
+export const paths = {
+  today: '/',
+  recipes: '/rezepte',
+  progress: '/fortschritt',
+  settings: '/einstellungen',
+  login: '/login',
+  register: '/registrieren',
+  onboarding: '/onboarding',
+} as const;
