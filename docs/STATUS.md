@@ -628,4 +628,47 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   (`docs/human-verification.md`).
 
 ## T17 — Hardening & docs
-- Status: todo
+- Status: done
+- Summary:
+  - E2E suites (`e2e/full-*.spec.ts`, 39 tests): `full-journey` (invite registration →
+    onboarding → search, recent, quick add, barcode with fake camera, photo, text, voice, recipe,
+    saved meal → recipe → weight → weekly summary → JSON export; Pixel 7 profile and 1440 px
+    desktop), `full-security` (every synced collection generated from the live schema: other user
+    and anonymous cannot list/view/update/soft-delete/take over/delete/forge or reuse ids; global
+    catalog read-only; users, households, push_subscriptions, share_links, invites; every custom
+    route rejects anonymous requests except register/share, a self-check fails when a new route in
+    `pb_hooks` is missing from the list; superuser routes, export/search/household/account routes
+    never expose or change another user's data, cross-household admins), `full-offline` (all 18
+    static pages offline incl. cold start in a new tab; custom food, recipe, recipe log, quick add
+    and weight created offline sync to the server and a second device), `full-pwa` (Chromium
+    installability via CDP `Page.getInstallabilityErrors`, manifest errors, icons incl. PNG sizes,
+    iOS tags, zoom not blocked, SW scope/offline start URL, API never cached), `full-a11y` (axe
+    WCAG 2.0–2.2 A/AA on 24 pages, add-sheet tabs, quantity, edit and weight dialogs, login,
+    register, every onboarding step, share report; light and dark), `full-performance` (initial JS
+    ≤ 300 kB gzip — currently ~250 kB —, all JS ≤ 360 kB, CSS ≤ 20 kB, zxing not in the initial
+    load; search p95 < 300 ms; first load < 3 s, repeat < 1 s, Heute renders with the API down).
+  - Fixes found by the suites: invites were visible to/deletable by admins of every household →
+    migration `1796900000_t17_invite_rules.js` scopes them to the inviting household; WCAG 2.5.3
+    label-in-name on diary rows, recent list, recipe and custom-food cards, weight entries
+    (stretched-control pattern, `.stretched` utility in `theme.css`); dark `--sl-primary-soft`
+    contrast; 404 page `<h1>`; `.webmanifest` served as `application/manifest+json`
+    (`pb_hooks/static.pb.js`; PocketBase sent `text/plain`). Four e2e assertions now read amount
+    and kcal from the diary row (`entryRow()` fixture) instead of the button.
+  - Docs: `README.md` (what it is, layout, dev setup, scripts, suites, CI), `docs/operations.md`
+    (deploy with Docker + reverse proxy, all env vars, Android APK install, troubleshooting),
+    `docs/human-verification.md` final owner checklist (server, PWA install, camera, Gemini
+    accuracy, Health Connect, screen reader, household), architecture invites row.
+  - `actionlint` 1.7.7 (Docker image, includes shellcheck) reports no issues in
+    `.github/workflows/*`. The full suite also passed against the Docker image
+    (`DOCKER_E2E=1 pnpm docker:test`).
+  - ADR: `docs/adr/pending-T17-hardening.md` (CDP instead of Lighthouse, axe, invite scoping,
+    stretched rows, budgets).
+- Known gaps:
+  - Lighthouse itself is not run (its PWA category no longer exists); installability comes from
+    Chromium's own check. Safari/iOS installability and real-device performance are manual
+    (`docs/human-verification.md`).
+  - axe covers automated WCAG checks only; a manual screen-reader and font-scaling pass is on the
+    owner checklist.
+  - The main JS chunk is one 870 kB (raw) file; route-level code splitting is an option if the
+    budget is ever exceeded.
+  - actionlint is not part of CI (only run locally via Docker).

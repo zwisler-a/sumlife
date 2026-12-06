@@ -67,7 +67,7 @@ Conventions for **synced user collections**: fields `owner` (relation → users,
 | activity_days | date, active_kcal, total_kcal, steps, source, external_id | yes | T14 |
 | workouts | start, end, type, kcal, distance_m, source, external_id | yes | T14 |
 | push_subscriptions | owner, endpoint, keys (json), tz | no | T13 |
-| invites | code, created_by, expires_at, used_by | no (admin only) | T02 |
+| invites | code, created_by, expires_at, used_by | no (admins of the inviting household only, T17) | T02 |
 | share_links | owner, token, expires_at, from_date, to_date, tz (IANA zone of the creating device) | no | T16 |
 
 Global catalog foods (`owner` empty): list/view for any authenticated user; create/update only by hooks (superuser context). Custom foods (`owner` set) follow the synced rules.

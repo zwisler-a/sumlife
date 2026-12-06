@@ -37,7 +37,7 @@
     --sl-border: #2e4335;
     --sl-primary: #4ade80;
     --sl-primary-fg: #052e16;
-    --sl-primary-soft: #14532d;
+    --sl-primary-soft: #12432a;
     --sl-danger: #f87171;
     --sl-danger-fg: #2b0a0a;
     --sl-warning: #facc15;
@@ -97,6 +97,27 @@ body {
 }
 
 :focus-visible {
+  outline: 3px solid var(--sl-focus);
+  outline-offset: 2px;
+}
+
+/*
+ * Stretched control (T17, WCAG 2.5.3 "Label in Name"): the button/link wraps only its visible
+ * label (e.g. the food name) while an ::after overlay makes the whole row (the nearest
+ * `relative` ancestor) clickable. Details such as amount and kcal stay outside the control, so
+ * its accessible name ("Magerquark bearbeiten") contains all of its visible text. The focus ring
+ * is drawn around the whole row.
+ */
+.stretched::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.stretched:focus-visible {
+  outline: none;
+}
+.stretched:focus-visible::after {
   outline: 3px solid var(--sl-focus);
   outline-offset: 2px;
 }

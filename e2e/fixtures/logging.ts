@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { completeEnergy, emptyNutrients, type NutrientSet } from '@sumlife/shared';
 import { api, newId, type ListResult } from './pocketbase';
 import type { TestUser } from './users';
@@ -83,4 +83,16 @@ export async function expectDayKcal(page: Page, eaten: string, remaining?: strin
     await expect(summary.getByTestId('kcal-remaining')).toHaveText(remaining);
   }
   await expect(summary.getByTestId('kcal-eaten')).toContainText(`${eaten} `);
+}
+
+/**
+ * The diary row of an entry on Heute (T17): the edit button wraps only the food name, amount
+ * and kcal are shown next to it in the same list item.
+ */
+export function entryRow(scope: Page | Locator, name: string) {
+  // the inner locator of `has` is resolved relative to the list item, so build it from the page
+  const page = 'goto' in scope ? scope : scope.page();
+  return scope
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('button', { name: `${name} bearbeiten` }) });
 }

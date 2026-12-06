@@ -88,13 +88,15 @@ function RecipeList() {
         <ul className="flex flex-col gap-2" aria-label={t('recipes.tabs.recipes')}>
           {recipes.map((r) => (
             <li key={r.id}>
-              <Card as="article" className="flex items-center gap-3">
-                <Link
-                  to={recipeEditPath(r.id)}
-                  className="flex min-h-tap flex-1 flex-col justify-center"
-                  aria-label={t('recipes.list.editLabel', { name: r.name })}
-                >
-                  <span className="font-medium">{r.name}</span>
+              <Card as="article" className="relative flex items-center gap-3">
+                <div className="flex min-h-tap flex-1 flex-col justify-center">
+                  <Link
+                    to={recipeEditPath(r.id)}
+                    className="stretched self-start rounded-card font-medium"
+                    aria-label={t('recipes.list.editLabel', { name: r.name })}
+                  >
+                    {r.name}
+                  </Link>
                   <span className="text-sm text-muted">
                     {numbers
                       ? t('recipes.list.perServing', {
@@ -103,8 +105,9 @@ function RecipeList() {
                         })
                       : t('recipes.list.servings', { servings: formatNumber(r.yield_servings) })}
                   </span>
-                </Link>
+                </div>
                 <Button
+                  className="relative"
                   variant="secondary"
                   aria-label={t('recipes.list.logLabel', { name: r.name })}
                   onClick={() => setLogging(r)}
@@ -222,26 +225,29 @@ function OwnFoodList() {
       ) : (
         <ul className="flex flex-col gap-2" aria-label={t('recipes.tabs.foods')}>
           {foods.map((f) => (
-            <li key={f.id}>
-              <Link
-                to={customFoodEditPath(f.id)}
-                state={{ returnTo: recipesTabPath('lebensmittel') }}
-                aria-label={t('recipes.foods.editLabel', { name: f.name_de })}
-                className="flex min-h-tap flex-col rounded-card border border-border bg-surface px-4 py-3 hover:bg-surface-2"
-              >
-                <span className="font-medium">
+            <li
+              key={f.id}
+              className="relative flex min-h-tap flex-col rounded-card border border-border bg-surface px-4 py-3 hover:bg-surface-2"
+            >
+              <span className="font-medium">
+                <Link
+                  to={customFoodEditPath(f.id)}
+                  state={{ returnTo: recipesTabPath('lebensmittel') }}
+                  aria-label={t('recipes.foods.editLabel', { name: f.name_de })}
+                  className="stretched rounded-card"
+                >
                   {f.name_de}
-                  {f.brand && <span className="text-muted"> · {f.brand}</span>}
-                </span>
-                <span className="text-sm text-muted">
-                  {numbers
-                    ? t('recipes.foods.summary', {
-                        kcal: formatNumber(Math.round(f.nutrients_per_100.kcal)),
-                        unit: f.base_unit,
-                      })
-                    : t('recipes.foods.summaryNoNumbers', { unit: f.base_unit })}
-                </span>
-              </Link>
+                </Link>
+                {f.brand && <span className="text-muted"> · {f.brand}</span>}
+              </span>
+              <span className="text-sm text-muted">
+                {numbers
+                  ? t('recipes.foods.summary', {
+                      kcal: formatNumber(Math.round(f.nutrients_per_100.kcal)),
+                      unit: f.base_unit,
+                    })
+                  : t('recipes.foods.summaryNoNumbers', { unit: f.base_unit })}
+              </span>
             </li>
           ))}
         </ul>

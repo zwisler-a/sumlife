@@ -4,6 +4,41 @@ How to run, administer, back up and restore a Sumlife server. Sumlife is one Doc
 PocketBase (API, auth, realtime, hooks) serving the built PWA. All data lives in the volume
 mounted at `/pb/pb_data` (SQLite database, uploaded files, backups).
 
+Contents: [Deploy with Docker](#deploy-with-docker) · [First start](#first-start) ·
+[Superuser](#creating-the-superuser) · [Accounts](#app-accounts-and-the-household) ·
+[Environment variables](#environment-variables) · [Push](#push-notifications) ·
+[Android APK](#android-app-apk) · [Backups](#backups) · [Restore](#restore) ·
+[Updating](#updating) · [Troubleshooting](#troubleshooting)
+
+## Deploy with Docker
+
+Requirements: a Linux host (amd64 or arm64) with Docker + Compose, ~200 MB RAM, a domain or VPN
+address with HTTPS in front of it.
+
+**Image:** every push to `main` builds and pushes `ghcr.io/<owner>/sumlife:latest` (plus a
+`sha-<short>` tag) via `.github/workflows/release.yml`. The automatic deploy job is present but
+disabled (`if: false`, ADR-0012) — deploy by hand as below. To build the image yourself instead:
+`docker build -t sumlife .` (or `pnpm docker:test`, which also smoke-tests it).
+
+**Reverse proxy:** PocketBase listens on port 8090 inside the container. Terminate HTTPS in front
+of it, e.g. with Caddy:
+
+```caddyfile
+sumlife.example.de {
+  reverse_proxy 127.0.0.1:8090
+}
+```
+
+Realtime sync uses server-sent events (`/api/realtime`): proxies must not buffer responses
+(Caddy and Traefik don't; for nginx set `proxy_buffering off;` and `proxy_read_timeout 1h;` on
+that location). Uploads go up to 10 MB (meal photos are downscaled to ~1600 px by the app before
+upload), so allow at least that body size (`client_max_body_size 10m;` in nginx).
+
+If Sumlife is only reachable through a VPN (ADR-0010), keep port 8090 bound to the VPN interface
+(`ports: ['10.0.0.1:8090:8090']`). Phones still need HTTPS for the service worker (offline
+mode), the camera and the microphone — use a certificate for the VPN host name (e.g. Tailscale
+HTTPS certificates).
+
 ## First start
 
 1. Copy `docker-compose.example.yml` to `docker-compose.yml` and `.env.example` to `.env` next to
@@ -62,6 +97,10 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | `OFF_MOCK` | unset | `1` answers Open Food Facts lookups from recorded fixtures (tests only). |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | empty | Web Push keys (T13). Generate with `pnpm vapid`; empty → reminders off. See "Push notifications". |
 | `PUSH_ALLOW_HTTP` | unset | `1` accepts plain-http push endpoints (tests with a mock push service only). |
+| `AI_RATE_LIMIT_PER_MINUTE` | `10` | AI requests (photo/label/text) per user and minute; protects the Gemini free tier. |
+| `GEMINI_API_BASE` | Google endpoint | Override the Gemini REST base URL (proxies, tests). |
+| `RECIPE_IMPORT_ALLOW_PRIVATE` | unset | `1` lets recipe import fetch private/loopback addresses. Tests only — keep unset in production (SSRF protection). |
+| `SUMLIFE_DATA_DIR` | `/pb/data` | Seed data directory read by the food catalog migration. |
 | `TZ` | `Europe/Berlin` (compose file) | Server time zone for cron jobs (purge at 03:30). |
 
 ## Push notifications
@@ -85,6 +124,24 @@ The server needs outbound HTTPS to the browsers' push services (e.g. `fcm.google
 
 Development only: `SUMLIFE_PORT_BASE` (PocketBase = base, Vite = base+1, preview = base+2) and
 `SUMLIFE_ENV_FILE` (path to the `.env` file).
+
+## Android app (APK)
+
+The Android app is a thin Capacitor shell around the same PWA; it is only needed for Health
+Connect (weight from the scale app, steps/calories from Garmin). Details: `docs/android.md`.
+
+1. Get the APK: either from a GitHub release (push a tag `android-v1.0.0`; `android.yml`
+   attaches `sumlife-release.apk`, signed when the keystore secrets are set), or build it
+   locally with `pnpm android:build` → `android/dist/sumlife-debug.apk` (needs JDK 21 and the
+   Android SDK, see `docs/android.md`).
+2. Copy the APK to the phone (download link, USB or cloud drive), open it and allow
+   "Installation aus unbekannten Quellen" for the app you opened it with.
+3. Start Sumlife, enter the server address (`https://sumlife.example.de`), sign in.
+4. Einstellungen → Health Connect → "Berechtigungen erteilen" (also "im Hintergrund lesen"),
+   then choose the source per data type.
+
+Updates: install the newer APK over the old one. A release-signed APK cannot replace a
+debug-signed one (uninstall first; local data is re-synced from the server).
 
 ## Backups
 
@@ -143,3 +200,14 @@ docker compose pull && docker compose up -d
 
 Take a manual backup first. Migrations run automatically on start; the pinned PocketBase version
 is in `server/POCKETBASE_VERSION`.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Container unhealthy | `docker compose logs sumlife`; `curl -fsS http://127.0.0.1:8090/api/health` inside the host. A failing migration stops the start — restore the last backup and report the log. |
+| App says "Offline" although the server is up | HTTPS certificate valid? Reverse proxy forwards `/api/realtime` without buffering? |
+| AI logging answers with sample data | `GEMINI_API_KEY` empty or `GEMINI_MOCK=1` set; `GET /api/sumlife/ping` (signed in) shows `gemini_mock`. |
+| "Zu viele KI-Anfragen …" on AI logging | Per-user limit `AI_RATE_LIMIT_PER_MINUTE`, or the Gemini free-tier quota (HTTP 429 from Google). |
+| No reminders | VAPID keys set? Einstellungen → Erinnerungen → "Testmitteilung senden"; logs show "Push failed". |
+| Install button missing on Android | Only over HTTPS, and only in Chrome; already installed apps don't show it. |

@@ -231,27 +231,30 @@ function MealSection({
       ) : (
         <ul className="-mx-2 divide-y divide-border">
           {group.entries.map((entry) => (
-            <li key={entry.id}>
-              <button
-                type="button"
-                onClick={() => onEdit(entry)}
-                aria-label={t('today.editEntry', { name: entry.name })}
-                className="flex min-h-tap w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-surface-2"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate">{entry.name}</span>
-                  {entry.input_method !== 'quick_add' && (
-                    <span className="block text-sm text-muted">
-                      {formatAmount(entry.quantity, entry.unit)}
-                    </span>
-                  )}
-                </span>
-                {numbers && (
-                  <span className="shrink-0 text-sm text-muted">
-                    {formatKcal(entry.nutrients.kcal)}
+            <li
+              key={entry.id}
+              className="relative flex min-h-tap items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-surface-2"
+            >
+              <span className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => onEdit(entry)}
+                  aria-label={t('today.editEntry', { name: entry.name })}
+                  className="stretched block max-w-full truncate rounded-lg text-left"
+                >
+                  {entry.name}
+                </button>
+                {entry.input_method !== 'quick_add' && (
+                  <span className="block text-sm text-muted">
+                    {formatAmount(entry.quantity, entry.unit)}
                   </span>
                 )}
-              </button>
+              </span>
+              {numbers && (
+                <span className="shrink-0 text-sm text-muted">
+                  {formatKcal(entry.nutrients.kcal)}
+                </span>
+              )}
             </li>
           ))}
         </ul>
