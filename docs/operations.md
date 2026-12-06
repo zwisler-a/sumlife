@@ -60,8 +60,28 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | `GEMINI_MODEL` | `gemini-2.5-flash` | Override the Flash model. |
 | `GEMINI_MOCK` | unset | `1` forces mocked AI answers (tests). |
 | `OFF_MOCK` | unset | `1` answers Open Food Facts lookups from recorded fixtures (tests only). |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | empty | Web Push keys (Release 2, T13). |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | empty | Web Push keys (T13). Generate with `pnpm vapid`; empty → reminders off. See "Push notifications". |
+| `PUSH_ALLOW_HTTP` | unset | `1` accepts plain-http push endpoints (tests with a mock push service only). |
 | `TZ` | `Europe/Berlin` (compose file) | Server time zone for cron jobs (purge at 03:30). |
+
+## Push notifications
+
+Meal reminders and the Monday summary "Deine Woche" are sent with Web Push (T13).
+
+1. Generate a key pair once: `pnpm vapid mailto:you@example.com` (or any machine with Node 22:
+   `node scripts/vapid.mjs`). Put the three printed lines into `.env` and restart the container.
+   Keep the keys: new keys invalidate every existing subscription (users must switch
+   notifications on again).
+2. In the app: Einstellungen → Erinnerungen → "Mitteilungen aktivieren" on every device, then
+   "Testmitteilung senden". iPhone/iPad: only after "Zum Home-Bildschirm" in Safari, opened from
+   the home-screen icon.
+3. A cron job (`sumlife_push`, every minute) sends what is due in each device's local time zone.
+   Superusers can trigger it from the dashboard (Settings → Crons) or with
+   `POST /api/crons/sumlife_push`. Failed deliveries are logged as "Push failed"; subscriptions
+   the push service reports as gone (404/410) are deleted automatically.
+
+The server needs outbound HTTPS to the browsers' push services (e.g. `fcm.googleapis.com`,
+`*.push.services.mozilla.com`, `*.push.apple.com`).
 
 Development only: `SUMLIFE_PORT_BASE` (PocketBase = base, Vite = base+1, preview = base+2) and
 `SUMLIFE_ENV_FILE` (path to the `.env` file).
