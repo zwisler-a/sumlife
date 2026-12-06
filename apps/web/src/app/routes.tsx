@@ -22,6 +22,13 @@ import WeightImportPage from '../features/import/WeightImportPage';
 import RecipeImportPage from '../features/import/RecipeImportPage';
 import ShareLinksPage from '../features/share/ShareLinksPage';
 import ShareReportPage from '../features/share/ShareReportPage';
+import type { RouteHandle } from './DocumentTitle';
+import type { Messages } from '../i18n/de';
+
+/** Route handle with the page's document title key (WCAG 2.4.2, ADR-0056). */
+export function title(page: Exclude<keyof Messages['titles'], 'format'>): RouteHandle {
+  return { title: `titles.${page}` };
+}
 
 /**
  * Route registry. Additive edits only: append routes, never reorder others.
@@ -30,36 +37,56 @@ import ShareReportPage from '../features/share/ShareReportPage';
 
 /** Pages inside the main layout (header + bottom nav). */
 export const appRoutes: RouteObject[] = [
-  { index: true, element: <TodayPage /> },
-  { path: 'rezepte', element: <RecipesPage /> },
-  { path: 'fortschritt', element: <ProgressPage /> },
-  { path: 'einstellungen', element: <SettingsPage /> },
-  { path: 'einstellungen/ziele', element: <TargetsPage /> },
-  { path: 'einstellungen/haushalt', element: <HouseholdPage /> },
-  { path: 'fortschritt/gewicht', element: <WeightPage /> },
-  { path: 'rezepte/neu', element: <RecipeEditorPage /> },
-  { path: 'rezepte/:id', element: <RecipeEditorPage /> },
-  { path: 'lebensmittel/neu', element: <CustomFoodPage /> },
-  { path: 'lebensmittel/:id', element: <CustomFoodPage /> },
-  { path: 'einstellungen/konto', element: <AccountPage /> },
-  { path: 'einstellungen/haushalt/mitglieder', element: <MembersPage /> },
-  { path: 'einstellungen/ernaehrung', element: <NutritionSettingsPage /> },
-  { path: 'einstellungen/health-connect', element: <HealthConnectPage /> },
-  { path: 'einstellungen/erinnerungen', element: <RemindersPage /> },
-  { path: 'einstellungen/aktivitaet', element: <ActivitySettingsPage /> },
-  { path: 'einstellungen/trainingstage', element: <TrainingDaysPage /> },
-  { path: 'fortschritt/gewicht/import', element: <WeightImportPage /> },
-  { path: 'rezepte/import', element: <RecipeImportPage /> },
-  { path: 'einstellungen/teilen', element: <ShareLinksPage /> },
+  { index: true, element: <TodayPage />, handle: title('today') },
+  { path: 'rezepte', element: <RecipesPage />, handle: title('recipes') },
+  { path: 'fortschritt', element: <ProgressPage />, handle: title('progress') },
+  { path: 'einstellungen', element: <SettingsPage />, handle: title('settings') },
+  { path: 'einstellungen/ziele', element: <TargetsPage />, handle: title('targets') },
+  { path: 'einstellungen/haushalt', element: <HouseholdPage />, handle: title('household') },
+  { path: 'fortschritt/gewicht', element: <WeightPage />, handle: title('weight') },
+  { path: 'rezepte/neu', element: <RecipeEditorPage />, handle: title('recipeNew') },
+  { path: 'rezepte/:id', element: <RecipeEditorPage />, handle: title('recipeEdit') },
+  { path: 'lebensmittel/neu', element: <CustomFoodPage />, handle: title('foodNew') },
+  { path: 'lebensmittel/:id', element: <CustomFoodPage />, handle: title('foodEdit') },
+  { path: 'einstellungen/konto', element: <AccountPage />, handle: title('account') },
+  { path: 'einstellungen/haushalt/mitglieder', element: <MembersPage />, handle: title('members') },
+  {
+    path: 'einstellungen/ernaehrung',
+    element: <NutritionSettingsPage />,
+    handle: title('nutrition'),
+  },
+  {
+    path: 'einstellungen/health-connect',
+    element: <HealthConnectPage />,
+    handle: title('healthConnect'),
+  },
+  { path: 'einstellungen/erinnerungen', element: <RemindersPage />, handle: title('reminders') },
+  {
+    path: 'einstellungen/aktivitaet',
+    element: <ActivitySettingsPage />,
+    handle: title('activity'),
+  },
+  {
+    path: 'einstellungen/trainingstage',
+    element: <TrainingDaysPage />,
+    handle: title('trainingDays'),
+  },
+  {
+    path: 'fortschritt/gewicht/import',
+    element: <WeightImportPage />,
+    handle: title('weightImport'),
+  },
+  { path: 'rezepte/import', element: <RecipeImportPage />, handle: title('recipeImport') },
+  { path: 'einstellungen/teilen', element: <ShareLinksPage />, handle: title('share') },
 ];
 
 /** Pages without navigation. */
 export const bareRoutes: RouteObject[] = [
-  { path: 'login', element: <LoginPage /> },
-  { path: 'registrieren', element: <RegisterPage /> },
-  { path: 'onboarding', element: <OnboardingPage /> },
+  { path: 'login', element: <LoginPage />, handle: title('login') },
+  { path: 'registrieren', element: <RegisterPage />, handle: title('register') },
+  { path: 'onboarding', element: <OnboardingPage />, handle: title('onboarding') },
   // T16: public read-only report (no session needed)
-  { path: 'share/:token', element: <ShareReportPage /> },
+  { path: 'share/:token', element: <ShareReportPage />, handle: title('shareReport') },
 ];
 
 export const paths = {

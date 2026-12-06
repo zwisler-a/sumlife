@@ -1,7 +1,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { AppLayout, BareLayout } from './Layout';
 import NotFoundPage from './NotFoundPage';
-import { appRoutes, bareRoutes } from './routes';
+import { appRoutes, bareRoutes, title } from './routes';
 import { RequireAuth } from '../features/auth/RequireAuth';
 
 export const routeTree: RouteObject[] = [
@@ -13,7 +13,7 @@ export const routeTree: RouteObject[] = [
         <AppLayout />
       </RequireAuth>
     ),
-    children: [...appRoutes, { path: '*', element: <NotFoundPage /> }],
+    children: [...appRoutes, { path: '*', element: <NotFoundPage />, handle: title('notFound') }],
   },
   { element: <BareLayout />, children: bareRoutes },
 ];

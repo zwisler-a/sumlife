@@ -1115,3 +1115,23 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes, run in a clean worktree because main has other
     uncommitted work (onboarding, recipe import).
 - Known gaps: none for this area.
+
+## Integrator fix pass — Page titles (WCAG 2.4.2)
+- Status: done
+- Fixes:
+  - Every route had the document title "Sumlife". Each route now carries `handle: title('<key>')`
+    (keys in the new `i18n/de/titles.ts`), and `DocumentTitle`, rendered by `AppLayout` and
+    `BareLayout`, sets `document.title` to e.g. "Fortschritt – Sumlife" from the deepest matched
+    route. The 404 route is "Seite nicht gefunden – Sumlife", `/share/:token` is
+    "Ernährungsbericht – Sumlife", onboarding is "Einrichtung – Sumlife". `index.html` keeps
+    "Sumlife" as the pre-start fallback.
+  - Tests: `app/documentTitle.test.tsx` checks that every leaf route of the real route tree has a
+    title key and that no two share one, the title of all 26 routes (pages stubbed), the update on
+    client-side navigation, and the real shell for the main layout, the bare layout and 404.
+    `e2e/full-a11y.spec.ts` asserts the title on every app page (light and dark), login, register,
+    the share report and onboarding; `e2e/smoke.spec.ts` now expects "Heute – Sumlife".
+  - ADR-0056.
+  - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes, run in a clean worktree because main has other
+    uncommitted work (onboarding, recipe import).
+- Known gaps: titles are per route, not per record (the recipe editor does not show the recipe
+  name).

@@ -29,6 +29,7 @@ import { voice } from './voice';
 import { imports } from './imports';
 import { share } from './share';
 import { pwa } from './pwa';
+import { titles } from './titles';
 
 export const de = {
   common,
@@ -61,6 +62,7 @@ export const de = {
   imports,
   share,
   pwa,
+  titles,
 } as const;
 
 export type Messages = typeof de;

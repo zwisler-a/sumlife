@@ -100,30 +100,32 @@ async function seedContent(user: TestUser) {
   return { foodId: food.id, recipeId: recipe.id };
 }
 
-const APP_PAGES = [
-  '/',
-  '/rezepte',
-  '/rezepte?tab=mahlzeiten',
-  '/rezepte?tab=lebensmittel',
-  '/rezepte/neu',
-  '/rezepte/import',
-  '/lebensmittel/neu',
-  '/fortschritt',
-  '/fortschritt/gewicht',
-  '/fortschritt/gewicht/import',
-  '/einstellungen',
-  '/einstellungen/ziele',
-  '/einstellungen/haushalt',
-  '/einstellungen/haushalt/mitglieder',
-  '/einstellungen/konto',
-  '/einstellungen/ernaehrung',
-  '/einstellungen/erinnerungen',
-  '/einstellungen/aktivitaet',
-  '/einstellungen/trainingstage',
-  '/einstellungen/health-connect',
-  '/einstellungen/teilen',
-  '/gibt-es-nicht',
-];
+// path → document title (WCAG 2.4.2 Page Titled, ADR-0056)
+const APP_PAGE_TITLES: Record<string, string> = {
+  '/': 'Heute',
+  '/rezepte': 'Rezepte',
+  '/rezepte?tab=mahlzeiten': 'Rezepte',
+  '/rezepte?tab=lebensmittel': 'Rezepte',
+  '/rezepte/neu': 'Neues Rezept',
+  '/rezepte/import': 'Rezept importieren',
+  '/lebensmittel/neu': 'Eigenes Lebensmittel',
+  '/fortschritt': 'Fortschritt',
+  '/fortschritt/gewicht': 'Gewicht',
+  '/fortschritt/gewicht/import': 'Gewicht importieren',
+  '/einstellungen': 'Einstellungen',
+  '/einstellungen/ziele': 'Ziele',
+  '/einstellungen/haushalt': 'Haushalt',
+  '/einstellungen/haushalt/mitglieder': 'Mitglieder verwalten',
+  '/einstellungen/konto': 'Konto & Daten',
+  '/einstellungen/ernaehrung': 'Ernährung',
+  '/einstellungen/erinnerungen': 'Erinnerungen',
+  '/einstellungen/aktivitaet': 'Aktivität',
+  '/einstellungen/trainingstage': 'Trainings- & Ruhetage',
+  '/einstellungen/health-connect': 'Health Connect',
+  '/einstellungen/teilen': 'Bericht teilen',
+  '/gibt-es-nicht': 'Seite nicht gefunden',
+};
+const APP_PAGES = Object.keys(APP_PAGE_TITLES);
 
 test.beforeAll(async () => {
   await seedFoods();
@@ -141,9 +143,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await signIn(page, user);
       await page.goto('/');
       await waitForSyncReady(page, user.id);
-      for (const path of [...APP_PAGES, `/rezepte/${recipeId}`, `/lebensmittel/${foodId}`]) {
+      const titles: Record<string, string> = {
+        ...APP_PAGE_TITLES,
+        [`/rezepte/${recipeId}`]: 'Rezept bearbeiten',
+        [`/lebensmittel/${foodId}`]: 'Lebensmittel bearbeiten',
+      };
+      for (const [path, title] of Object.entries(titles)) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 }).first(), path).toBeVisible();
+        await expect(page, path).toHaveTitle(`${title} – Sumlife`);
         await expectAccessible(page, path);
       }
     });
@@ -191,9 +199,11 @@ for (const scheme of ['light', 'dark'] as const) {
     test('pages without a session: login, register, onboarding, share report', async ({ page }) => {
       test.setTimeout(90_000);
       await page.goto('/login');
+      await expect(page).toHaveTitle('Anmelden – Sumlife');
       await page.getByRole('button', { name: 'Anmelden' }).click(); // with validation errors
       await expectAccessible(page, 'login');
       await page.goto('/registrieren?code=ABCDE23456');
+      await expect(page).toHaveTitle('Registrieren – Sumlife');
       await expectAccessible(page, 'register');
 
       // public share report
@@ -211,6 +221,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(link.status).toBe(200);
       await page.goto(`/share/${link.body.token}`);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page).toHaveTitle('Ernährungsbericht – Sumlife');
       await expectAccessible(page, 'share report');
 
       // every onboarding step
@@ -218,6 +229,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await signIn(page, fresh, { onboarded: false });
       await page.goto('/');
       await expect(page).toHaveURL(/\/onboarding$/);
+      await expect(page).toHaveTitle('Einrichtung – Sumlife');
       await expectAccessible(page, 'onboarding: goal');
       await page.getByRole('radio', { name: /Abnehmen/ }).check();
       await page.getByRole('button', { name: 'Weiter' }).click();

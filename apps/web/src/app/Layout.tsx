@@ -6,12 +6,14 @@ import { AddSheet } from '../features/logging/AddSheet';
 import { useSyncStatus } from '../data/hooks';
 import { AiDoneBadge } from '../features/photo';
 import { PushRefresher } from '../features/push/PushRefresher';
+import { DocumentTitle } from './DocumentTitle';
 
 /** Main app layout: header with sync status, centred content, bottom nav with + button. */
 export function AppLayout() {
   const sync = useSyncStatus();
   return (
     <div className="min-h-dvh pb-28">
+      <DocumentTitle />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-2"
@@ -48,6 +50,7 @@ export function AppLayout() {
 export function BareLayout() {
   return (
     <main id="main" className="mx-auto flex min-h-dvh max-w-content flex-col px-4 py-8">
+      <DocumentTitle />
       <p className="mb-6 text-xl font-bold text-primary">{t('common.appName')}</p>
       <Outlet />
     </main>

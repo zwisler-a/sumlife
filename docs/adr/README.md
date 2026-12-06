@@ -58,3 +58,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0053](0053-one-meal-picker-in-ai-review.md) | Hide the add sheet's meal picker while an AI request is open; the review keeps its own | Accepted | INT-AI-REVIEW-MEAL |
 | [0054](0054-toasts-move-above-open-sheets.md) | Move toasts to the top while a sheet or dialog is open; one plain confirmation at a time | Accepted | INT-TOAST-OVERLAP |
 | [0055](0055-cache-logged-foods-after-sync.md) | Cache the logged catalog foods after each sync so the offline search finds them | Accepted | INT-OFFLINE-SEARCH |
+| [0056](0056-document-title-per-route.md) | Set the document title per route ("Fortschritt – Sumlife") from a route handle | Accepted | INT-A11Y-TITLE |

@@ -13,7 +13,8 @@ test.describe('app shell', () => {
 
   test('loads with German navigation', async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle('Sumlife');
+    // per-route document title (ADR-0056); index.html keeps the plain 'Sumlife' fallback
+    await expect(page).toHaveTitle('Heute – Sumlife');
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
     const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
     for (const label of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
