@@ -74,14 +74,16 @@ function FoodList({
           const amount = formatAmount(last.quantity, last.unit);
           return (
             <li key={key} className="flex items-center">
-              <button
-                type="button"
-                onClick={() => onRelog(last)}
-                aria-label={t('logging.relog', { name: last.name, amount })}
-                className="flex min-h-tap flex-1 items-center justify-between gap-3 px-3 py-2 text-left hover:bg-surface-2"
-              >
+              <div className="relative flex min-h-tap min-w-0 flex-1 items-center justify-between gap-3 px-3 py-2 hover:bg-surface-2">
                 <span className="min-w-0">
-                  <span className="block truncate font-medium">{last.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => onRelog(last)}
+                    aria-label={t('logging.relog', { name: last.name, amount })}
+                    className="stretched block max-w-full truncate text-left font-medium"
+                  >
+                    {last.name}
+                  </button>
                   <span className="block text-sm text-muted">{amount}</span>
                 </span>
                 {numbers && (
@@ -89,7 +91,7 @@ function FoodList({
                     {formatKcal(last.nutrients.kcal)}
                   </span>
                 )}
-              </button>
+              </div>
               <button
                 type="button"
                 onClick={() => onAdjust(last)}

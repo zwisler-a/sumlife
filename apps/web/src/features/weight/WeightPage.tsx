@@ -36,13 +36,8 @@ function EntryRow({
       : null,
   ].filter(Boolean);
   return (
-    <li className="flex items-center gap-2 py-2" data-testid="weight-entry">
-      <button
-        type="button"
-        onClick={onEdit}
-        className="flex min-h-tap flex-1 flex-col items-start rounded-lg text-left hover:bg-surface-2"
-        aria-label={t('weight.editEntry', { date })}
-      >
+    <li className="relative flex items-center gap-2 py-2" data-testid="weight-entry">
+      <div className="flex min-h-tap flex-1 flex-col items-start rounded-lg hover:bg-surface-2">
         <span className="flex items-center gap-2">
           <span className="font-semibold">
             {t('weight.kg', { value: formatKg(entry.weight_kg) })}
@@ -50,11 +45,25 @@ function EntryRow({
           <SourceBadge source={entry.source} />
         </span>
         <span className="text-sm text-muted">
-          {date} · {formatTime(entry.measured_at)}
+          {/* stretched over the row; its visible text (the date) is part of its name */}
+          <button
+            type="button"
+            onClick={onEdit}
+            className="stretched rounded-lg text-left"
+            aria-label={t('weight.editEntry', { date })}
+          >
+            {date}
+          </button>{' '}
+          · {formatTime(entry.measured_at)}
           {extras.length > 0 && ` · ${extras.join(' · ')}`}
         </span>
-      </button>
-      <Button variant="ghost" onClick={onDelete} aria-label={`${t('weight.delete')}: ${date}`}>
+      </div>
+      <Button
+        className="relative"
+        variant="ghost"
+        onClick={onDelete}
+        aria-label={`${t('weight.delete')}: ${date}`}
+      >
         {t('weight.delete')}
       </Button>
     </li>

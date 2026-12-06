@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { seedFoods } from './fixtures';
 import { fakeCameraArgs, writeBarcodeVideo } from './fixtures/barcode';
 import { openBarcodeTab, recordCameraStreams, trackStates } from './fixtures/barcode-page';
-import { expectDayKcal } from './fixtures/logging';
+import { entryRow, expectDayKcal } from './fixtures/logging';
 
 // T07: barcode tab → T06 scanner (fake camera) → T04 lookup → quantity screen → Heute.
 // Launch options are per file: this camera shows the seeded "Vollmilch Schokolade" barcode.
@@ -33,9 +33,7 @@ test.describe('logging via barcode', () => {
     await expect(sheet).toBeHidden();
 
     await expect(
-      page
-        .getByTestId('meal-snacks')
-        .getByRole('button', { name: 'Vollmilch Schokolade (Testmarke) bearbeiten' }),
+      entryRow(page.getByTestId('meal-snacks'), 'Vollmilch Schokolade (Testmarke)'),
     ).toContainText('1 Portion');
     await expect(page.getByTestId('meal-snacks-kcal')).toHaveText('134 kcal');
     await expectDayKcal(page, '134', '1.866');

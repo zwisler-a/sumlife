@@ -11,6 +11,7 @@ import {
   type TestUser,
 } from './fixtures';
 import {
+  entryRow,
   expectDayKcal,
   kcalNutrients,
   mealSection,
@@ -77,9 +78,7 @@ test.describe('logging', () => {
     await expect(s).toBeHidden();
 
     const breakfast = mealSection(page, 'breakfast');
-    await expect(breakfast.getByRole('button', { name: 'Magerquark bearbeiten' })).toContainText(
-      '200 g',
-    );
+    await expect(entryRow(breakfast, 'Magerquark')).toContainText('200 g');
     await expect(page.getByTestId('meal-breakfast-kcal')).toHaveText('134 kcal');
     await expectDayKcal(page, '134', '1.866');
     await expect(page.getByTestId('day-summary')).toContainText('24 / 120 g');
@@ -133,7 +132,7 @@ test.describe('logging', () => {
     expect(taps).toBeLessThanOrEqual(3);
 
     await expect(s).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Apfel bearbeiten' })).toContainText('2 Stück');
+    await expect(entryRow(page, 'Apfel')).toContainText('2 Stück');
     await expectDayKcal(page, '187', '1.813');
     await expect
       .poll(async () => (await serverEntries(user)).filter((e) => e.date === today()).length)
@@ -176,9 +175,9 @@ test.describe('logging', () => {
     await s.getByRole('button', { name: 'Eintragen' }).click();
     await expect(s).toBeHidden();
 
-    await expect(
-      mealSection(page, 'snacks').getByRole('button', { name: 'Kuchen beim Bäcker bearbeiten' }),
-    ).toContainText('300 kcal');
+    await expect(entryRow(mealSection(page, 'snacks'), 'Kuchen beim Bäcker')).toContainText(
+      '300 kcal',
+    );
     await expectDayKcal(page, '300', '1.700');
     await expect(page.getByTestId('day-summary')).toContainText('12,5 / 67 g');
     await expect
