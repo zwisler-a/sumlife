@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { recordIdSchema } from '@sumlife/shared';
-import { SumlifeDb, dbName, deleteUserDb } from './db';
+import Dexie from 'dexie';
+import { SCHEMA_V1, SumlifeDb, dbName, deleteUserDb } from './db';
 import { createRepoFactory, type RepoFactory } from './repository';
 import { logEntryInput } from './testing';
 import type { SyncedRecord } from './types';
@@ -38,12 +39,109 @@ describe('SumlifeDb', () => {
         'recipes',
         'reminders',
         'targets',
-        'water_entries',
         'weight_entries',
         'workouts',
       ].sort(),
     );
-    expect(db.verno).toBe(1);
+    expect(db.verno).toBe(2);
+  });
+
+  it('upgrades a v1 database with meals and water to v2 (ADR-0070)', async () => {
+    db.close();
+    await deleteUserDb(USER);
+    // a database as the app created it before ADR-0070
+    const old = new Dexie(dbName(USER));
+    old.version(1).stores(SCHEMA_V1);
+    await old.open();
+    const sync = { owner: USER, deleted: false, dirty: 0, on_server: 1 };
+    await old.table('log_entries').bulkPut([
+      {
+        ...logEntryInput({ name: 'Nudeln', logged_at: 2_000 }),
+        id: 'entry0000000002',
+        meal: 'lunch',
+        modified_at: 2,
+        ...sync,
+      },
+      {
+        ...logEntryInput({ name: 'Brot', logged_at: 1_000 }),
+        id: 'entry0000000001',
+        meal: 'breakfast',
+        modified_at: 1,
+        ...sync,
+        dirty: 1,
+      },
+    ]);
+    await old.table('meal_templates').put({
+      id: 'template0000001',
+      name: 'Haferbrei',
+      meal: 'breakfast',
+      items: [],
+      modified_at: 1,
+      ...sync,
+    });
+    await old.table('reminders').bulkPut([
+      {
+        id: 'reminder0000001',
+        meal: 'breakfast',
+        local_time: '08:00',
+        enabled: true,
+        modified_at: 1,
+        ...sync,
+      },
+      {
+        id: 'reminder0000002',
+        meal: 'dinner',
+        local_time: '18:30',
+        enabled: false,
+        modified_at: 1,
+        ...sync,
+      },
+    ]);
+    await old
+      .table('profiles')
+      .put({ id: 'profile00000001', water_goal_ml: 2500, modified_at: 1, ...sync });
+    await old
+      .table('water_entries')
+      .put({ id: 'water0000000001', date: '2026-12-06', ml: 250, modified_at: 1, ...sync });
+    await old.table('ai_queue').put({
+      id: 'q1',
+      kind: 'text',
+      status: 'done',
+      created_at: 1,
+      context: { date: '2026-12-06', meal: 'lunch' },
+    });
+    old.close();
+
+    db = new SumlifeDb(USER);
+    repo = createRepoFactory(db, USER, () => clock);
+    await db.open();
+    expect(db.verno).toBe(2);
+    expect(db.tables.map((t) => t.name)).not.toContain('water_entries');
+    // entries keep logged_at (so the day stays in order) and lose the meal
+    const entries = await db.records('log_entries').orderBy('logged_at').toArray();
+    expect(entries.map((e) => [e.name, e.logged_at, 'meal' in e])).toEqual([
+      ['Brot', 1_000, false],
+      ['Nudeln', 2_000, false],
+    ]);
+    // local bookkeeping survives: the unpushed entry is still dirty
+    expect(entries.map((e) => e.dirty)).toEqual([1, 0]);
+    expect(await repo('log_entries').byIndex('date', '2026-12-06')).toHaveLength(2);
+    const tpl = await repo('meal_templates').get('template0000001');
+    expect(tpl).toMatchObject({ name: 'Haferbrei' });
+    expect(tpl).not.toHaveProperty('meal');
+    // per-meal reminders become label-less times; time and on/off state are kept
+    const reminders = await db.records('reminders').toArray();
+    expect(
+      reminders.map((r) => [r.id, r.label, r.local_time, r.enabled, 'meal' in r]).sort(),
+    ).toEqual([
+      ['reminder0000001', '', '08:00', true, false],
+      ['reminder0000002', '', '18:30', false, false],
+    ]);
+    expect(await db.table('profiles').get('profile00000001')).not.toHaveProperty('water_goal_ml');
+    expect((await db.ai_queue.get('q1'))?.context).toEqual({ date: '2026-12-06' });
+    // the upgraded records still validate and can be edited
+    await repo('reminders').update('reminder0000002', { enabled: true });
+    expect(await repo('reminders').get('reminder0000002')).toMatchObject({ enabled: true });
   });
 });
 
@@ -111,18 +209,15 @@ describe('Repository', () => {
   });
 
   it('query supports predicates and indexes', async () => {
-    await repo('log_entries').put(logEntryInput({ date: '2026-12-05', meal: 'lunch' }));
-    await repo('log_entries').put(logEntryInput({ date: '2026-12-06', meal: 'lunch' }));
-    await repo('log_entries').put(logEntryInput({ date: '2026-12-06', meal: 'dinner' }));
+    await repo('log_entries').put(logEntryInput({ date: '2026-12-05', name: 'Reis' }));
+    await repo('log_entries').put(logEntryInput({ date: '2026-12-06', name: 'Reis' }));
+    await repo('log_entries').put(logEntryInput({ date: '2026-12-06', name: 'Brot' }));
     expect(await repo('log_entries').byIndex('date', '2026-12-06')).toHaveLength(2);
-    expect(await repo('log_entries').byIndex('[date+meal]', ['2026-12-06', 'dinner'])).toHaveLength(
-      1,
-    );
-    const lunches = await repo('log_entries').query((r) => r.meal === 'lunch');
-    expect(lunches).toHaveLength(2);
+    const rice = await repo('log_entries').query((r) => r.name === 'Reis');
+    expect(rice).toHaveLength(2);
     // records never expose local bookkeeping fields
-    expect(Object.keys(lunches[0]!)).not.toContain('dirty');
-    expect(Object.keys(lunches[0]!)).not.toContain('on_server');
+    expect(Object.keys(rice[0]!)).not.toContain('dirty');
+    expect(Object.keys(rice[0]!)).not.toContain('on_server');
   });
 
   it('cache stores server records clean and never overwrites local changes', async () => {

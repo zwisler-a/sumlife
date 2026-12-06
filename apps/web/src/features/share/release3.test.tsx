@@ -281,7 +281,6 @@ async function storeProfile(patch: Record<string, unknown>) {
     sources: null,
     onboarded: true,
     target_weight_kg: 0,
-    water_goal_ml: 0,
     diet_prefs: null,
     training_days: false,
     day_type_overrides: null,
@@ -383,7 +382,7 @@ describe('share report page', () => {
             nutrients: n,
             target: { kcal: 2400, protein_g: 120, carbs_g: 250, fat_g: 70, fibre_g: 30 },
             entries: [
-              { meal: 'lunch', name: 'Reis', quantity: 150, unit: 'g', grams: 150, kcal: 200 },
+              { time: '12:30', name: 'Reis', quantity: 150, unit: 'g', grams: 150, kcal: 200 },
             ],
           },
           {
@@ -420,7 +419,7 @@ describe('share report page', () => {
     expect(screen.getByTestId('share-overview')).toHaveTextContent('1 von 2');
     expect(screen.getByTestId('share-weights')).toHaveTextContent('80,4 kg');
     expect(screen.getByTestId('share-targets')).toHaveTextContent('2.400 kcal');
-    expect(screen.getByText('Mittagessen · Reis (150 g)')).toBeInTheDocument();
+    expect(screen.getByText('12:30 · Reis (150 g)')).toBeInTheDocument();
   });
 
   it.each([

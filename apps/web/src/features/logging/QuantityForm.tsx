@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
-  MEALS,
   availableUnits,
   nutrientsForQuantity,
   type LoggableFood,
-  type Meal,
   type QuantityChoice,
   type Unit,
 } from '@sumlife/shared';
@@ -14,12 +12,11 @@ import { useNumbersVisible } from '../numbers/useNumbersVisible';
 import { useDietPrefs } from '../flags/useDietPrefs';
 import { ConflictWarning, FoodFlagChips } from '../flags/FoodFlags';
 
-export type QuantitySubmit = { choice: QuantityChoice; meal: Meal; time: string };
+export type QuantitySubmit = { choice: QuantityChoice; time: string };
 
 export type QuantityFormProps = {
   food: LoggableFood;
   initial: QuantityChoice;
-  meal: Meal;
   time: string;
   submitLabel: string;
   onSubmit: (value: QuantitySubmit) => void | Promise<void>;
@@ -44,11 +41,10 @@ function safePreview(food: LoggableFood, choice: QuantityChoice) {
   }
 }
 
-/** Quantity screen (LOG-3/LOG-4): amount + unit/serving, live nutrient preview, meal and time. */
+/** Quantity screen (LOG-3/LOG-4): amount + unit/serving, live nutrient preview and time. */
 export function QuantityForm({
   food,
   initial,
-  meal: initialMeal,
   time: initialTime,
   submitLabel,
   onSubmit,
@@ -69,7 +65,6 @@ export function QuantityForm({
   const [servingLabel, setServingLabel] = useState(
     initial.servingLabel ?? food.servings?.[0]?.label ?? '',
   );
-  const [meal, setMeal] = useState<Meal>(initialMeal);
   const [time, setTime] = useState(initialTime);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -94,7 +89,7 @@ export function QuantityForm({
     }
     setBusy(true);
     try {
-      await onSubmit({ choice, meal, time });
+      await onSubmit({ choice, time });
     } catch {
       setError(t('logging.errorSave'));
       setBusy(false);
@@ -192,12 +187,6 @@ export function QuantityForm({
         )}
       </section>
       <div className="grid grid-cols-2 gap-3">
-        <Select<Meal>
-          label={t('logging.mealLabel')}
-          value={meal}
-          options={MEALS.map((m) => ({ value: m, label: t(`common.meals.${m}`) }))}
-          onChange={setMeal}
-        />
         <Input
           label={t('logging.quantity.time')}
           type="time"

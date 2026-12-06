@@ -172,7 +172,6 @@ export function logEntryInput(
 ): RecordInput<'log_entries'> {
   return {
     date: '2026-12-06',
-    meal: 'breakfast',
     logged_at: 1_765_000_000_000,
     food: '',
     recipe: '',

@@ -56,7 +56,7 @@ async function seedWeek() {
     day_type: 'all',
   });
   const log = session.repo('log_entries');
-  // 7 days: oats every day (protein 20 g), dinner varies; protein below 135 g on 5 days
+  // 7 days: oats every day (protein 20 g), the main dish varies; protein below 135 g on 5 days
   for (let i = 0; i < 7; i++) {
     const date = addDays(WEEK, i);
     await log.put(
@@ -70,7 +70,6 @@ async function seedWeek() {
     await log.put(
       logEntryInput({
         date,
-        meal: 'dinner',
         name: i < 5 ? 'Nudeln' : 'Hähnchen',
         nutrients:
           i < 5
@@ -167,7 +166,6 @@ describe('ProgressPage', () => {
       sources: null,
       onboarded: true,
       target_weight_kg: 0,
-      water_goal_ml: 0,
       diet_prefs: null,
       training_days: false,
       day_type_overrides: null,

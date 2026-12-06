@@ -4,8 +4,8 @@
 // are thrown so the processor retries them with backoff.
 import { ClientResponseError } from 'pocketbase';
 import { ZodError } from 'zod';
-import type { AiLabelResult, AiMealResult } from '@sumlife/shared';
-import { analyzeLabelPhoto, analyzeMealPhoto, analyzeMealText } from '../../api/sumlife';
+import type { AiLabelResult, AiFoodsResult } from '@sumlife/shared';
+import { analyzeLabelPhoto, analyzeFoodPhoto, analyzeFoodText } from '../../api/sumlife';
 import {
   enqueueAi,
   type AiQueueItem,
@@ -22,16 +22,16 @@ export type TextPayload = { text: string };
 export type AiFailure = { ok: false; code: string; message: string };
 export type AiOutcome<R> = { ok: true; data: R } | AiFailure;
 
-export type MealOutcome = AiOutcome<AiMealResult>;
+export type FoodsOutcome = AiOutcome<AiFoodsResult>;
 export type LabelOutcome = AiOutcome<AiLabelResult>;
 
 /**
- * Where the request was made (the review logs to this date/meal by default). `input: 'voice'`
+ * Where the request was made (the review logs to this date and time by default). `input: 'voice'`
  * (T16) marks text that was dictated, so its entries get input method "voice".
  */
-export type AiRequestContext = { date: string; meal: string; input?: 'voice' };
+export type AiRequestContext = { date: string; time?: string; input?: 'voice' };
 
-export type MealQueueItem = AiQueueItem<PhotoPayload | TextPayload, MealOutcome>;
+export type FoodsQueueItem = AiQueueItem<PhotoPayload | TextPayload, FoodsOutcome>;
 export type LabelQueueItem = AiQueueItem<LabelPayload, LabelOutcome>;
 
 /** Status codes worth retrying: offline (0), rate limits, server/gateway errors. */
@@ -75,27 +75,27 @@ export async function toOutcome<R>(call: () => Promise<R>): Promise<AiOutcome<R>
 }
 
 export type AiApi = {
-  photo: (image: Blob) => Promise<AiMealResult>;
+  photo: (image: Blob) => Promise<AiFoodsResult>;
   label: (image: Blob) => Promise<AiLabelResult>;
-  text: (text: string) => Promise<AiMealResult>;
+  text: (text: string) => Promise<AiFoodsResult>;
 };
 
 const defaultApi: AiApi = {
-  photo: (image) => analyzeMealPhoto(image),
+  photo: (image) => analyzeFoodPhoto(image),
   label: (image) => analyzeLabelPhoto(image),
-  text: (text) => analyzeMealText(text),
+  text: (text) => analyzeFoodText(text),
 };
 
 /** Registers the photo/label/text handlers; returns a function that unregisters them. */
 export function registerAiHandlers(processor: AiQueueProcessor, api: AiApi = defaultApi) {
   const off = [
-    processor.register<PhotoPayload, MealOutcome>('photo', (item) =>
+    processor.register<PhotoPayload, FoodsOutcome>('photo', (item) =>
       toOutcome(() => api.photo(item.payload.image)),
     ),
     processor.register<LabelPayload, LabelOutcome>('label', (item) =>
       toOutcome(() => api.label(item.payload.image)),
     ),
-    processor.register<TextPayload, MealOutcome>('text', (item) =>
+    processor.register<TextPayload, FoodsOutcome>('text', (item) =>
       toOutcome(() => api.text(item.payload.text)),
     ),
   ];
@@ -126,12 +126,15 @@ export function isReady(item: AiQueueItem): boolean {
   return item.status === 'done' && !!result && result.ok;
 }
 
-/** Context stored with the item (date/meal of the request), if valid. */
+/** Context stored with the item (date and time of the request), if valid. */
 export function itemContext(item: AiQueueItem): Partial<AiRequestContext> {
   const ctx = item.context ?? {};
   return {
     date: typeof ctx.date === 'string' ? ctx.date : undefined,
-    meal: typeof ctx.meal === 'string' ? ctx.meal : undefined,
+    time:
+      typeof ctx.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(ctx.time)
+        ? ctx.time
+        : undefined,
     input: ctx.input === 'voice' ? 'voice' : undefined,
   };
 }

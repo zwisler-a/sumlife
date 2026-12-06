@@ -122,7 +122,12 @@ describe('onboarding', () => {
     });
     expect(calls.targets![0]!.id).toMatch(/^[a-z0-9]{15}$/);
     expect(calls.weight_entries![0]).toMatchObject({ weight_kg: 80, source: 'manual' });
-    expect(calls.reminders!.map((r) => r.meal)).toEqual(['breakfast', 'lunch', 'dinner']);
+    expect(calls.reminders!.map((r) => [r.label, r.local_time, r.enabled])).toEqual([
+      ['', '08:00', true],
+      ['', '12:30', true],
+      ['', '18:30', true],
+    ]);
+    expect(calls.reminders![0]).not.toHaveProperty('meal');
     expect(calls.profiles![0]).toMatchObject({
       owner: userId,
       goal: 'lose',

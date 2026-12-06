@@ -1,12 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { MEALS, type Meal, type QuickAddInput } from '@sumlife/shared';
-import { Button, Input, NumberField, Select } from '../../components/ui';
+import type { QuickAddInput } from '@sumlife/shared';
+import { Button, Input, NumberField } from '../../components/ui';
 import { t } from '../../i18n';
 
-export type QuickAddSubmit = { input: QuickAddInput; name: string; meal: Meal; time: string };
+export type QuickAddSubmit = { input: QuickAddInput; name: string; time: string };
 
 export type QuickAddFormProps = {
-  meal: Meal;
   time: string;
   initial?: { name: string; kcal: number; protein_g: number; carbs_g: number; fat_g: number };
   submitLabel?: string;
@@ -16,7 +15,6 @@ export type QuickAddFormProps = {
 
 /** Quick-add (LOG-7): calories and optional macros without a food item. Also edits them. */
 export function QuickAddForm({
-  meal: initialMeal,
   time: initialTime,
   initial,
   submitLabel,
@@ -28,7 +26,6 @@ export function QuickAddForm({
   const [protein, setProtein] = useState<number | null>(initial?.protein_g || null);
   const [carbs, setCarbs] = useState<number | null>(initial?.carbs_g || null);
   const [fat, setFat] = useState<number | null>(initial?.fat_g || null);
-  const [meal, setMeal] = useState<Meal>(initialMeal);
   const [time, setTime] = useState(initialTime);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -44,7 +41,6 @@ export function QuickAddForm({
       await onSubmit({
         input: { kcal, protein_g: protein, carbs_g: carbs, fat_g: fat },
         name: name.trim() || t('logging.quickAdd.defaultName'),
-        meal,
         time,
       });
     } catch {
@@ -108,12 +104,6 @@ export function QuickAddForm({
         />
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Select<Meal>
-          label={t('logging.mealLabel')}
-          value={meal}
-          options={MEALS.map((m) => ({ value: m, label: t(`common.meals.${m}`) }))}
-          onChange={setMeal}
-        />
         <Input
           label={t('logging.quantity.time')}
           type="time"

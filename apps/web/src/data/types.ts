@@ -7,7 +7,6 @@ import {
   recipeSchema,
   reminderSchema,
   targetSchema,
-  waterEntrySchema,
   weightEntrySchema,
   workoutSchema,
   type ActivityDayRecord,
@@ -19,7 +18,6 @@ import {
   type ReminderRecord,
   type SyncedCollection,
   type TargetRecord,
-  type WaterEntryRecord,
   type WeightEntryRecord,
   type WorkoutRecord,
 } from '@sumlife/shared';
@@ -35,7 +33,6 @@ export type SyncedRecordMap = {
   meal_templates: MealTemplateRecord;
   log_entries: LogEntryRecord;
   weight_entries: WeightEntryRecord;
-  water_entries: WaterEntryRecord;
   reminders: ReminderRecord;
   activity_days: ActivityDayRecord;
   workouts: WorkoutRecord;
@@ -70,7 +67,6 @@ export const RECORD_SCHEMAS = {
   meal_templates: mealTemplateSchema,
   log_entries: logEntrySchema,
   weight_entries: weightEntrySchema,
-  water_entries: waterEntrySchema,
   reminders: reminderSchema,
   activity_days: activityDaySchema,
   workouts: workoutSchema,

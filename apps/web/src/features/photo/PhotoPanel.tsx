@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import type { LogEntryRecord, Meal } from '@sumlife/shared';
+import type { LogEntryRecord } from '@sumlife/shared';
 import { Button, Spinner } from '../../components/ui';
 import { removeAiItem, useDataSession, type AiQueueKind } from '../../data';
 import { t } from '../../i18n';
@@ -11,7 +11,8 @@ import { enqueueAiRequest } from './queue';
 
 export type AiPanelProps = {
   date: string;
-  meal: Meal;
+  /** Local time "HH:MM" chosen in the add sheet; the review logs at this time by default. */
+  time: string;
   /** Queue item to show right away (opened from the "Analyse fertig" badge). */
   initialItemId?: string;
   onLogged: (saved: LogEntryRecord[]) => void;
@@ -19,8 +20,8 @@ export type AiPanelProps = {
   onClose: () => void;
   /**
    * Told whether a queued request (status card or review) is shown instead of the input step.
-   * The add sheet hides its own meal picker then: the review has the request's meal picker
-   * (ADR-0053).
+   * The add sheet hides its own time field then: the review has the request's time field
+   * (ADR-0070).
    */
   onDetailChange?: (open: boolean) => void;
 };
@@ -34,12 +35,12 @@ export function useReportDetail(open: boolean, onDetailChange?: (open: boolean) 
 }
 
 /**
- * "Foto" tab (LOG-9): take or pick a meal photo → downscale → queued analysis → review list.
+ * "Foto" tab (LOG-9): take or pick a photo of the food → downscale → queued analysis → review list.
  * Also reads nutrition labels into the custom food form (DB-3).
  */
 export function PhotoPanel({
   date,
-  meal,
+  time,
   initialItemId,
   onLogged,
   onClose,
@@ -67,7 +68,7 @@ export function PhotoPanel({
     setPreparing(true);
     try {
       const image = await prepareImage(file);
-      const id = await enqueueAiRequest(session, kind, { image }, { date, meal });
+      const id = await enqueueAiRequest(session, kind, { image }, { date, time });
       setActiveId(id);
     } catch {
       setError(t('aiLogging.photo.errorImage'));
@@ -80,7 +81,7 @@ export function PhotoPanel({
     return (
       <AiItemView
         id={activeId}
-        fallbackMeal={meal}
+        fallbackTime={time}
         onLogged={onLogged}
         onClose={() => setActiveId(null)}
         onLater={onClose}

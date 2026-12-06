@@ -1,6 +1,6 @@
 // Public API of the local-first data layer (T03). Features import from here.
 export * from './types';
-export { SumlifeDb, dbName, openUserDb, deleteUserDb, SCHEMA_V1 } from './db';
+export { SumlifeDb, dbName, openUserDb, deleteUserDb, SCHEMA_V1, SCHEMA_V2_CHANGES } from './db';
 export type { AiQueueItem, AiQueueKind, AiQueueStatus, MetaRow } from './db';
 export { Repository, createRepoFactory, toRecord, type RepoFactory } from './repository';
 export { SyncEngine, type SyncStatus, type SyncEngineOptions } from './engine';

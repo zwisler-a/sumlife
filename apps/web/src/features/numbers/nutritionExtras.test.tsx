@@ -1,4 +1,4 @@
-// T12: water card, "Keine Zahlen" mode, flag conflicts, micronutrients and the settings page.
+// T12: "Keine Zahlen" mode, flag conflicts, micronutrients and the settings page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as SessionModule from '../../data/session';
 import { render, screen, waitFor, within } from '@testing-library/react';
@@ -19,7 +19,7 @@ import { MICRO_ORDER, parseMicroKey } from '@sumlife/shared';
 import { de } from '../../i18n';
 import { numbersVisibleFor } from './useNumbersVisible';
 import RecipesPage from '../recipes/RecipesPage';
-import { saveMealTemplate, saveRecipe } from '../recipes/actions';
+import { saveRecipe, saveTemplate } from '../recipes/actions';
 import { saveCustomFood } from '../foods/actions';
 import { customFoodDraftFromLabel, recipeItemFromFood } from '@sumlife/shared';
 
@@ -62,7 +62,6 @@ async function seedProfile(fields: Record<string, unknown> = {}) {
     sources: null,
     onboarded: true,
     target_weight_kg: 0,
-    water_goal_ml: 0,
     diet_prefs: null,
     training_days: false,
     day_type_overrides: null,
@@ -105,52 +104,6 @@ describe('numbersVisibleFor', () => {
     expect(numbersVisibleFor({ no_numbers: false, show_calories: true })).toBe(true);
     expect(numbersVisibleFor({ no_numbers: true, show_calories: true })).toBe(false);
     expect(numbersVisibleFor({ no_numbers: false, show_calories: false })).toBe(false);
-  });
-});
-
-describe('water on Heute', () => {
-  it('adds +250, +500 and a custom amount, removes the last one and edits the goal', async () => {
-    await seedProfile();
-    const user = userEvent.setup();
-    renderAt(<TodayPage />);
-    const card = await screen.findByTestId('water-card');
-    expect(within(card).getByTestId('water-total')).toHaveTextContent('0 von 2.000 ml');
-
-    await user.click(within(card).getByRole('button', { name: '250 ml Wasser hinzufügen' }));
-    await user.click(within(card).getByRole('button', { name: '500 ml Wasser hinzufügen' }));
-    await waitFor(() =>
-      expect(within(card).getByTestId('water-total')).toHaveTextContent('750 von 2.000 ml'),
-    );
-
-    await user.click(within(card).getByRole('button', { name: 'Eigene Menge' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Wasser hinzufügen' });
-    await user.type(within(dialog).getByLabelText('Menge'), '5');
-    await user.click(within(dialog).getByRole('button', { name: 'Speichern' }));
-    expect(within(dialog).getByText(/zwischen 10 und 5.000 ml/)).toBeInTheDocument();
-    await user.clear(within(dialog).getByLabelText('Menge'));
-    await user.type(within(dialog).getByLabelText('Menge'), '330');
-    await user.click(within(dialog).getByRole('button', { name: 'Speichern' }));
-    await waitFor(() =>
-      expect(within(card).getByTestId('water-total')).toHaveTextContent('1.080 von 2.000 ml'),
-    );
-
-    await user.click(within(card).getByRole('button', { name: 'Letzten Eintrag entfernen' }));
-    await waitFor(() =>
-      expect(within(card).getByTestId('water-total')).toHaveTextContent('750 von 2.000 ml'),
-    );
-
-    await user.click(within(card).getByRole('button', { name: 'Ziel ändern' }));
-    const goal = await screen.findByRole('dialog', { name: 'Wasser-Tagesziel' });
-    await user.clear(within(goal).getByLabelText('Tagesziel'));
-    await user.type(within(goal).getByLabelText('Tagesziel'), '750');
-    await user.click(within(goal).getByRole('button', { name: 'Speichern' }));
-    await waitFor(() =>
-      expect(within(card).getByTestId('water-total')).toHaveTextContent('750 von 750 ml'),
-    );
-    expect(within(card).getByText('Tagesziel erreicht')).toBeInTheDocument();
-
-    const stored = await sessionManager().get()!.repo('water_entries').query();
-    expect(stored.map((e) => e.ml).sort((a, b) => a - b)).toEqual([250, 500]);
   });
 });
 
@@ -209,9 +162,8 @@ async function seedRecipesTab() {
     yield_servings: 2,
     items: [{ food_id: 'a', name: 'Apfelmus', grams: 200, nutrients_per_100: n({ kcal: 80 }) }],
   });
-  await saveMealTemplate(session.repo, {
-    name: 'Frühstück',
-    meal: 'breakfast',
+  await saveTemplate(session.repo, {
+    name: 'Brotzeit',
     entries: [
       await session
         .repo('log_entries')
@@ -256,8 +208,8 @@ describe('Keine Zahlen on Rezepte', () => {
     expect(document.body.textContent).toMatch(kcal);
     await user.keyboard('{Escape}');
 
-    await user.click(screen.getByRole('tab', { name: 'Mahlzeiten' }));
-    await screen.findByText('Frühstück');
+    await user.click(screen.getByRole('tab', { name: 'Vorlagen' }));
+    await screen.findByText('Brotzeit');
     expect(screen.getByText(/1 Lebensmittel/)).toBeInTheDocument();
     expect(document.body.textContent).toMatch(kcal);
 
@@ -268,7 +220,7 @@ describe('Keine Zahlen on Rezepte', () => {
 });
 
 describe('settings page', () => {
-  it('toggles Keine Zahlen, saves the water goal and diet preferences', async () => {
+  it('toggles Keine Zahlen and saves diet preferences (no water goal any more)', async () => {
     await seedProfile();
     const user = userEvent.setup();
     renderAt(<NutritionSettingsPage />, '/einstellungen/ernaehrung');
@@ -278,17 +230,13 @@ describe('settings page', () => {
     await waitFor(() => expect(toggle).toBeChecked());
     await user.click(screen.getByRole('checkbox', { name: 'vegan' }));
     await user.click(screen.getByRole('checkbox', { name: 'Erdnüsse' }));
-    const goal = screen.getByLabelText('Tagesziel');
-    await user.clear(goal);
-    await user.type(goal, '2500');
-    await user.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(screen.queryByLabelText('Tagesziel')).toBeNull();
 
     await waitFor(async () => {
       const [profile] = await sessionManager().get()!.repo('profiles').query();
       expect(profile).toMatchObject({
         no_numbers: true,
         show_calories: false,
-        water_goal_ml: 2500,
         diet_prefs: ['vegan', 'erdnuesse'],
       });
     });

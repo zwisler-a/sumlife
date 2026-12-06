@@ -30,10 +30,10 @@ import {
 } from '@sumlife/shared';
 import {
   aiLabelResultSchema,
-  aiMealResultSchema,
+  aiFoodsResultSchema,
   aiTextRequestSchema,
   type AiLabelResult,
-  type AiMealResult,
+  type AiFoodsResult,
   type AiTextRequest,
   pushConfigResponseSchema,
   pushSubscribeRequestSchema,
@@ -203,9 +203,9 @@ function aiUpload(image: Blob, filename: string): FormData {
   return form;
 }
 
-/** POST /api/sumlife/ai/photo — foods, grams and nutrition estimated from a meal photo. */
-export function analyzeMealPhoto(image: Blob, signal?: AbortSignal): Promise<AiMealResult> {
-  return sumlifeRequest(apiPaths.aiPhoto, aiMealResultSchema, {
+/** POST /api/sumlife/ai/photo — foods, grams and nutrition estimated from a photo of food. */
+export function analyzeFoodPhoto(image: Blob, signal?: AbortSignal): Promise<AiFoodsResult> {
+  return sumlifeRequest(apiPaths.aiPhoto, aiFoodsResultSchema, {
     method: 'POST',
     body: aiUpload(image, 'mahlzeit.jpg'),
     requestKey: null,
@@ -224,9 +224,9 @@ export function analyzeLabelPhoto(image: Blob, signal?: AbortSignal): Promise<Ai
 }
 
 /** POST /api/sumlife/ai/text — foods from a free-text description ("2 Eier und …"). */
-export function analyzeMealText(text: string, signal?: AbortSignal): Promise<AiMealResult> {
+export function analyzeFoodText(text: string, signal?: AbortSignal): Promise<AiFoodsResult> {
   const body: AiTextRequest = aiTextRequestSchema.parse({ text });
-  return sumlifeRequest(apiPaths.aiText, aiMealResultSchema, {
+  return sumlifeRequest(apiPaths.aiText, aiFoodsResultSchema, {
     method: 'POST',
     body,
     requestKey: null,

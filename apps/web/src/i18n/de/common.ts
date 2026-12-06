@@ -26,10 +26,4 @@ export const common = {
     kcal: 'kcal',
     kj: 'kJ',
   },
-  meals: {
-    breakfast: 'Frühstück',
-    lunch: 'Mittagessen',
-    dinner: 'Abendessen',
-    snacks: 'Snacks',
-  },
 } as const;

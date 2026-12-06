@@ -1,13 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import {
-  MEALS,
-  addDays,
-  isLocalDate,
-  toLocalDate,
-  type LogEntryRecord,
-  type Meal,
-} from '@sumlife/shared';
-import { Button, Dialog, Input, Select, useToast } from '../../components/ui';
+import { addDays, isLocalDate, toLocalDate, type LogEntryRecord } from '@sumlife/shared';
+import { Button, Dialog, Input, useToast } from '../../components/ui';
 import { t } from '../../i18n';
 import { useLogActions } from './data';
 
@@ -15,8 +8,8 @@ export type CopyRequest = {
   /** Date the entries come from. */
   fromDate: string;
   entries: LogEntryRecord[];
-  /** Set when copying one meal; undefined = whole day. */
-  meal?: Meal;
+  /** True when the entries are a selection on Heute; otherwise the whole day is copied. */
+  selection?: boolean;
 };
 
 export type CopyDialogProps = {
@@ -31,7 +24,7 @@ export function defaultCopyTarget(fromDate: string): string {
   return fromDate === today ? addDays(today, 1) : today;
 }
 
-/** Copy a meal or a whole day to another date (LOG-6). */
+/** Copy selected entries or a whole day to another date (LOG-6), keeping each entry's time. */
 export function CopyDialog({ request, onClose, onCopied }: CopyDialogProps) {
   return request ? (
     <CopyDialogOpen
@@ -55,19 +48,21 @@ function CopyDialogOpen({
   const { copyTo } = useLogActions();
   const toast = useToast();
   const [toDate, setToDate] = useState(() => defaultCopyTarget(request.fromDate));
-  const [meal, setMeal] = useState<Meal | undefined>(request.meal);
   const [busy, setBusy] = useState(false);
   const formId = 'copy-entries-form';
-  const title = request.meal
-    ? t('logging.copy.mealTitle', { meal: t(`common.meals.${request.meal}`) })
-    : t('logging.copy.dayTitle');
+  const count = request.entries.length;
+  const title = !request.selection
+    ? t('logging.copy.dayTitle')
+    : count === 1
+      ? t('logging.copy.selectionTitleOne')
+      : t('logging.copy.selectionTitle', { count });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!isLocalDate(toDate)) return;
     setBusy(true);
     try {
-      await copyTo(request.entries, toDate, meal);
+      await copyTo(request.entries, toDate);
       onClose();
       onCopied?.(toDate);
     } catch {
@@ -106,14 +101,6 @@ function CopyDialogOpen({
           value={toDate}
           onChange={(e) => setToDate(e.target.value)}
         />
-        {request.meal && meal && (
-          <Select<Meal>
-            label={t('logging.copy.toMeal')}
-            value={meal}
-            options={MEALS.map((m) => ({ value: m, label: t(`common.meals.${m}`) }))}
-            onChange={setMeal}
-          />
-        )}
       </form>
     </Dialog>
   );

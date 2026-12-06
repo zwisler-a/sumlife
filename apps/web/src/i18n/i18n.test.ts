@@ -11,7 +11,7 @@ function collectLeaves(node: unknown, prefix = ''): string[] {
 describe('t()', () => {
   it('returns German strings by key', () => {
     expect(t('nav.today')).toBe('Heute');
-    expect(t('common.meals.breakfast')).toBe('Frühstück');
+    expect(t('today.copyDay')).toBe('Tag kopieren');
   });
   it('interpolates params with de-DE number formatting', () => {
     expect(t('sync.pending', { count: 3 })).toBe('3 ausstehend');

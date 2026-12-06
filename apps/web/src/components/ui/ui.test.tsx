@@ -63,17 +63,17 @@ describe('Select', () => {
     const onChange = vi.fn();
     render(
       <Select
-        label="Mahlzeit"
-        value="breakfast"
+        label="Einheit"
+        value="g"
         onChange={onChange}
         options={[
-          { value: 'breakfast', label: 'Frühstück' },
-          { value: 'lunch', label: 'Mittagessen' },
+          { value: 'g', label: 'Gramm' },
+          { value: 'piece', label: 'Stück' },
         ]}
       />,
     );
-    await userEvent.selectOptions(screen.getByLabelText('Mahlzeit'), 'lunch');
-    expect(onChange).toHaveBeenCalledWith('lunch');
+    await userEvent.selectOptions(screen.getByLabelText('Einheit'), 'piece');
+    expect(onChange).toHaveBeenCalledWith('piece');
   });
 });
 

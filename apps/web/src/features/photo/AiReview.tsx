@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  MEALS,
   defaultQuantity,
   foodDisplayName,
   formatDateLongDe,
@@ -8,16 +7,14 @@ import {
   nutrientsForQuantity,
   reviewItemNutrients,
   reviewTotals,
-  timeOfDay,
   toLocalDate,
   validateReviewItems,
   type AiConfidence,
   type AiReviewItem,
   type FoodRecord,
   type LogEntryRecord,
-  type Meal,
 } from '@sumlife/shared';
-import { Button, Card, Input, NumberField, Select, cn } from '../../components/ui';
+import { Button, Card, Input, NumberField, cn } from '../../components/ui';
 import { useDataSession } from '../../data';
 import { formatNumber, t } from '../../i18n';
 import { loggedAt, useLatestEntries } from '../logging/data';
@@ -89,7 +86,8 @@ export type AiReviewProps = {
   notes?: string;
   image?: Blob;
   date: string;
-  meal: Meal;
+  /** Local time "HH:MM" the entries are logged at (editable in the review). */
+  time: string;
   inputMethod: ConfirmContext['input_method'];
   onConfirmed: (saved: LogEntryRecord[]) => void;
   onDiscard: () => void;
@@ -104,7 +102,7 @@ export function AiReview({
   notes,
   image,
   date,
-  meal: initialMeal,
+  time: initialTime,
   inputMethod,
   onConfirmed,
   onDiscard,
@@ -112,7 +110,7 @@ export function AiReview({
   const session = useDataSession();
   const latest = useLatestEntries();
   const [items, setItems] = useState<AiReviewItem[]>(initialItems);
-  const [meal, setMeal] = useState<Meal>(initialMeal);
+  const [time, setTime] = useState(initialTime);
   const [adding, setAdding] = useState(false);
   const [picked, setPicked] = useState<Map<string, FoodRecord>>(() => new Map());
   const [showErrors, setShowErrors] = useState(false);
@@ -147,11 +145,10 @@ export function AiReview({
     setSaving(true);
     setSaveError(false);
     try {
-      const time = timeOfDay(Date.now());
       const saved = await confirmReview(
         session,
         items,
-        { date, meal, logged_at: loggedAt(date, time), input_method: inputMethod },
+        { date, logged_at: loggedAt(date, time), input_method: inputMethod },
         picked,
       );
       onConfirmed(saved);
@@ -282,11 +279,12 @@ export function AiReview({
           {t('aiLogging.review.protein')}
         </p>
       )}
-      <Select<Meal>
-        label={t('logging.mealLabel')}
-        value={meal}
-        options={MEALS.map((m) => ({ value: m, label: t(`common.meals.${m}`) }))}
-        onChange={setMeal}
+      <Input
+        label={t('logging.quantity.time')}
+        type="time"
+        value={time}
+        required
+        onChange={(e) => setTime(e.target.value || initialTime)}
       />
       {showErrors && issues.some((i) => i.issue === 'empty') && (
         <p role="alert" className="text-sm text-danger">

@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ClientResponseError } from 'pocketbase';
 import { z } from 'zod';
 import {
   emptyNutrients,
   reviewItemsFromResult,
-  type AiMealResult,
+  timeOfDay,
+  type AiFoodsResult,
   type FoodRecord,
 } from '@sumlife/shared';
 import {
@@ -46,7 +47,7 @@ const { TextPanel } = await import('../text-logging');
 
 const per100 = (kcal: number, protein = 0) => ({ ...emptyNutrients(), kcal, protein_g: protein });
 
-const meal: AiMealResult = {
+const result: AiFoodsResult = {
   items: [
     { name_de: 'Ei, gekocht', grams: 116, confidence: 'high', nutrients_per_100: per100(155, 13) },
     { name_de: 'Roggenbrot', grams: 45, confidence: 'low', nutrients_per_100: per100(259, 8.5) },
@@ -136,7 +137,7 @@ describe('AI errors', () => {
 
 describe('AI queue handlers', () => {
   it('runs a queued text request and stores the result', async () => {
-    const api = { photo: vi.fn(), label: vi.fn(), text: vi.fn().mockResolvedValue(meal) };
+    const api = { photo: vi.fn(), label: vi.fn(), text: vi.fn().mockResolvedValue(result) };
     registerAiHandlers(session.ai, api);
     const id = await enqueueAiRequest(
       session,
@@ -144,19 +145,19 @@ describe('AI queue handlers', () => {
       { text: '2 Eier' },
       {
         date: '2026-12-06',
-        meal: 'breakfast',
+        time: '07:45',
       },
     );
     await session.ai.process();
     expect(api.text).toHaveBeenCalledWith('2 Eier');
     const item = await session.db.ai_queue.get(id);
-    expect(item).toMatchObject({ status: 'done', result: { ok: true, data: meal } });
-    expect(item?.context).toEqual({ date: '2026-12-06', meal: 'breakfast' });
+    expect(item).toMatchObject({ status: 'done', result: { ok: true, data: result } });
+    expect(item?.context).toEqual({ date: '2026-12-06', time: '07:45' });
   });
 
   it('keeps requests queued while offline and processes them after reconnecting', async () => {
     online = false;
-    const api = { photo: vi.fn(), label: vi.fn(), text: vi.fn().mockResolvedValue(meal) };
+    const api = { photo: vi.fn(), label: vi.fn(), text: vi.fn().mockResolvedValue(result) };
     registerAiHandlers(session.ai, api);
     const id = await enqueueAiRequest(
       session,
@@ -164,7 +165,7 @@ describe('AI queue handlers', () => {
       { text: 'Pizza' },
       {
         date: '2026-12-06',
-        meal: 'dinner',
+        time: '19:00',
       },
     );
     await session.ai.process();
@@ -185,13 +186,13 @@ describe('AI queue handlers', () => {
         .mockRejectedValueOnce(httpError(429, 'rate_limited', 'Ausgelastet')),
     };
     registerAiHandlers(session.ai, api);
-    const bad = await enqueueAiRequest(session, 'text', { text: 'x' }, { date: '', meal: '' });
+    const bad = await enqueueAiRequest(session, 'text', { text: 'x' }, { date: '' });
     await session.ai.process();
     expect(await session.db.ai_queue.get(bad)).toMatchObject({
       status: 'done',
       result: { ok: false, code: 'empty_text', message: 'Bitte beschreibe …' },
     });
-    const busy = await enqueueAiRequest(session, 'text', { text: 'y' }, { date: '', meal: '' });
+    const busy = await enqueueAiRequest(session, 'text', { text: 'y' }, { date: '' });
     await session.ai.process();
     expect(await session.db.ai_queue.get(busy)).toMatchObject({
       status: 'pending',
@@ -254,7 +255,6 @@ describe('image preparation', () => {
 describe('confirmReview', () => {
   const context = {
     date: '2026-12-06',
-    meal: 'breakfast' as const,
     logged_at: 1_000,
     input_method: 'photo' as const,
   };
@@ -263,8 +263,8 @@ describe('confirmReview', () => {
     await session.repo('foods').cache(catalogFood('catalogegg00001', 'Ei, gekocht'));
     const rows = reviewItemsFromResult({
       items: [
-        { ...meal.items[0]!, matched_food_id: 'catalogegg00001' },
-        { ...meal.items[1]!, grams: 50 },
+        { ...result.items[0]!, matched_food_id: 'catalogegg00001' },
+        { ...result.items[1]!, grams: 50 },
       ],
     });
     const saved = await confirmReview(session, rows, context);
@@ -276,8 +276,9 @@ describe('confirmReview', () => {
       unit: 'g',
       input_method: 'photo',
       date: '2026-12-06',
-      meal: 'breakfast',
+      logged_at: 1_000,
     });
+    expect(saved[0]).not.toHaveProperty('meal');
     expect(saved[0]!.nutrients.kcal).toBe(180);
     const aiFoods = (await session.repo('foods').byIndex('owner', USER)).filter(
       (f) => f.source === 'ai',
@@ -289,7 +290,7 @@ describe('confirmReview', () => {
 
     // the same name again reuses the AI food (with the newest estimate)
     const again = reviewItemsFromResult({
-      items: [{ ...meal.items[1]!, name_de: ' roggenbrot ', nutrients_per_100: per100(250) }],
+      items: [{ ...result.items[1]!, name_de: ' roggenbrot ', nutrients_per_100: per100(250) }],
     });
     const second = await confirmReview(session, again, { ...context, input_method: 'text' });
     expect(second[0]!.food).toBe(aiFoods[0]!.id);
@@ -325,9 +326,9 @@ describe('AiReview', () => {
     render(
       <ToastProvider>
         <AiReview
-          initialItems={reviewItemsFromResult(meal)}
+          initialItems={reviewItemsFromResult(result)}
           date="2026-12-06"
-          meal="breakfast"
+          time="07:45"
           inputMethod="photo"
           onConfirmed={onConfirmed}
           onDiscard={onDiscard}
@@ -420,13 +421,13 @@ describe('AiReview', () => {
 
 describe('TextPanel', () => {
   it('queues the text and shows the review once the analysis is done', async () => {
-    const api = { photo: vi.fn(), label: vi.fn(), text: vi.fn().mockResolvedValue(meal) };
+    const api = { photo: vi.fn(), label: vi.fn(), text: vi.fn().mockResolvedValue(result) };
     registerAiHandlers(session.ai, api);
     const user = userEvent.setup();
     const onLogged = vi.fn();
     render(
       <ToastProvider>
-        <TextPanel date="2026-12-06" meal="lunch" onLogged={onLogged} onClose={vi.fn()} />
+        <TextPanel date="2026-12-06" time="12:30" onLogged={onLogged} onClose={vi.fn()} />
       </ToastProvider>,
     );
     await user.click(screen.getByRole('button', { name: 'Analysieren' }));
@@ -438,21 +439,25 @@ describe('TextPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Analysieren' }));
     expect(await screen.findByTestId('ai-review')).toBeInTheDocument();
     expect(api.text).toHaveBeenCalledWith('2 Eier und eine Scheibe Roggenbrot');
-    expect(screen.getByLabelText('Mahlzeit')).toHaveValue('lunch');
+    // the review logs at the time chosen in the add sheet (editable), never asks for a meal
+    expect(screen.getByLabelText('Uhrzeit')).toHaveValue('12:30');
+    expect(screen.queryAllByRole('combobox')).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText('Uhrzeit'), { target: { value: '13:05' } });
     await user.click(screen.getByRole('button', { name: '2 Lebensmittel eintragen' }));
     await waitFor(() => expect(onLogged).toHaveBeenCalled());
     const entries = await session.repo('log_entries').byIndex('date', '2026-12-06');
-    expect(entries.map((e) => [e.name, e.input_method, e.meal])).toEqual(
+    expect(entries.map((e) => [e.name, e.input_method, timeOfDay(e.logged_at)])).toEqual(
       expect.arrayContaining([
-        ['Ei, gekocht', 'text', 'lunch'],
-        ['Roggenbrot', 'text', 'lunch'],
+        ['Ei, gekocht', 'text', '13:05'],
+        ['Roggenbrot', 'text', '13:05'],
       ]),
     );
+    expect(entries[0]).not.toHaveProperty('meal');
     expect(await session.db.ai_queue.count()).toBe(0);
   });
 
-  it('tells the add sheet while a request is open, so only one meal picker shows', async () => {
-    const api = { photo: vi.fn(), label: vi.fn(), text: vi.fn().mockResolvedValue(meal) };
+  it('tells the add sheet while a request is open, so only one time field shows', async () => {
+    const api = { photo: vi.fn(), label: vi.fn(), text: vi.fn().mockResolvedValue(result) };
     registerAiHandlers(session.ai, api);
     const user = userEvent.setup();
     const onDetailChange = vi.fn();
@@ -460,7 +465,7 @@ describe('TextPanel', () => {
       <ToastProvider>
         <TextPanel
           date="2026-12-06"
-          meal="lunch"
+          time="12:30"
           onLogged={vi.fn()}
           onClose={vi.fn()}
           onDetailChange={onDetailChange}
@@ -472,15 +477,15 @@ describe('TextPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Analysieren' }));
     expect(await screen.findByTestId('ai-review')).toBeInTheDocument();
     expect(onDetailChange).toHaveBeenLastCalledWith(true);
-    // the review's own picker is the only one (the sheet hides its picker on `true`)
-    expect(screen.getAllByLabelText('Mahlzeit')).toHaveLength(1);
+    // the review's own time field is the only one (the sheet hides its field on `true`)
+    expect(screen.getAllByLabelText('Uhrzeit')).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Verwerfen' }));
     await waitFor(() => expect(onDetailChange).toHaveBeenLastCalledWith(false));
     await user.type(screen.getByLabelText('Was hast du gegessen?'), '2 Eier');
     await user.click(screen.getByRole('button', { name: 'Analysieren' }));
     await screen.findByTestId('ai-review');
     expect(onDetailChange).toHaveBeenLastCalledWith(true);
-    // switching tabs unmounts the panel: the sheet gets its picker back
+    // switching tabs unmounts the panel: the sheet gets its time field back
     view.unmount();
     expect(onDetailChange).toHaveBeenLastCalledWith(false);
   });

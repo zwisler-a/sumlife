@@ -1,15 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { emptyNutrients, type FoodRecord, type NutrientSet } from '@sumlife/shared';
+import {
+  combineDateTime,
+  emptyNutrients,
+  timeOfDay,
+  toLocalDate,
+  type FoodRecord,
+  type NutrientSet,
+} from '@sumlife/shared';
 import { SumlifeDb, createRepoFactory, deleteUserDb, type RepoFactory } from '../../data';
 import { logEntryInput } from '../../data/testing';
 import {
-  entriesOfMeal,
-  logMealTemplate,
   logRecipePortion,
-  mealForTime,
-  nowTarget,
-  saveMealTemplate,
+  logTarget,
+  logTemplate,
   saveRecipe,
+  saveTemplate,
   undoEntries,
 } from './actions';
 import { mergeFoodResults } from './FoodPicker';
@@ -35,7 +40,7 @@ const n = (kcal: number, protein = 0): NutrientSet => ({
   protein_g: protein,
 });
 
-const target = { date: '2026-12-06', meal: 'breakfast' as const, logged_at: 10 };
+const target = { date: '2026-12-06', logged_at: 10 };
 
 describe('recipe actions', () => {
   it('saves a recipe with per-serving nutrients and logs portions', async () => {
@@ -70,38 +75,31 @@ describe('recipe actions', () => {
   });
 });
 
-describe('meal template actions', () => {
-  it('saves the entries of a meal and re-logs them with undo', async () => {
-    await repo('log_entries').put(
+describe('Vorlage (template) actions', () => {
+  it('saves selected entries as a named set of foods and logs it at a chosen time, with undo', async () => {
+    const coffee = await repo('log_entries').put(
       logEntryInput({ name: 'Kaffee', logged_at: 2, nutrients: n(40) }),
     );
-    await repo('log_entries').put(
+    const bread = await repo('log_entries').put(
       logEntryInput({ name: 'Brot', logged_at: 1, food: 'brot00000000001', nutrients: n(120) }),
     );
-    await repo('log_entries').put(logEntryInput({ name: 'Abendbrot', meal: 'dinner' }));
+    await repo('log_entries').put(logEntryInput({ name: 'Suppe', logged_at: 3 }));
 
-    const entries = await entriesOfMeal(repo, '2026-12-06', 'breakfast');
-    expect(entries.map((e) => e.name)).toEqual(['Brot', 'Kaffee']);
-
-    const template = await saveMealTemplate(repo, {
-      name: ' Frühstück ',
-      meal: 'breakfast',
-      entries,
-    });
-    expect(template.name).toBe('Frühstück');
+    // only the selection, in time order (selected in another order)
+    const template = await saveTemplate(repo, { name: ' Morgens ', entries: [coffee, bread] });
+    expect(template.name).toBe('Morgens');
+    expect(template).not.toHaveProperty('meal');
+    expect(template.items.map((i) => i.name)).toEqual(['Brot', 'Kaffee']);
     expect(template.items.map((i) => i.food_id)).toEqual(['brot00000000001', '']);
 
-    const created = await logMealTemplate(repo, template, {
-      date: '2026-12-07',
-      meal: 'lunch',
-      logged_at: 99,
-    });
+    const at = combineDateTime('2026-12-07', '13:15');
+    const created = await logTemplate(repo, template, { date: '2026-12-07', logged_at: at });
     expect(created).toHaveLength(2);
     const nextDay = await repo('log_entries').byIndex('date', '2026-12-07');
-    expect(nextDay.map((e) => [e.name, e.meal, e.input_method])).toEqual(
+    expect(nextDay.map((e) => [e.name, timeOfDay(e.logged_at), e.input_method])).toEqual(
       expect.arrayContaining([
-        ['Brot', 'lunch', 'template'],
-        ['Kaffee', 'lunch', 'template'],
+        ['Brot', '13:15', 'template'],
+        ['Kaffee', '13:15', 'template'],
       ]),
     );
 
@@ -110,29 +108,24 @@ describe('meal template actions', () => {
   });
 
   it('refuses to save an empty template', async () => {
-    await expect(
-      saveMealTemplate(repo, { name: 'Leer', meal: 'lunch', entries: [] }),
-    ).rejects.toThrow();
+    await expect(saveTemplate(repo, { name: 'Leer', entries: [] })).rejects.toThrow();
   });
 });
 
 describe('helpers', () => {
-  it('suggests a meal by time of day', () => {
-    const at = (h: number, m = 0) => new Date(2026, 11, 6, h, m);
-    expect(mealForTime(at(7))).toBe('breakfast');
-    expect(mealForTime(at(10, 29))).toBe('breakfast');
-    expect(mealForTime(at(12))).toBe('lunch');
-    expect(mealForTime(at(16))).toBe('snacks');
-    expect(mealForTime(at(19))).toBe('dinner');
+  it('builds a log target from a local date and time', () => {
+    expect(logTarget('2026-12-06', '23:30')).toEqual({
+      date: '2026-12-06',
+      logged_at: new Date(2026, 11, 6, 23, 30).getTime(),
+    });
   });
 
-  it('builds a "now" log target in local time', () => {
-    const now = new Date(2026, 11, 6, 23, 30);
-    expect(nowTarget('dinner', now)).toEqual({
-      date: '2026-12-06',
-      meal: 'dinner',
-      logged_at: now.getTime(),
-    });
+  it('defaults the log target to today and now', () => {
+    const before = Date.now();
+    const target = logTarget();
+    expect(target.date).toBe(toLocalDate());
+    expect(target.logged_at).toBeGreaterThanOrEqual(before);
+    expect(target.logged_at).toBeLessThanOrEqual(Date.now());
   });
 });
 

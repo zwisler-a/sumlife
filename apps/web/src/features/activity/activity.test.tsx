@@ -58,7 +58,6 @@ async function seedProfile(fields: Record<string, unknown> = {}) {
       sources: null,
       onboarded: true,
       target_weight_kg: 0,
-      water_goal_ml: 0,
       diet_prefs: null,
       training_days: false,
       day_type_overrides: null,
@@ -195,7 +194,7 @@ describe('Heute: activity card (INT-3)', () => {
     await seedProfile();
     await seedTarget();
     renderAt(<TodayPage />);
-    await screen.findByTestId('water-card');
+    await screen.findByTestId('day-entries');
     expect(screen.queryByTestId('activity-card')).toBeNull();
   });
 

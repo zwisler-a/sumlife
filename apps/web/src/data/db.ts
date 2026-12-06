@@ -1,4 +1,4 @@
-import Dexie, { type Table } from 'dexie';
+import Dexie, { type Table, type Transaction } from 'dexie';
 import { SYNCED_COLLECTIONS, type LocalRecord, type SyncedCollection } from './types';
 
 /** Key/value rows in the `meta` table (pull cursors etc.). */
@@ -22,7 +22,7 @@ export type AiQueueItem<P = unknown, R = unknown> = {
   result?: R;
   /** German error message after the last failed attempt. */
   error?: string;
-  /** Free-form context for the UI that enqueued it (e.g. { date, meal }). */
+  /** Free-form context for the UI that enqueued it (e.g. { date, time }). */
   context?: Record<string, unknown>;
 };
 
@@ -34,11 +34,11 @@ export function dbName(userId: string): string {
 const SYNC_INDEXES = 'id, dirty, modified_at';
 
 /**
- * Schema v1. Every synced table has `id` (client-generated) as primary key and indexes on
- * `dirty` and `modified_at`, plus feature indexes. Later tasks that need new indexes add a new
- * `this.version(n)` block below (never edit an existing version).
+ * Schema v1 (frozen: the shape existing installs were created with). Every synced table has `id`
+ * (client-generated) as primary key and indexes on `dirty` and `modified_at`, plus feature
+ * indexes. Later schema changes add a new `this.version(n)` block below (never edit a version).
  */
-export const SCHEMA_V1: Record<SyncedCollection | 'meta' | 'ai_queue', string> = {
+export const SCHEMA_V1: Record<string, string> = {
   profiles: SYNC_INDEXES,
   targets: `${SYNC_INDEXES}, valid_from`,
   foods: `${SYNC_INDEXES}, owner, barcode, source_id`,
@@ -54,6 +54,56 @@ export const SCHEMA_V1: Record<SyncedCollection | 'meta' | 'ai_queue', string> =
   ai_queue: 'id, status, created_at',
 };
 
+/**
+ * Schema v2 (ADR-0070, no meal categories and no water tracking): drops the meal indexes of
+ * `log_entries`, `meal_templates` and `reminders` and the `water_entries` table. Only the
+ * changed tables are listed; the others keep their v1 definition.
+ */
+export const SCHEMA_V2_CHANGES: Record<string, string | null> = {
+  meal_templates: SYNC_INDEXES,
+  log_entries: `${SYNC_INDEXES}, date, logged_at, food`,
+  reminders: `${SYNC_INDEXES}, local_time`,
+  water_entries: null,
+};
+
+/**
+ * v1 → v2 data upgrade: strips the stale `meal` property from entries and templates, turns
+ * per-meal reminders into label-less reminders (time and on/off state kept), drops
+ * `water_goal_ml` from profiles. Rows are rewritten locally only (`dirty` unchanged): the server
+ * migration applies the same change, so nothing needs to be pushed.
+ */
+export async function upgradeToV2(tx: Transaction): Promise<void> {
+  const strip = (row: Record<string, unknown>, key: string) => {
+    delete row[key];
+  };
+  await tx
+    .table('log_entries')
+    .toCollection()
+    .modify((row: Record<string, unknown>) => strip(row, 'meal'));
+  await tx
+    .table('meal_templates')
+    .toCollection()
+    .modify((row: Record<string, unknown>) => strip(row, 'meal'));
+  await tx
+    .table('reminders')
+    .toCollection()
+    .modify((row: Record<string, unknown>) => {
+      strip(row, 'meal');
+      if (typeof row.label !== 'string') row.label = '';
+    });
+  await tx
+    .table('profiles')
+    .toCollection()
+    .modify((row: Record<string, unknown>) => strip(row, 'water_goal_ml'));
+  // stale AI requests may still carry the meal they were made for
+  await tx
+    .table('ai_queue')
+    .toCollection()
+    .modify((row: { context?: Record<string, unknown> }) => {
+      if (row.context) strip(row.context, 'meal');
+    });
+}
+
 export class SumlifeDb extends Dexie {
   meta!: Table<MetaRow, string>;
   ai_queue!: Table<AiQueueItem, string>;
@@ -64,6 +114,7 @@ export class SumlifeDb extends Dexie {
   ) {
     super(dbName(userId), options);
     this.version(1).stores(SCHEMA_V1);
+    this.version(2).stores(SCHEMA_V2_CHANGES).upgrade(upgradeToV2);
   }
 
   /** Typed access to the table of a synced collection. */

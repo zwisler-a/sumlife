@@ -1,6 +1,6 @@
 // Confirming an AI review (T11): every row becomes a log entry. Rows matched to a catalog or own
 // food link to it (catalog foods are cached locally); other rows get an own food with source
-// "ai", reused by name so repeated meals don't pile up duplicates. See the T11 ADR.
+// "ai", reused by name so repeated foods don't pile up duplicates. See the T11 ADR.
 import {
   aiFoodFields,
   aiFoodKey,
@@ -9,14 +9,12 @@ import {
   type FoodRecord,
   type InputMethod,
   type LogEntryRecord,
-  type Meal,
 } from '@sumlife/shared';
 import type { DataSession } from '../../data';
 import { loadFood } from '../logging/data';
 
 export type ConfirmContext = {
   date: string;
-  meal: Meal;
   logged_at: number;
   input_method: Extract<InputMethod, 'photo' | 'text' | 'voice'>;
 };

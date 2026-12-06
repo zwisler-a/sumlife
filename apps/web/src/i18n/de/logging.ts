@@ -1,5 +1,4 @@
 export const logging = {
-  mealLabel: 'Mahlzeit',
   forDate: 'Für {date}',
   recentTitle: 'Zuletzt',
   frequentTitle: 'Häufig',
@@ -73,9 +72,9 @@ export const logging = {
   },
   copy: {
     dayTitle: 'Tag kopieren',
-    mealTitle: '{meal} kopieren',
+    selectionTitle: '{count} Einträge kopieren',
+    selectionTitleOne: '1 Eintrag kopieren',
     toDate: 'Zieldatum',
-    toMeal: 'In Mahlzeit',
     submit: 'Kopieren',
     nothing: 'Hier gibt es nichts zu kopieren.',
     done: '{count} Einträge nach {date} kopiert',

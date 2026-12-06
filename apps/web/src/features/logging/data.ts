@@ -11,7 +11,6 @@ import {
   type FoodRecord,
   type LogEntryDraft,
   type LogEntryRecord,
-  type Meal,
   type TargetRecord,
 } from '@sumlife/shared';
 import { foodSchema } from '@sumlife/shared';
@@ -125,11 +124,11 @@ export function useLogActions() {
     [session, toast],
   );
 
-  /** Copies entries to another date (and optionally meal); returns the number copied. */
+  /** Copies entries (a selection or a whole day) to another date; returns the number copied. */
   const copyTo = useCallback(
-    async (entries: LogEntryRecord[], toDate: string, meal?: Meal) => {
+    async (entries: LogEntryRecord[], toDate: string) => {
       if (!session) throw new Error('not signed in');
-      const drafts = copyEntries(entries, toDate, { meal });
+      const drafts = copyEntries(entries, toDate);
       const repo = session.repo('log_entries');
       for (const draft of drafts) await repo.put(draft);
       toast.show({

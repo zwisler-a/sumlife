@@ -71,7 +71,6 @@ async function seedProfile(fields: Record<string, unknown> = {}) {
       sources: null,
       onboarded: true,
       target_weight_kg: 0,
-      water_goal_ml: 0,
       diet_prefs: null,
       training_days: false,
       day_type_overrides: null,
@@ -182,10 +181,12 @@ describe('Einstellungen → Ziele offline', () => {
 
   it('a save keeps unrelated unpushed profile edits (no server round trip)', async () => {
     const user = userEvent.setup();
-    const profile = await seedProfile({ water_goal_ml: 1800 });
+    const profile = await seedProfile({ diet_prefs: ['vegetarian'] });
     await seedTarget(2000);
     // a newer local edit that has not reached the server yet
-    await session().repo('profiles').update(profile.id, { water_goal_ml: 2500 });
+    await session()
+      .repo('profiles')
+      .update(profile.id, { diet_prefs: ['vegan'] });
     renderPage();
     await waitFor(() => expect(screen.getByLabelText('Kalorien pro Tag')).toHaveValue('2000'));
     await user.selectOptions(screen.getByLabelText('Makros angeben in'), 'percent');
@@ -193,7 +194,7 @@ describe('Einstellungen → Ziele offline', () => {
     await screen.findByText('Neue Ziele gespeichert. Sie gelten ab heute.');
 
     const stored = await session().repo('profiles').get(profile.id);
-    expect(stored).toMatchObject({ macro_mode: 'percent', water_goal_ml: 2500 });
+    expect(stored).toMatchObject({ macro_mode: 'percent', diet_prefs: ['vegan'] });
     expect(pbCalls).toEqual([]);
   });
 

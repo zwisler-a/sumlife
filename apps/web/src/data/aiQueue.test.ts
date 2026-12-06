@@ -28,13 +28,18 @@ afterEach(async () => {
 
 describe('enqueueAi', () => {
   it('stores a pending item with payload and context', async () => {
-    const id = await enqueueAi(db, 'text', { text: 'Ein Apfel' }, { context: { meal: 'lunch' } });
+    const id = await enqueueAi(
+      db,
+      'text',
+      { text: 'Ein Apfel' },
+      { context: { date: '2026-12-06', time: '12:30' } },
+    );
     expect(await db.ai_queue.get(id)).toMatchObject({
       kind: 'text',
       payload: { text: 'Ein Apfel' },
       status: 'pending',
       attempts: 0,
-      context: { meal: 'lunch' },
+      context: { date: '2026-12-06', time: '12:30' },
     });
   });
 

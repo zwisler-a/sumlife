@@ -17,7 +17,7 @@ export const MAX_TEXT_LENGTH = 2000;
  */
 export function TextPanel({
   date,
-  meal,
+  time,
   initialItemId,
   onLogged,
   onClose,
@@ -49,7 +49,7 @@ export function TextPanel({
     try {
       const itemId = await enqueueAiRequest(session, 'text', parsed.data, {
         date,
-        meal,
+        time,
         ...(dictated ? { input: 'voice' as const } : {}),
       });
       setActiveId(itemId);
@@ -64,7 +64,7 @@ export function TextPanel({
     return (
       <AiItemView
         id={activeId}
-        fallbackMeal={meal}
+        fallbackTime={time}
         onLogged={onLogged}
         onClose={() => setActiveId(null)}
         onLater={onClose}

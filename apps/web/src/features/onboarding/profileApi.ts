@@ -90,9 +90,9 @@ export type OnboardingData = {
 
 /** Default reminder times created when reminders are enabled in onboarding. */
 export const DEFAULT_REMINDERS = [
-  { meal: 'breakfast', local_time: '08:00' },
-  { meal: 'lunch', local_time: '12:30' },
-  { meal: 'dinner', local_time: '18:30' },
+  { label: '', local_time: '08:00' },
+  { label: '', local_time: '12:30' },
+  { label: '', local_time: '18:30' },
 ] as const;
 
 /**

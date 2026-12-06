@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { ClientResponseError } from 'pocketbase';
-import { MEALS, formatDateDe, type Meal, type ShareReport } from '@sumlife/shared';
+import { formatDateDe, type ShareReport } from '@sumlife/shared';
 import { fetchShareReport } from '../../api/sumlife';
 import { Card, Spinner } from '../../components/ui';
 import { formatNumber, t } from '../../i18n';
@@ -24,9 +24,6 @@ function formatDateTime(value: string | number): string {
   if (Number.isNaN(ms)) return String(value);
   return new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' }).format(ms);
 }
-
-const mealLabel = (meal: string) =>
-  (MEALS as readonly string[]).includes(meal) ? t(`common.meals.${meal as Meal}`) : meal;
 
 const fmt = (v: number, digits = 0) => formatNumber(v, { maximumFractionDigits: digits });
 
@@ -201,7 +198,8 @@ function Report({ report }: { report: ShareReport }) {
                   {day.entries.map((e, i) => (
                     <li key={i} className="flex justify-between gap-2">
                       <span>
-                        {mealLabel(e.meal)} · {e.name} ({fmt(e.grams)} g)
+                        {e.time ? `${e.time} · ` : ''}
+                        {e.name} ({fmt(e.grams)} g)
                       </span>
                       <span className="shrink-0 text-muted">{fmt(e.kcal)} kcal</span>
                     </li>

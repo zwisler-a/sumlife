@@ -1,7 +1,7 @@
-// T13: Web Push — reminders per meal, weekly summary, device subscription.
+// T13: Web Push — reminders at chosen times, weekly summary, device subscription.
 export const push = {
   settingsLink: 'Erinnerungen',
-  settingsLinkHint: 'Mahlzeiten-Erinnerungen und Wochenrückblick',
+  settingsLinkHint: 'Erinnerungen zum Erfassen und Wochenrückblick',
   title: 'Erinnerungen',
   device: {
     title: 'Mitteilungen auf diesem Gerät',
@@ -30,17 +30,16 @@ export const push = {
     text: 'Mitteilungen funktionieren auf iPhone und iPad nur, wenn Sumlife zum Home-Bildschirm hinzugefügt wurde: In Safari auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. Öffne Sumlife danach über das neue Symbol.',
   },
   reminders: {
-    title: 'Mahlzeiten',
-    hint: 'Wir erinnern dich nur, wenn für die Mahlzeit heute noch nichts erfasst ist.',
-    time: 'Uhrzeit für {meal}',
-    enabledLabel: 'Erinnerung für {meal}',
-    saved: 'Erinnerung gespeichert.',
-  },
-  meals: {
-    breakfast: 'Frühstück',
-    lunch: 'Mittagessen',
-    dinner: 'Abendessen',
-    snacks: 'Snacks',
+    title: 'Erinnerungen zum Erfassen',
+    hint: 'Wähle Uhrzeiten, zu denen Sumlife dich ans Erfassen erinnert. Eine Bezeichnung ist optional.',
+    empty: 'Noch keine Erinnerungen.',
+    add: 'Erinnerung hinzufügen',
+    unnamed: 'Erinnerung {index}',
+    time: 'Uhrzeit für {name}',
+    label: 'Bezeichnung für {name}',
+    labelPlaceholder: 'Bezeichnung (optional)',
+    enabledLabel: '{name} aktiv',
+    remove: '{name} löschen',
   },
   weekly: {
     title: 'Wochenrückblick',

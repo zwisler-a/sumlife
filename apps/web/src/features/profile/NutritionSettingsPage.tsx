@@ -1,22 +1,18 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import {
   ALLERGEN_KEYS,
   DIET_PREFERENCE_KEYS,
-  WATER_GOAL_MAX_ML,
-  WATER_GOAL_MIN_ML,
-  isValidWaterGoal,
   normalizeDietPrefs,
-  waterGoalMl,
   type ProfileRecord,
 } from '@sumlife/shared';
-import { Button, Card, NumberField, Spinner, useToast } from '../../components/ui';
+import { Card, Spinner, useToast } from '../../components/ui';
 import { t } from '../../i18n';
 import { noNumbersPatch, numbersVisibleFor } from '../numbers/useNumbersVisible';
 import { useProfile, useUpdateProfile, type ProfilePatch } from './useProfile';
 import { CheckGroup } from '../flags/CheckGroup';
 
-/** Einstellungen → Ernährung (T12): "Keine Zahlen", water goal, diet preferences, allergens. */
+/** Einstellungen → Ernährung (T12): "Keine Zahlen", diet preferences, allergens. */
 export default function NutritionSettingsPage() {
   const profile = useProfile();
   return (
@@ -81,16 +77,6 @@ function NutritionSettings({ profile: stored }: { profile: ProfileRecord }) {
           onChange={(on) => void save(noNumbersPatch(on))}
         />
       </Card>
-      <Card title={t('quality.settings.waterTitle')}>
-        <WaterGoalForm
-          key={stored.water_goal_ml}
-          goal={waterGoalMl(profile)}
-          onSave={async (ml) => {
-            await save({ water_goal_ml: ml });
-            toast.show({ message: t('water.goalSaved'), variant: 'success' });
-          }}
-        />
-      </Card>
       <Card title={t('quality.settings.dietTitle')}>
         <p className="mb-3 text-sm text-muted">{t('quality.settings.dietHint')}</p>
         <CheckGroup
@@ -110,45 +96,6 @@ function NutritionSettings({ profile: stored }: { profile: ProfileRecord }) {
         />
       </Card>
     </>
-  );
-}
-
-function WaterGoalForm({ goal, onSave }: { goal: number; onSave: (ml: number) => Promise<void> }) {
-  const [value, setValue] = useState<number | null>(goal);
-  const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (value === null || !isValidWaterGoal(value)) {
-      setError(t('water.goalInvalid', { min: WATER_GOAL_MIN_ML, max: WATER_GOAL_MAX_ML }));
-      return;
-    }
-    setBusy(true);
-    await onSave(Math.round(value));
-    setBusy(false);
-  };
-  return (
-    <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
-      <div className="min-w-40 flex-1">
-        <NumberField
-          label={t('water.goal')}
-          unit="ml"
-          value={value}
-          decimals={0}
-          min={0}
-          max={100000}
-          hint={t('water.goalHint')}
-          error={error}
-          onChange={(v) => {
-            setValue(v);
-            setError(undefined);
-          }}
-        />
-      </div>
-      <Button type="submit" loading={busy}>
-        {t('water.save')}
-      </Button>
-    </form>
   );
 }
 

@@ -49,8 +49,8 @@ export const onboarding = {
   },
   prefs: {
     title: 'Erinnerungen und Anzeige',
-    reminders: 'Erinnerungen an Mahlzeiten',
-    remindersHint: 'Frühstück 8:00, Mittagessen 12:30, Abendessen 18:30. Später änderbar.',
+    reminders: 'Erinnerungen zum Erfassen',
+    remindersHint: 'Um 8:00, 12:30 und 18:30 Uhr. Später änderbar.',
     showCalories: 'Kalorien anzeigen',
     showCaloriesHint: 'Aus: Fokus auf Lebensmittelqualität statt Zahlen.',
   },

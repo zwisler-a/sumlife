@@ -2,16 +2,16 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   addDays,
+  chronologicalEntries,
   dayQuality,
   daySummary,
   formatDateLongDe,
-  groupByMeal,
   isLocalDate,
+  timeOfDay,
   toLocalDate,
   type LogEntryRecord,
-  type MealGroup,
 } from '@sumlife/shared';
-import { Button, Card, Spinner } from '../../components/ui';
+import { Button, Card, Spinner, cn } from '../../components/ui';
 import { t } from '../../i18n';
 import { useAddSheet } from '../../app/AddSheetContext';
 import { CopyDialog, type CopyRequest } from '../logging/CopyDialog';
@@ -21,14 +21,17 @@ import { formatAmount, formatKcal } from '../logging/format';
 import { DaySummaryCard } from './DaySummaryCard';
 import { useNumbersVisible } from '../numbers/useNumbersVisible';
 import { QualityFeedback } from '../numbers/QualityFeedback';
-import { WaterCard } from '../water/WaterCard';
 import { DayMicros } from '../micros/DayMicros';
 import { useActivityAdjustedTarget } from '../activity/data';
 import { ActivityBonusNote, ActivityCard } from '../activity/ActivityCard';
 import { DayTypeToggle } from '../training-days/DayTypeToggle';
-import { SaveMealTemplateButton } from '../recipes/SaveMealTemplateDialog';
+import { SaveTemplateDialog } from '../recipes/SaveTemplateDialog';
 
-/** Heute view (NUT-3): date switcher, remaining kcal + macros, four meals with entries. */
+/**
+ * Heute view (NUT-3, LOG-4): date switcher, remaining kcal + macros and one chronological list
+ * of the day's entries (no meal categories, ADR-0070). A selection mode copies selected entries
+ * to another date or saves them as a Vorlage.
+ */
 export default function TodayPage() {
   const [params, setParams] = useSearchParams();
   const date = parseDateParam(params.get('datum'));
@@ -39,7 +42,7 @@ export default function TodayPage() {
   const adjusted = useActivityAdjustedTarget(date, baseTarget);
   const target = adjusted.target;
   const summary = useMemo(() => daySummary(entries ?? [], target), [entries, target]);
-  const groups = useMemo(() => groupByMeal(entries ?? []), [entries]);
+  const list = useMemo(() => chronologicalEntries(entries ?? []), [entries]);
   const numbers = useNumbersVisible();
   const quality = useMemo(
     () => (numbers ? [] : dayQuality(entries ?? [], target)),
@@ -47,6 +50,7 @@ export default function TodayPage() {
   );
   const [editing, setEditing] = useState<LogEntryRecord | null>(null);
   const [copy, setCopy] = useState<CopyRequest | null>(null);
+  const [template, setTemplate] = useState<LogEntryRecord[] | null>(null);
 
   const goTo = (next: string) => {
     if (next === today) setParams({}, { replace: true });
@@ -73,31 +77,35 @@ export default function TodayPage() {
       {entries === undefined ? (
         <Spinner />
       ) : (
-        groups.map((group) => (
-          <MealSection
-            key={group.meal}
-            date={date}
-            group={group}
-            numbers={numbers}
-            onEdit={setEditing}
-            onCopy={() => setCopy({ fromDate: date, entries: group.entries, meal: group.meal })}
-          />
-        ))
+        <EntryList
+          // a new day starts without a selection
+          key={date}
+          date={date}
+          entries={list}
+          numbers={numbers}
+          onEdit={setEditing}
+          onCopy={(selected) => setCopy({ fromDate: date, entries: selected, selection: true })}
+          onSaveTemplate={setTemplate}
+        />
       )}
       <ActivityCard activity={adjusted.activity} numbers={numbers} />
-      <WaterCard date={date} />
       {numbers && <DayMicros totals={summary.totals} fibreTarget={target?.fibre_g} />}
-      {entries && entries.length > 0 && (
+      {list.length > 0 && (
         <Button
           variant="secondary"
           className="self-start"
-          onClick={() => setCopy({ fromDate: date, entries })}
+          onClick={() => setCopy({ fromDate: date, entries: list })}
         >
           {t('today.copyDay')}
         </Button>
       )}
       <EditEntrySheet entry={editing} onClose={() => setEditing(null)} />
       <CopyDialog request={copy} onClose={() => setCopy(null)} />
+      <SaveTemplateDialog
+        open={template !== null}
+        entries={template ?? []}
+        onClose={() => setTemplate(null)}
+      />
     </div>
   );
 }
@@ -166,60 +174,68 @@ function DateSwitcher({
   );
 }
 
-function MealSection({
+function EntryList({
   date,
-  group,
+  entries,
   numbers,
   onEdit,
   onCopy,
+  onSaveTemplate,
 }: {
   date: string;
-  group: MealGroup<LogEntryRecord>;
+  entries: LogEntryRecord[];
   numbers: boolean;
   onEdit: (entry: LogEntryRecord) => void;
-  onCopy: () => void;
+  onCopy: (selected: LogEntryRecord[]) => void;
+  onSaveTemplate: (selected: LogEntryRecord[]) => void;
 }) {
   const { open } = useAddSheet();
-  const mealName = t(`common.meals.${group.meal}`);
+  const [selecting, setSelecting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
+  // entries deleted meanwhile (e.g. on another device) drop out of the selection
+  const selected = entries.filter((e) => selectedIds.has(e.id));
+  const allSelected = entries.length > 0 && selected.length === entries.length;
+
+  const toggle = (id: string) =>
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelectedIds(new Set());
+  };
+
   return (
     <Card
-      aria-label={mealName}
-      data-testid={`meal-${group.meal}`}
-      title={mealName}
+      aria-label={t('today.entriesTitle')}
+      data-testid="day-entries"
+      title={t('today.entriesTitle')}
       actions={
         <div className="flex flex-wrap items-center gap-1">
-          {numbers && (
-            <span className="text-sm text-muted" data-testid={`meal-${group.meal}-kcal`}>
-              {t('today.mealTotal', { kcal: Math.round(group.totals.kcal) })}
+          {numbers && entries.length > 0 && (
+            <span className="text-sm text-muted" data-testid="day-entries-count">
+              {entries.length === 1
+                ? t('today.entriesCountOne')
+                : t('today.entriesCount', { count: entries.length })}
             </span>
           )}
-          {group.entries.length > 0 && <SaveMealTemplateButton date={date} meal={group.meal} />}
-          {group.entries.length > 0 && (
+          {entries.length > 0 && (
             <Button
               variant="ghost"
-              size="icon"
-              aria-label={t('today.copyMeal', { meal: mealName })}
-              onClick={onCopy}
+              aria-pressed={selecting}
+              onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <rect x="9" y="9" width="12" height="12" rx="2" />
-                <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-              </svg>
+              {selecting ? t('today.select.done') : t('today.select.start')}
             </Button>
           )}
           <Button
             variant="ghost"
             size="icon"
-            aria-label={t('today.addToMeal', { meal: mealName })}
-            onClick={() => open({ meal: group.meal, date })}
+            aria-label={t('today.add')}
+            onClick={() => open({ date })}
           >
             <span aria-hidden="true" className="text-2xl leading-none">
               +
@@ -228,38 +244,112 @@ function MealSection({
         </div>
       }
     >
-      {group.entries.length === 0 ? (
-        <p className="text-sm text-muted">{t('today.emptyMeal')}</p>
+      {entries.length === 0 ? (
+        <p className="text-sm text-muted">{t('today.empty')}</p>
       ) : (
         <ul className="-mx-2 divide-y divide-border">
-          {group.entries.map((entry) => (
-            <li
-              key={entry.id}
-              className="relative flex min-h-tap items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-surface-2"
-            >
-              <span className="min-w-0">
-                <button
-                  type="button"
-                  onClick={() => onEdit(entry)}
-                  aria-label={t('today.editEntry', { name: entry.name })}
-                  className="stretched block max-w-full truncate rounded-lg text-left"
+          {entries.map((entry) => {
+            const time = timeOfDay(entry.logged_at);
+            const checked = selectedIds.has(entry.id);
+            return (
+              <li
+                key={entry.id}
+                data-testid="day-entry"
+                className={cn(
+                  'relative flex min-h-tap items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-surface-2',
+                  checked && 'bg-primary-soft',
+                )}
+              >
+                {selecting && (
+                  <input
+                    id={`select-${entry.id}`}
+                    type="checkbox"
+                    className="relative z-10 size-5 shrink-0 accent-primary"
+                    checked={checked}
+                    onChange={() => toggle(entry.id)}
+                    aria-label={t('today.select.entry', { name: entry.name, time })}
+                  />
+                )}
+                <time
+                  dateTime={time}
+                  className="w-12 shrink-0 text-sm tabular-nums text-muted"
+                  data-testid="day-entry-time"
                 >
-                  {entry.name}
-                </button>
-                {entry.input_method !== 'quick_add' && (
-                  <span className="block text-sm text-muted">
-                    {formatAmount(entry.quantity, entry.unit)}
+                  {time}
+                </time>
+                <span className="min-w-0 flex-1">
+                  {selecting ? (
+                    // the label covers the row, so tapping anywhere toggles the checkbox
+                    <label
+                      htmlFor={`select-${entry.id}`}
+                      className="stretched block max-w-full cursor-pointer truncate"
+                    >
+                      {entry.name}
+                    </label>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onEdit(entry)}
+                      aria-label={t('today.editEntry', { name: entry.name })}
+                      className="stretched block max-w-full truncate rounded-lg text-left"
+                    >
+                      {entry.name}
+                    </button>
+                  )}
+                  {entry.input_method !== 'quick_add' && (
+                    <span className="block text-sm text-muted">
+                      {formatAmount(entry.quantity, entry.unit)}
+                    </span>
+                  )}
+                </span>
+                {numbers && (
+                  <span className="shrink-0 text-sm text-muted">
+                    {formatKcal(entry.nutrients.kcal)}
                   </span>
                 )}
-              </span>
-              {numbers && (
-                <span className="shrink-0 text-sm text-muted">
-                  {formatKcal(entry.nutrients.kcal)}
-                </span>
-              )}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
+      )}
+      {selecting && entries.length > 0 && (
+        <div
+          role="toolbar"
+          aria-label={t('today.select.toolbar')}
+          className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3"
+        >
+          <span className="text-sm text-muted" aria-live="polite" data-testid="selection-count">
+            {t('today.select.count', { count: selected.length })}
+          </span>
+          <Button
+            variant="ghost"
+            onClick={() =>
+              setSelectedIds(allSelected ? new Set() : new Set(entries.map((e) => e.id)))
+            }
+          >
+            {allSelected ? t('today.select.none') : t('today.select.all')}
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={selected.length === 0}
+            onClick={() => {
+              onCopy(selected);
+              stopSelecting();
+            }}
+          >
+            {t('today.select.copy')}
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={selected.length === 0}
+            onClick={() => {
+              onSaveTemplate(selected);
+              stopSelecting();
+            }}
+          >
+            {t('today.select.saveTemplate')}
+          </Button>
+        </div>
       )}
     </Card>
   );

@@ -1,11 +1,19 @@
 import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import type { Meal, ReminderRecord } from '@sumlife/shared';
+import type { ReminderRecord } from '@sumlife/shared';
 import { Button, Card, Input, Spinner, useToast } from '../../components/ui';
 import { t, type MessageKey } from '../../i18n';
 import { useLiveRecords, useRepo } from '../../data';
 import { detectPlatform } from './pushClient';
-import { isValidLocalTime, reminderRows, saveReminder, type ReminderRow } from './reminders';
+import {
+  REMINDER_LABEL_MAX,
+  addReminder,
+  isValidLocalTime,
+  normalizeLabel,
+  removeReminder,
+  sortedReminders,
+  updateReminder,
+} from './reminders';
 import { usePushDevice, type PushDeviceStatus, type PushOutcome } from './usePushDevice';
 
 const STATUS_TEXT: Record<Exclude<PushDeviceStatus, 'loading'>, MessageKey> = {
@@ -112,60 +120,98 @@ export function IosNote({ highlight }: { highlight: boolean }) {
 }
 
 function ReminderRowEditor({
-  row,
-  onToggle,
-  onTime,
+  reminder,
+  index,
+  onChange,
+  onRemove,
 }: {
-  row: ReminderRow;
-  onToggle: (row: ReminderRow, enabled: boolean) => void;
-  onTime: (row: ReminderRow, time: string) => void;
+  reminder: ReminderRecord;
+  /** 1-based position, names the row for screen readers when it has no label. */
+  index: number;
+  onChange: (
+    reminder: ReminderRecord,
+    patch: Partial<Pick<ReminderRecord, 'enabled' | 'local_time' | 'label'>>,
+  ) => void;
+  onRemove: (reminder: ReminderRecord) => void;
 }) {
   const id = useId();
-  const meal = t(`push.meals.${row.meal}`);
+  const name = reminder.label.trim() || t('push.reminders.unnamed', { index });
   // Local copy for instant feedback (Dexie writes are async); follows the stored record
   // whenever it changes (own write landed, or a sync from another device).
-  const source = `${row.enabled}|${row.local_time}`;
-  const [local, setLocal] = useState({ enabled: row.enabled, time: row.local_time, source });
+  const source = `${reminder.enabled}|${reminder.local_time}|${reminder.label}`;
+  const [local, setLocal] = useState({
+    enabled: reminder.enabled,
+    time: reminder.local_time,
+    label: reminder.label,
+    source,
+  });
   if (local.source !== source) {
-    setLocal({ enabled: row.enabled, time: row.local_time, source });
+    setLocal({
+      enabled: reminder.enabled,
+      time: reminder.local_time,
+      label: reminder.label,
+      source,
+    });
   }
   return (
     <li
-      className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3 last:border-0 last:pb-0"
-      data-testid={`reminder-${row.meal}`}
+      className="flex flex-col gap-2 border-b border-border pb-3 last:border-0 last:pb-0"
+      data-testid="reminder"
     >
-      <div className="flex min-h-tap items-center gap-3">
-        <input
-          id={id}
-          type="checkbox"
-          role="switch"
-          className="size-5 accent-primary"
-          checked={local.enabled}
-          aria-label={t('push.reminders.enabledLabel', { meal })}
-          onChange={(e) => {
-            const enabled = e.target.checked;
-            setLocal((l) => ({ ...l, enabled }));
-            onToggle({ ...row, local_time: local.time }, enabled);
-          }}
-        />
-        <label htmlFor={id} className="font-medium">
-          {meal}
-        </label>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex min-h-tap items-center gap-3">
+          <input
+            id={id}
+            type="checkbox"
+            role="switch"
+            className="size-5 accent-primary"
+            checked={local.enabled}
+            aria-label={t('push.reminders.enabledLabel', { name })}
+            onChange={(e) => {
+              const enabled = e.target.checked;
+              setLocal((l) => ({ ...l, enabled }));
+              onChange(reminder, { enabled });
+            }}
+          />
+          <div className="w-32">
+            <Input
+              type="time"
+              label={t('push.reminders.time', { name })}
+              className="text-right"
+              value={local.time}
+              onChange={(e) => {
+                const time = e.target.value;
+                setLocal((l) => ({ ...l, time }));
+                if (isValidLocalTime(time)) onChange(reminder, { local_time: time });
+              }}
+            />
+          </div>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('push.reminders.remove', { name })}
+          onClick={() => onRemove(reminder)}
+        >
+          ✕
+        </Button>
       </div>
-      <div className="w-32">
-        <Input
-          type="time"
-          label={t('push.reminders.time', { meal })}
-          className="text-right"
-          value={local.time}
-          disabled={!local.enabled}
-          onChange={(e) => {
-            const time = e.target.value;
-            setLocal((l) => ({ ...l, time }));
-            onTime(row, time);
-          }}
-        />
-      </div>
+      <Input
+        label={t('push.reminders.label', { name })}
+        placeholder={t('push.reminders.labelPlaceholder')}
+        maxLength={REMINDER_LABEL_MAX}
+        value={local.label}
+        autoComplete="off"
+        onChange={(e) => {
+          const label = e.target.value;
+          setLocal((l) => ({ ...l, label }));
+        }}
+        onBlur={() => {
+          if (normalizeLabel(local.label) !== reminder.label) {
+            onChange(reminder, { label: local.label });
+          }
+        }}
+      />
     </li>
   );
 }
@@ -173,22 +219,12 @@ function ReminderRowEditor({
 function RemindersCard() {
   const repo = useRepo('reminders');
   const records = useLiveRecords('reminders', (r) => r.query());
-  const rows = reminderRows((records ?? []) as ReminderRecord[]);
+  const reminders = sortedReminders((records ?? []) as ReminderRecord[]);
 
-  // Writes run one after another and look the record up again, so quick successive edits
-  // (switch on, then change the time) never create two reminders for one meal.
+  // Writes run one after another, so quick successive edits keep their order.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const save = (meal: Meal, patch: Partial<Pick<ReminderRecord, 'enabled' | 'local_time'>>) => {
-    if (!repo) return;
-    queue.current = queue.current.then(() => saveReminder(repo, meal, patch)).catch(() => {});
-  };
-
-  const onToggle = (row: ReminderRow, enabled: boolean) => {
-    save(row.meal, { enabled, local_time: row.local_time });
-  };
-  const onTime = (row: ReminderRow, time: string) => {
-    if (!isValidLocalTime(time)) return;
-    save(row.meal, { local_time: time, enabled: true });
+  const run = (task: () => Promise<unknown>) => {
+    queue.current = queue.current.then(task).catch(() => {});
   };
 
   return (
@@ -197,13 +233,29 @@ function RemindersCard() {
         <p className="text-sm text-muted">{t('push.reminders.hint')}</p>
         {records === undefined ? (
           <Spinner />
+        ) : reminders.length === 0 ? (
+          <p className="text-sm text-muted">{t('push.reminders.empty')}</p>
         ) : (
-          <ul className="flex flex-col gap-3">
-            {rows.map((row) => (
-              <ReminderRowEditor key={row.meal} row={row} onToggle={onToggle} onTime={onTime} />
+          <ul className="flex flex-col gap-3" aria-label={t('push.reminders.title')}>
+            {reminders.map((reminder, i) => (
+              <ReminderRowEditor
+                key={reminder.id}
+                reminder={reminder}
+                index={i + 1}
+                onChange={(r, patch) => repo && run(() => updateReminder(repo, r.id, patch))}
+                onRemove={(r) => repo && run(() => removeReminder(repo, r.id))}
+              />
             ))}
           </ul>
         )}
+        <Button
+          variant="secondary"
+          className="self-start"
+          disabled={!repo}
+          onClick={() => repo && run(() => addReminder(repo))}
+        >
+          {t('push.reminders.add')}
+        </Button>
       </div>
     </Card>
   );

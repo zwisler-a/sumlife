@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import {
-  MEALS,
   buildFoodEntry,
   buildQuickAddEntry,
   foodFromEntry,
   formatDateLongDe,
-  mealForTime,
   prefillQuantity,
   relogEntry,
   timeOfDay,
@@ -15,10 +13,9 @@ import {
   type InputMethod,
   type LoggableFood,
   type LogEntryRecord,
-  type Meal,
 } from '@sumlife/shared';
 import { t } from '../../i18n';
-import { Button, EmptyState, Select, Sheet, cn, useToast } from '../../components/ui';
+import { Button, EmptyState, Input, Sheet, cn, useToast } from '../../components/ui';
 import { ADD_SHEET_TABS, useAddSheet, type AddSheetTab } from '../../app/AddSheetContext';
 import { useDataSession } from '../../data';
 import { BarcodeCode, BarcodePanel } from './BarcodePanel';
@@ -62,7 +59,7 @@ function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
   tabs[next]?.focus();
 }
 
-/** Add sheet opened by the central + button or a meal's "+" on the Heute view. */
+/** Add sheet opened by the central + button (logs to the shown day, at an editable time). */
 export function AddSheet() {
   const { isOpen, close, request } = useAddSheet();
   const location = useLocation();
@@ -77,7 +74,6 @@ export function AddSheet() {
       <AddSheetContent
         initialTab={request.tab ?? 'recent'}
         date={date}
-        initialMeal={request.meal}
         initialAiItemId={request.aiItemId}
         onDone={close}
       />
@@ -102,13 +98,11 @@ type Step =
 function AddSheetContent({
   initialTab,
   date,
-  initialMeal,
   initialAiItemId,
   onDone,
 }: {
   initialTab: AddSheetTab;
   date: string;
-  initialMeal: Meal | undefined;
   initialAiItemId?: string;
   onDone: () => void;
 }) {
@@ -117,7 +111,6 @@ function AddSheetContent({
   const { addEntries } = useLogActions();
   const latest = useLatestEntries();
   const [tab, setTab] = useState<AddSheetTab>(initialTab);
-  const [meal, setMeal] = useState<Meal>(() => initialMeal ?? mealForTime(Date.now()));
   const [step, setStep] = useState<Step>({ kind: 'tabs' });
   // Focus management (WCAG 2.4.3, ADR-0068): a step change swaps the sheet's content, which
   // would drop focus to <body> outside the dialog. Coming back via "Zurück" focuses the search
@@ -142,9 +135,11 @@ function AddSheetContent({
     // runs on step changes only; `tab` is read at that moment
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step.kind]);
-  // an AI request (status or review) is open in the Foto/Text tab: it has its own meal picker
+  // an AI request (status or review) is open in the Foto/Text tab: it has its own time field
   const [aiDetail, setAiDetail] = useState(false);
+  // LOG-4: entries are logged at this local time; defaults to now, editable above the tabs
   const [now] = useState(() => timeOfDay(Date.now()));
+  const [time, setTime] = useState(now);
   const isToday = date === toLocalDate();
 
   const finish = useCallback(
@@ -169,7 +164,7 @@ function AddSheetContent({
 
   const relog = async (entry: LogEntryRecord) => {
     try {
-      const draft = relogEntry(entry, { date, meal, logged_at: loggedAt(date, now) });
+      const draft = relogEntry(entry, { date, logged_at: loggedAt(date, time) });
       await addEntries([draft]);
       finish(entry.name);
     } catch {
@@ -200,12 +195,11 @@ function AddSheetContent({
 
   const submitQuantity = async (
     s: Extract<Step, { kind: 'quantity' }>,
-    { choice, meal: m, time }: QuantitySubmit,
+    { choice, time: chosen }: QuantitySubmit,
   ) => {
     const draft = buildFoodEntry(s.food, choice, {
       date,
-      meal: m,
-      logged_at: loggedAt(date, time),
+      logged_at: loggedAt(date, chosen),
       input_method: s.method,
     });
     if (s.from && !s.record) {
@@ -217,11 +211,10 @@ function AddSheetContent({
     finish(draft.name);
   };
 
-  const submitQuickAdd = async ({ input, name, meal: m, time }: QuickAddSubmit) => {
+  const submitQuickAdd = async ({ input, name, time: chosen }: QuickAddSubmit) => {
     const draft = buildQuickAddEntry(input, {
       date,
-      meal: m,
-      logged_at: loggedAt(date, time),
+      logged_at: loggedAt(date, chosen),
       name,
     });
     await addEntries([draft]);
@@ -252,8 +245,7 @@ function AddSheetContent({
       <QuantityForm
         food={step.food}
         initial={initial}
-        meal={meal}
-        time={now}
+        time={time}
         submitLabel={t('logging.quantity.submit')}
         onSubmit={(v) => submitQuantity(step, v)}
         secondary={back}
@@ -273,7 +265,7 @@ function AddSheetContent({
       <div ref={quickAddRef} className="flex flex-col gap-3">
         <h3 className="text-lg font-semibold">{t('logging.quickAdd.title')}</h3>
         {dateLine}
-        <QuickAddForm meal={meal} time={now} onSubmit={submitQuickAdd} secondary={back} />
+        <QuickAddForm time={time} onSubmit={submitQuickAdd} secondary={back} />
       </div>
     );
   }
@@ -283,11 +275,12 @@ function AddSheetContent({
       {!aiDetail && (
         <div className="mb-3 flex items-end gap-3">
           <div className="flex-1">
-            <Select<Meal>
-              label={t('logging.mealLabel')}
-              value={meal}
-              options={MEALS.map((m) => ({ value: m, label: t(`common.meals.${m}`) }))}
-              onChange={setMeal}
+            <Input
+              label={t('logging.quantity.time')}
+              type="time"
+              value={time}
+              required
+              onChange={(e) => setTime(e.target.value || now)}
             />
           </div>
         </div>
@@ -343,7 +336,7 @@ function AddSheetContent({
         ) : tab === 'photo' ? (
           <PhotoPanel
             date={date}
-            meal={meal}
+            time={time}
             initialItemId={initialTab === 'photo' ? initialAiItemId : undefined}
             onLogged={finishAi}
             onClose={onDone}
@@ -352,7 +345,7 @@ function AddSheetContent({
         ) : tab === 'text' ? (
           <TextPanel
             date={date}
-            meal={meal}
+            time={time}
             initialItemId={initialTab === 'text' ? initialAiItemId : undefined}
             onLogged={finishAi}
             onClose={onDone}

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyNutrients, type LoggableFood } from '@sumlife/shared';
@@ -17,14 +17,13 @@ const quark: LoggableFood = {
 };
 
 describe('QuantityForm', () => {
-  it('previews nutrients live and submits quantity, meal and time', async () => {
+  it('previews nutrients live and submits quantity and an edited time, without a meal', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
     render(
       <QuantityForm
         food={quark}
         initial={{ quantity: 200, unit: 'g' }}
-        meal="breakfast"
         time="08:00"
         submitLabel="Hinzufügen"
         onSubmit={onSubmit}
@@ -45,12 +44,14 @@ describe('QuantityForm', () => {
     await user.type(screen.getByLabelText('Menge'), '150,5');
     expect(preview).toHaveTextContent('101 kcal');
 
-    await user.selectOptions(screen.getByLabelText('Mahlzeit'), 'lunch');
+    // the only choice besides the unit is the time
+    expect(screen.getAllByRole('combobox')).toHaveLength(1);
+    expect(screen.getByLabelText('Uhrzeit')).toHaveValue('08:00');
+    fireEvent.change(screen.getByLabelText('Uhrzeit'), { target: { value: '09:15' } });
     await user.click(screen.getByRole('button', { name: 'Hinzufügen' }));
     expect(onSubmit).toHaveBeenCalledWith({
       choice: { quantity: 150.5, unit: 'g', servingLabel: undefined },
-      meal: 'lunch',
-      time: '08:00',
+      time: '09:15',
     });
   });
 
@@ -61,7 +62,6 @@ describe('QuantityForm', () => {
       <QuantityForm
         food={quark}
         initial={{ quantity: 100, unit: 'g' }}
-        meal="snacks"
         time="10:00"
         submitLabel="Hinzufügen"
         onSubmit={onSubmit}
@@ -81,7 +81,6 @@ describe('QuantityForm focus (ADR-0068)', () => {
       <QuantityForm
         food={quark}
         initial={{ quantity: 200, unit: 'g' }}
-        meal="breakfast"
         time="08:00"
         submitLabel="Hinzufügen"
         onSubmit={vi.fn()}
@@ -99,7 +98,6 @@ describe('QuantityForm focus (ADR-0068)', () => {
       <QuantityForm
         food={quark}
         initial={{ quantity: 200, unit: 'g' }}
-        meal="breakfast"
         time="08:00"
         submitLabel="Hinzufügen"
         onSubmit={vi.fn()}
@@ -113,7 +111,7 @@ describe('QuickAddForm', () => {
   it('requires calories and passes optional macros', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(<QuickAddForm meal="snacks" time="15:00" onSubmit={onSubmit} />);
+    render(<QuickAddForm time="15:00" onSubmit={onSubmit} />);
     await user.click(screen.getByRole('button', { name: 'Eintragen' }));
     expect(screen.getByText('Bitte gib die Kalorien ein.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Kalorien'), '300');
@@ -122,7 +120,6 @@ describe('QuickAddForm', () => {
     expect(onSubmit).toHaveBeenCalledWith({
       input: { kcal: 300, protein_g: null, carbs_g: null, fat_g: 12.5 },
       name: 'Schnelleintrag',
-      meal: 'snacks',
       time: '15:00',
     });
   });

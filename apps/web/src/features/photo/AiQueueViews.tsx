@@ -1,12 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
-  MEALS,
   reviewItemsFromResult,
+  timeOfDay,
   toLocalDate,
   type AiLabelResult,
   type LogEntryRecord,
-  type Meal,
 } from '@sumlife/shared';
 import { Button, Card, Spinner } from '../../components/ui';
 import {
@@ -26,7 +25,7 @@ import {
   itemFailure,
   type LabelOutcome,
   type LabelPayload,
-  type MealOutcome,
+  type FoodsOutcome,
 } from './queue';
 
 const dateTimeFormat = new Intl.DateTimeFormat('de-DE', {
@@ -114,8 +113,8 @@ export function AiStatusCard({
 
 export type AiItemViewProps = {
   id: string;
-  /** Meal shown in the review when the request did not store one. */
-  fallbackMeal: Meal;
+  /** Time shown in the review when the request did not store one (default: its creation). */
+  fallbackTime?: string;
   onLogged: (saved: LogEntryRecord[]) => void;
   /** A label result is ready (photo tab: opens the custom food form). */
   onLabel?: (label: AiLabelResult, barcode: string | undefined, item: AiQueueItem) => void;
@@ -125,10 +124,10 @@ export type AiItemViewProps = {
   onLater?: () => void;
 };
 
-/** One queued request: status while waiting, then the review (meal) or the label handler. */
+/** One queued request: status while waiting, then the review (foods) or the label handler. */
 export function AiItemView({
   id,
-  fallbackMeal,
+  fallbackTime,
   onLogged,
   onLabel,
   onClose,
@@ -159,9 +158,9 @@ export function AiItemView({
   }
   if (item.kind === 'label') return <Spinner />;
 
-  const outcome = item.result as Extract<MealOutcome, { ok: true }>;
+  const outcome = item.result as Extract<FoodsOutcome, { ok: true }>;
   const ctx = itemContext(item);
-  const meal = MEALS.includes(ctx.meal as Meal) ? (ctx.meal as Meal) : fallbackMeal;
+  const time = ctx.time ?? fallbackTime ?? timeOfDay(item.created_at);
   const image = item.kind === 'photo' ? (item.payload as { image?: Blob }).image : undefined;
   return (
     <AiReview
@@ -170,7 +169,7 @@ export function AiItemView({
       notes={outcome.data.notes}
       image={image instanceof Blob ? image : undefined}
       date={ctx.date ?? toLocalDate()}
-      meal={meal}
+      time={time}
       inputMethod={item.kind === 'text' ? (ctx.input === 'voice' ? 'voice' : 'text') : 'photo'}
       onConfirmed={(saved) => {
         void (session ? removeAiItem(session.db, item.id) : Promise.resolve()).then(() =>

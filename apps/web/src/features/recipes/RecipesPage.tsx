@@ -5,26 +5,26 @@ import { Button, Card, EmptyState, Spinner, cn, useToast } from '../../component
 import { useDataSession, useLiveRecords } from '../../data';
 import { formatNumber, t } from '../../i18n';
 import { CUSTOM_FOOD_NEW_PATH, customFoodEditPath, ownFoods } from '../foods/actions';
-import { byName, logMealTemplate, nowTarget, undoEntries } from './actions';
+import { byName } from './actions';
 import { LogRecipeDialog } from './LogRecipeDialog';
 import { RECIPE_NEW_PATH, recipeEditPath, recipesTabPath, type RecipesTab } from './paths';
-import { SaveMealTemplateDialog } from './SaveMealTemplateDialog';
+import { LogTemplateDialog } from './LogTemplateDialog';
 import { useNumbersVisible } from '../numbers/useNumbersVisible';
 
 const TABS: readonly { id: RecipesTab; label: () => string }[] = [
   { id: 'rezepte', label: () => t('recipes.tabs.recipes') },
-  { id: 'mahlzeiten', label: () => t('recipes.tabs.meals') },
+  { id: 'vorlagen', label: () => t('recipes.tabs.templates') },
   { id: 'lebensmittel', label: () => t('recipes.tabs.foods') },
 ];
 
 const linkButton =
   'inline-flex min-h-tap items-center justify-center rounded-xl bg-primary px-4 font-medium text-primary-fg hover:opacity-90';
 
-/** Rezepte: recipes, saved meals and own foods (DB-3, DB-4, DB-5). */
+/** Rezepte: recipes, Vorlagen and own foods (DB-3, DB-4, DB-5). */
 export default function RecipesPage() {
   const [params, setParams] = useSearchParams();
   const raw = params.get('tab');
-  const tab: RecipesTab = raw === 'mahlzeiten' || raw === 'lebensmittel' ? raw : 'rezepte';
+  const tab: RecipesTab = raw === 'vorlagen' || raw === 'lebensmittel' ? raw : 'rezepte';
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">{t('recipes.title')}</h1>
@@ -49,7 +49,7 @@ export default function RecipesPage() {
       </div>
       <div role="tabpanel" id={`recipes-panel-${tab}`} aria-labelledby={`recipes-tab-${tab}`}>
         {tab === 'rezepte' && <RecipeList />}
-        {tab === 'mahlzeiten' && <MealTemplateList />}
+        {tab === 'vorlagen' && <TemplateList />}
         {tab === 'lebensmittel' && <OwnFoodList />}
       </div>
     </div>
@@ -124,37 +124,27 @@ function RecipeList() {
   );
 }
 
-function MealTemplateList() {
+function TemplateList() {
   const session = useDataSession();
   const toast = useToast();
   const templates = useLiveRecords('meal_templates', async (repo) =>
     (await repo.query()).sort(byName),
   );
-  const [saving, setSaving] = useState(false);
+  const [logging, setLogging] = useState<MealTemplateRecord | null>(null);
   const numbers = useNumbersVisible();
-
-  const logNow = async (template: MealTemplateRecord) => {
-    if (!session) return;
-    const created = await logMealTemplate(session.repo, template, nowTarget(template.meal));
-    toast.show({
-      message: t('recipes.meals.logged', { name: template.name }),
-      variant: 'success',
-      action: { label: t('common.undo'), onAction: () => void undoEntries(session.repo, created) },
-    });
-  };
 
   return (
     <div className="flex flex-col gap-3">
-      <Button onClick={() => setSaving(true)}>{t('recipes.meals.saveFromDiary')}</Button>
+      <p className="text-sm text-muted">{t('recipes.templates.howTo')}</p>
       {templates === undefined ? (
         <Loading />
       ) : templates.length === 0 ? (
         <EmptyState
-          title={t('recipes.meals.emptyTitle')}
-          description={t('recipes.meals.emptyText')}
+          title={t('recipes.templates.emptyTitle')}
+          description={t('recipes.templates.emptyText')}
         />
       ) : (
-        <ul className="flex flex-col gap-2" aria-label={t('recipes.tabs.meals')}>
+        <ul className="flex flex-col gap-2" aria-label={t('recipes.tabs.templates')}>
           {templates.map((tpl) => (
             <li key={tpl.id}>
               <Card as="article" className="flex items-center gap-2">
@@ -162,30 +152,26 @@ function MealTemplateList() {
                   <span className="font-medium">{tpl.name}</span>
                   <span className="text-sm text-muted">
                     {numbers
-                      ? t('recipes.meals.summary', {
-                          meal: t(`common.meals.${tpl.meal}`),
+                      ? t('recipes.templates.summary', {
                           count: tpl.items.length,
                           kcal: formatNumber(Math.round(templateTotals(tpl.items).kcal)),
                         })
-                      : t('recipes.meals.summaryNoNumbers', {
-                          meal: t(`common.meals.${tpl.meal}`),
-                          count: tpl.items.length,
-                        })}
+                      : t('recipes.templates.summaryNoNumbers', { count: tpl.items.length })}
                   </span>
                 </div>
                 <Button
-                  aria-label={t('recipes.meals.logLabel', { name: tpl.name })}
-                  onClick={() => void logNow(tpl)}
+                  aria-label={t('recipes.templates.logLabel', { name: tpl.name })}
+                  onClick={() => setLogging(tpl)}
                 >
-                  {t('recipes.meals.log')}
+                  {t('recipes.templates.log')}
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={t('recipes.meals.deleteLabel', { name: tpl.name })}
+                  aria-label={t('recipes.templates.deleteLabel', { name: tpl.name })}
                   onClick={async () => {
                     await session?.repo('meal_templates').softDelete(tpl.id);
-                    toast.show({ message: t('recipes.meals.deleted') });
+                    toast.show({ message: t('recipes.templates.deleted') });
                   }}
                 >
                   ✕
@@ -195,7 +181,7 @@ function MealTemplateList() {
           ))}
         </ul>
       )}
-      <SaveMealTemplateDialog open={saving} onClose={() => setSaving(false)} />
+      <LogTemplateDialog template={logging} onClose={() => setLogging(null)} />
     </div>
   );
 }

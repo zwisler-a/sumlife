@@ -20,7 +20,14 @@ import {
   subscriptionToRequest,
   urlBase64ToUint8Array,
 } from './pushClient';
-import { reminderRows, saveReminder, DEFAULT_REMINDER_TIMES } from './reminders';
+import {
+  DEFAULT_REMINDER_TIME,
+  addReminder,
+  normalizeLabel,
+  removeReminder,
+  sortedReminders,
+  updateReminder,
+} from './reminders';
 import { unsupportedStatus } from './usePushDevice';
 import RemindersPage from './RemindersPage';
 import { pb } from '../../api/pocketbase';
@@ -304,37 +311,35 @@ const reminder = (over: Partial<ReminderRecord>): ReminderRecord => ({
   owner: 'u'.padEnd(15, '0'),
   modified_at: 1,
   deleted: false,
-  meal: 'breakfast',
+  label: '',
   local_time: '07:00',
   enabled: true,
   ...over,
 });
 
-describe('reminder rows', () => {
-  it('has one row per meal with defaults for meals without a reminder', () => {
-    const rows = reminderRows([]);
-    expect(rows.map((r) => r.meal)).toEqual(['breakfast', 'lunch', 'dinner', 'snacks']);
-    expect(rows.map((r) => r.local_time)).toEqual(['08:00', '12:30', '18:30', '15:30']);
-    expect(rows.every((r) => !r.enabled && !r.record)).toBe(true);
-    expect(DEFAULT_REMINDER_TIMES.lunch).toBe('12:30');
-  });
-
-  it('uses the newest non-deleted record of a meal', () => {
-    const rows = reminderRows([
-      reminder({ id: 'a'.repeat(15), local_time: '06:00', modified_at: 1 }),
-      reminder({ id: 'b'.repeat(15), local_time: '09:15', modified_at: 5 }),
-      reminder({ id: 'c'.repeat(15), local_time: '10:00', modified_at: 9, deleted: true }),
+describe('reminders at chosen times (ACC-8)', () => {
+  it('lists non-deleted reminders by time, several at the same time allowed', () => {
+    const list = sortedReminders([
+      reminder({ id: 'a'.repeat(15), local_time: '18:30' }),
+      reminder({ id: 'b'.repeat(15), local_time: '08:00', label: 'Tabletten' }),
+      reminder({ id: 'c'.repeat(15), local_time: '07:00', deleted: true }),
+      reminder({ id: 'd'.repeat(15), local_time: '08:00' }),
     ]);
-    expect(rows[0]).toMatchObject({ enabled: true, local_time: '09:15' });
-    expect(rows[0]!.record?.id).toBe('b'.repeat(15));
+    expect(list.map((r) => [r.local_time, r.label])).toEqual([
+      ['08:00', 'Tabletten'],
+      ['08:00', ''],
+      ['18:30', ''],
+    ]);
+    expect(sortedReminders([])).toEqual([]);
   });
 
-  it('saveReminder creates once and then updates', async () => {
+  it('adds, updates and removes reminders through the repository', async () => {
     const records: ReminderRecord[] = [];
+    let n = 0;
     const repo = {
-      query: vi.fn(async () => records),
       put: vi.fn(async (input: Partial<ReminderRecord>) => {
-        const r = reminder({ ...input, id: 'n'.repeat(15) });
+        n += 1;
+        const r = reminder({ ...input, id: String(n).padEnd(15, 'x') });
         records.push(r);
         return r;
       }),
@@ -343,13 +348,26 @@ describe('reminder rows', () => {
         Object.assign(r, patch);
         return r;
       }),
+      softDelete: vi.fn(async (id: string) => {
+        records.find((x) => x.id === id)!.deleted = true;
+      }),
     };
-    await saveReminder(repo as never, 'snacks', { enabled: true });
-    await saveReminder(repo as never, 'snacks', { local_time: '16:15' });
-    expect(repo.put).toHaveBeenCalledOnce();
-    expect(repo.put).toHaveBeenCalledWith({ meal: 'snacks', local_time: '15:30', enabled: true });
-    expect(records).toHaveLength(1);
-    expect(records[0]).toMatchObject({ meal: 'snacks', local_time: '16:15', enabled: true });
+    const first = await addReminder(repo);
+    expect(repo.put).toHaveBeenCalledWith({
+      label: '',
+      local_time: DEFAULT_REMINDER_TIME,
+      enabled: true,
+    });
+    await addReminder(repo, { local_time: '21:00', label: '  Spätrunde  ' });
+    expect(records[1]).toMatchObject({ local_time: '21:00', label: 'Spätrunde' });
+
+    await updateReminder(repo, first.id, { local_time: '25:99' });
+    expect(records[0]!.local_time).toBe(DEFAULT_REMINDER_TIME);
+    await updateReminder(repo, first.id, { local_time: '06:45', label: 'Start' });
+    expect(records[0]).toMatchObject({ local_time: '06:45', label: 'Start' });
+    await removeReminder(repo, first.id);
+    expect(sortedReminders(records).map((r) => r.local_time)).toEqual(['21:00']);
+    expect(normalizeLabel('x'.repeat(80))).toHaveLength(60);
   });
 });
 
@@ -384,31 +402,47 @@ describe('RemindersPage', () => {
     expect(await screen.findByTestId('push-status')).toHaveAttribute('data-status', 'unsupported');
   });
 
-  it('switches meal reminders on and edits their time (stored locally for sync)', async () => {
+  it('adds reminders at chosen times with an optional label (stored locally for sync)', async () => {
     const user = userEvent.setup();
     renderPage();
-    const lunch = await screen.findByTestId('reminder-lunch');
-    const toggle = within(lunch).getByRole('switch', { name: 'Erinnerung für Mittagessen' });
-    const time = within(lunch).getByLabelText('Uhrzeit für Mittagessen');
-    expect(toggle).not.toBeChecked();
-    expect(time).toBeDisabled();
-    await user.click(toggle);
+    expect(await screen.findByText('Noch keine Erinnerungen.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Erinnerung hinzufügen' }));
+    const row = await screen.findByTestId('reminder');
+    const toggle = within(row).getByRole('switch', { name: 'Erinnerung 1 aktiv' });
+    const time = within(row).getByLabelText('Uhrzeit für Erinnerung 1');
     expect(toggle).toBeChecked();
-    await waitFor(() => expect(time).toBeEnabled());
+    expect(time).toHaveValue('12:00');
 
     const repo = sessionManager().get()!.repo('reminders');
     await waitFor(async () =>
       expect(await repo.query()).toEqual([
-        expect.objectContaining({ meal: 'lunch', local_time: '12:30', enabled: true }),
+        expect.objectContaining({ label: '', local_time: '12:00', enabled: true }),
       ]),
     );
+    expect((await repo.query())[0]).not.toHaveProperty('meal');
     // jsdom does not emulate typing into time inputs; set the value like a picker would
     fireEvent.change(time, { target: { value: '13:05' } });
     await waitFor(async () =>
       expect((await repo.query()).map((r) => r.local_time)).toEqual(['13:05']),
     );
-    await user.click(toggle);
+    const label = within(row).getByLabelText('Bezeichnung für Erinnerung 1');
+    await user.type(label, 'Nach dem Training');
+    await user.tab();
+    await waitFor(async () => expect((await repo.query())[0]!.label).toBe('Nach dem Training'));
+    // the row is now named by its label
+    await user.click(await within(row).findByRole('switch', { name: 'Nach dem Training aktiv' }));
     await waitFor(async () => expect((await repo.query())[0]!.enabled).toBe(false));
-    expect(await repo.query()).toHaveLength(1);
+
+    // a second reminder; rows are sorted by time
+    await user.click(screen.getByRole('button', { name: 'Erinnerung hinzufügen' }));
+    await waitFor(() => expect(screen.getAllByTestId('reminder')).toHaveLength(2));
+    await waitFor(() =>
+      expect(
+        screen.getAllByLabelText(/^Uhrzeit für/).map((el) => (el as HTMLInputElement).value),
+      ).toEqual(['12:00', '13:05']),
+    );
+    await user.click(screen.getByRole('button', { name: 'Nach dem Training löschen' }));
+    await waitFor(async () => expect(await repo.query()).toHaveLength(1));
+    expect((await repo.query())[0]).toMatchObject({ local_time: '12:00', label: '' });
   });
 });

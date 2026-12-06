@@ -38,12 +38,11 @@ export const quality = {
   topFoodItem: '{count}×',
   settings: {
     link: 'Ernährung',
-    linkHint: 'Keine Zahlen, Wasser-Ziel, Ernährungsweise und Allergene',
+    linkHint: 'Keine Zahlen, Ernährungsweise und Allergene',
     title: 'Ernährung',
     noNumbers: 'Keine Zahlen',
     noNumbersHint:
       'Blendet Kalorien und Makros überall aus und zeigt stattdessen Rückmeldungen zur Lebensmittelqualität.',
-    waterTitle: 'Wasser',
     dietTitle: 'Ernährungsweise',
     dietHint: 'Lebensmittel, die nicht dazu passen, werden in der Suche markiert.',
     allergensTitle: 'Allergene meiden',

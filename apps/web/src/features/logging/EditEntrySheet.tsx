@@ -20,7 +20,7 @@ export type EditEntrySheetProps = {
   onClose: () => void;
 };
 
-/** Edit an entry's quantity, meal and time, or delete it with 5 s undo (LOG-8). */
+/** Edit an entry's quantity and time, or delete it with 5 s undo (LOG-8). */
 export function EditEntrySheet({ entry, onClose }: EditEntrySheetProps) {
   return (
     <Sheet open={entry !== null} onClose={onClose} title={t('logging.edit.title')}>
@@ -70,21 +70,18 @@ function EditEntryContent({ entry, onClose }: { entry: LogEntryRecord; onClose: 
   if (entry.input_method === 'quick_add' || !editable) {
     return (
       <QuickAddForm
-        meal={entry.meal}
         time={time}
         initial={{ name: entry.name, ...entry.nutrients }}
         submitLabel={t('logging.quantity.save')}
         secondary={deleteButton}
-        onSubmit={async ({ input, name, meal, time: newTime }) => {
+        onSubmit={async ({ input, name, time: newTime }) => {
           const draft = buildQuickAddEntry(input, {
             date: entry.date,
-            meal,
             logged_at: loggedAt(entry.date, newTime),
             name,
           });
           await updateEntry(entry.id, {
             name: draft.name,
-            meal: draft.meal,
             logged_at: draft.logged_at,
             nutrients: draft.nutrients,
           });
@@ -98,18 +95,16 @@ function EditEntryContent({ entry, onClose }: { entry: LogEntryRecord; onClose: 
     <QuantityForm
       food={food ? editable : { ...editable, name_de: entry.name }}
       initial={prefillQuantity(editable, entry)}
-      meal={entry.meal}
       time={time}
       submitLabel={t('logging.quantity.save')}
       secondary={deleteButton}
-      onSubmit={async ({ choice, meal, time: newTime }) => {
+      onSubmit={async ({ choice, time: newTime }) => {
         const { grams, nutrients } = nutrientsForQuantity(editable, choice);
         await updateEntry(entry.id, {
           quantity: choice.quantity,
           unit: choice.unit,
           grams,
           nutrients,
-          meal,
           logged_at: loggedAt(entry.date, newTime),
         });
         saved();
