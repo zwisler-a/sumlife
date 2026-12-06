@@ -1,4 +1,4 @@
-# ADR-NNNN: Gemini service design: transport-level mock, shared retry core, in-memory images
+# ADR-0019: Gemini service design: transport-level mock, shared retry core, in-memory images
 
 - Status: Accepted
 - Date: 2026-12-06

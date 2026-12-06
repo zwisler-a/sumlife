@@ -148,7 +148,7 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `image_too_large`, …), downscale to 1600 px before upload, show progress (worst case ~90 s).
     Web client wrappers for the AI routes are not added yet (append to `api/sumlife.ts`).
   - T04: matching queries `foods.search_text` with `~`; keep `search_text` folded (ä→ae…).
-- ADRs: pending-T05-gemini-service.
+- ADRs: ADR-0019 (merged; e2e ai.spec moved to port base+8 to avoid collision with auth.spec).
 - Known gaps: prompt/portion accuracy unverified without a key (human-verification); rate limit is
   in-memory per process.
 
