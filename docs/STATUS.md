@@ -402,7 +402,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Notes for later tasks:
   - Voice logging (LOG-12) can feed `TextPanel` / `enqueueAiRequest(session, 'text', { text }, ctx)`.
   - `AiReview` and `confirmReview()` from `features/photo` are reusable for other AI sources.
-- ADRs: pending-T11-ai-logging-ui (queue-only path, outcome type, AI foods, badge, label flow).
+- ADRs: 0027 (queue-only path, outcome type, AI foods, badge, label flow).
+- Merged to main.
 - Known gaps: accuracy of real Gemini results unverified (no key; see human-verification). Photos
   that the browser cannot decode (HEIC outside Safari) are uploaded unscaled if ≤ 8 MB.
 

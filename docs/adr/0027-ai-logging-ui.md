@@ -1,4 +1,4 @@
-# ADR-NNNN: Route every AI request through the offline queue and log confirmed items as AI foods
+# ADR-0027: Route every AI request through the offline queue and log confirmed items as AI foods
 
 - Status: Accepted
 - Date: 2026-12-06
