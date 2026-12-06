@@ -1,0 +1,36 @@
+export const today = {
+  dateLabel: 'Datum wählen',
+  previousDay: 'Vorheriger Tag',
+  nextDay: 'Nächster Tag',
+  backToToday: 'Zu heute',
+  relative: {
+    today: 'Heute',
+    yesterday: 'Gestern',
+    tomorrow: 'Morgen',
+  },
+  summaryTitle: 'Tagesbilanz',
+  kcalRemaining: 'übrig',
+  kcalOver: 'zu viel',
+  eatenOfTarget: '{eaten} von {target} kcal gegessen',
+  eatenNoTarget: '{eaten} kcal gegessen',
+  noTarget: 'Für diesen Tag ist noch kein Ziel festgelegt.',
+  setTarget: 'Ziel festlegen',
+  macroProgress: '{eaten} / {target} g',
+  macroEaten: '{eaten} g',
+  macros: {
+    protein: 'Eiweiß',
+    carbs: 'Kohlenhydrate',
+    fat: 'Fett',
+  },
+  summaryText:
+    '{eaten} von {target} kcal gegessen, {remaining} kcal übrig. Eiweiß {protein} von {proteinTarget} g, Kohlenhydrate {carbs} von {carbsTarget} g, Fett {fat} von {fatTarget} g.',
+  summaryTextOver:
+    '{eaten} von {target} kcal gegessen, {remaining} kcal zu viel. Eiweiß {protein} von {proteinTarget} g, Kohlenhydrate {carbs} von {carbsTarget} g, Fett {fat} von {fatTarget} g.',
+  mealTotal: '{kcal} kcal',
+  addToMeal: 'Zu {meal} hinzufügen',
+  emptyMeal: 'Noch nichts eingetragen.',
+  entryKcal: '{kcal} kcal',
+  editEntry: '{name} bearbeiten',
+  copyMeal: '{meal} kopieren',
+  copyDay: 'Tag kopieren',
+} as const;
