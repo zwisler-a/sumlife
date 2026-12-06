@@ -1,4 +1,4 @@
-# ADR-NNNN: Store calendar dates as text and synced instants as epoch milliseconds
+# ADR-0014: Store calendar dates as text and synced instants as epoch milliseconds
 
 - Status: Accepted
 - Date: 2026-12-06

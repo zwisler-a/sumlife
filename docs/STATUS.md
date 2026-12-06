@@ -40,6 +40,7 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     inside the handler.
   - Seed data (`server/data`, T04) must be added to the Dockerfile (`COPY server/data …`).
   - Ports: dev PocketBase = base, Vite = base+1, preview = base+2, docker:test = base+5.
+- ADRs: 0013 (access rules, households), 0014 (data conventions), 0015 (toolchain). Merged to main.
 - Known gaps: workflow files not checked with `actionlint` (not installed locally; T17).
 
 ## T02 — Auth, onboarding, targets

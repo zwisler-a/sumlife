@@ -16,3 +16,6 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0010](0010-network-access-out-of-scope.md) | Network access, VPN and HTTPS out of scope | Accepted | PLAN |
 | [0011](0011-stack-react-typescript.md) | React, TypeScript, Vite, Tailwind | Accepted | PLAN |
 | [0012](0012-ci-github-actions-deployment-deferred.md) | GitHub Actions CI; deployment deferred | Accepted | PLAN |
+| [0013](0013-access-rules-and-households.md) | Stricter access rules and a households collection | Accepted | T01 |
+| [0014](0014-data-conventions.md) | Store calendar dates as text and synced instants as epoch milliseconds | Accepted | T01 |
+| [0015](0015-foundation-toolchain.md) | Foundation toolchain versions and test harness | Accepted | T01 |

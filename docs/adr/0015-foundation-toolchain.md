@@ -1,4 +1,4 @@
-# ADR-NNNN: Foundation toolchain versions and test harness
+# ADR-0015: Foundation toolchain versions and test harness
 
 - Status: Accepted
 - Date: 2026-12-06

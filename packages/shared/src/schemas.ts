@@ -3,7 +3,7 @@
  * Field names match the collections exactly so records can move between Dexie, PocketBase and
  * the UI without mapping.
  *
- * Conventions (ADR pending-T01-data-conventions):
+ * Conventions (ADR-0014):
  * - calendar dates (`date`, `valid_from`, `from_date`, …) are text `YYYY-MM-DD`
  * - instants in synced collections (`logged_at`, `measured_at`, `start`, `end`) are epoch ms numbers
  * - instants in server-only collections (`expires_at`) are PocketBase datetime strings

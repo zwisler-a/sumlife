@@ -1,4 +1,4 @@
-# ADR-NNNN: Stricter access rules and a households collection
+# ADR-0013: Stricter access rules and a households collection
 
 - Status: Accepted
 - Date: 2026-12-06
