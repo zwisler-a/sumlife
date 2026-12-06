@@ -258,8 +258,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `returnTo` with `{ createdFoodId }` in the location state.
   - Integrator: after T07 merges, add a Heute UI totals assertion to `e2e/recipes.spec.ts` (the
     test currently checks the local `log_entries` Heute renders from, and the server).
-- ADRs: pending-T08-recipes-saved-meals-custom-foods (snapshots, recipe/template logging, Heute
-  integration, prefill API).
+- ADRs: 0024 (snapshots, recipe/template logging, Heute
+  integration, prefill API). Merged to main.
 - Known gaps: Heute does not show the save-meal button until T07 mounts it; recipe ingredients are
   entered in grams/ml only (no servings picker); OFF product search is not offered in the
   ingredient picker (catalog + own foods only).

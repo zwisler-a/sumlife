@@ -1,4 +1,4 @@
-# ADR-NNNN: Snapshot recipes and saved meals; integrate with Heute through exported components
+# ADR-0024: Snapshot recipes and saved meals; integrate with Heute through exported components
 
 - Status: Accepted
 - Date: 2026-12-06
