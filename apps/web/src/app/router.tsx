@@ -2,11 +2,17 @@ import { createBrowserRouter, type RouteObject } from 'react-router';
 import { AppLayout, BareLayout } from './Layout';
 import NotFoundPage from './NotFoundPage';
 import { appRoutes, bareRoutes } from './routes';
+import { RequireAuth } from '../features/auth/RequireAuth';
 
 export const routeTree: RouteObject[] = [
   {
     path: '/',
-    element: <AppLayout />,
+    // T02: the main app requires a session and a finished onboarding
+    element: (
+      <RequireAuth>
+        <AppLayout />
+      </RequireAuth>
+    ),
     children: [...appRoutes, { path: '*', element: <NotFoundPage /> }],
   },
   { element: <BareLayout />, children: bareRoutes },

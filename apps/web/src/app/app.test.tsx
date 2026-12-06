@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { AppProviders } from './providers';
 import { routeTree } from './router';
+import { mockNoProfile, resetSession, signInForTest } from '../test/auth';
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routeTree, { initialEntries: [path] });
@@ -16,6 +17,14 @@ function renderAt(path: string) {
 }
 
 describe('app shell', () => {
+  // T02: the main app requires a session with finished onboarding
+  beforeEach(() => {
+    signInForTest();
+  });
+  afterEach(() => {
+    resetSession();
+  });
+
   it('renders the bottom nav with German labels and the + button', () => {
     renderAt('/');
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
@@ -35,17 +44,23 @@ describe('app shell', () => {
   });
 
   it.each([
-    ['/fortschritt', 'Fortschritt'],
-    ['/einstellungen', 'Einstellungen'],
-    ['/login', 'Anmelden'],
-    ['/registrieren', 'Registrieren'],
-    ['/onboarding', 'Willkommen bei Sumlife'],
-  ])('renders %s', (path, heading) => {
+    ['/fortschritt', 'Fortschritt', 'onboarded'],
+    ['/einstellungen', 'Einstellungen', 'onboarded'],
+    ['/login', 'Anmelden', 'signed-out'],
+    ['/registrieren', 'Registrieren', 'signed-out'],
+    ['/onboarding', 'Willkommen bei Sumlife', 'new-user'],
+  ] as const)('renders %s', async (path, heading, session) => {
+    if (session !== 'onboarded') resetSession();
+    if (session === 'new-user') {
+      mockNoProfile();
+      signInForTest({ onboarded: false });
+    }
     renderAt(path);
-    expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
   });
 
   it('hides the nav on bare pages and shows 404 for unknown paths', () => {
+    resetSession();
     renderAt('/login');
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   });

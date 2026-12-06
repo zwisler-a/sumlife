@@ -1,8 +1,62 @@
+import { Link, useNavigate } from 'react-router';
+import { Button, Card } from '../../components/ui';
 import { t } from '../../i18n';
-import { PlaceholderPage } from '../../components/PlaceholderPage';
+import { logout, useSessionUser } from '../auth/session';
+
+/**
+ * Settings hub. Sections link to sub pages; later tasks (account T10, push T13, activity T15)
+ * append their own entries to SETTINGS_LINKS or add cards below.
+ */
+const SETTINGS_LINKS = [
+  {
+    to: '/einstellungen/ziele',
+    label: () => t('settings.sections.targets'),
+    hint: () => t('settings.sections.targetsHint'),
+  },
+  {
+    to: '/einstellungen/haushalt',
+    label: () => t('settings.sections.household'),
+    hint: () => t('settings.sections.householdHint'),
+  },
+];
 
 export default function SettingsPage() {
+  const user = useSessionUser();
+  const navigate = useNavigate();
   return (
-    <PlaceholderPage title={t('pages.settings.title')} text={t('pages.settings.placeholder')} />
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">{t('settings.title')}</h1>
+      <nav aria-label={t('settings.title')}>
+        <ul className="flex flex-col gap-2">
+          {SETTINGS_LINKS.map((link) => (
+            <li key={link.to}>
+              <Link
+                to={link.to}
+                className="flex min-h-tap flex-col rounded-card border border-border bg-surface px-4 py-3 hover:bg-surface-2"
+              >
+                <span className="font-medium">{link.label()}</span>
+                <span className="text-sm text-muted">{link.hint()}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <Card title={t('settings.sections.account')}>
+        <div className="flex flex-col gap-3">
+          {user && (
+            <p className="text-sm text-muted">{t('settings.signedInAs', { email: user.email })}</p>
+          )}
+          <Button
+            variant="secondary"
+            onClick={() => {
+              logout();
+              void navigate('/login', { replace: true });
+            }}
+          >
+            {t('auth.logout')}
+          </Button>
+        </div>
+      </Card>
+    </div>
   );
 }

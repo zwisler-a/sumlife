@@ -1,6 +1,84 @@
+import { useState, type FormEvent } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Button, Input } from '../../components/ui';
 import { t } from '../../i18n';
-import { PlaceholderPage } from '../../components/PlaceholderPage';
+import { safeNext } from './redirects';
+import {
+  authErrors,
+  login,
+  useSessionUser,
+  validateCredentials,
+  type FieldErrors,
+} from './session';
 
 export default function LoginPage() {
-  return <PlaceholderPage title={t('pages.login.title')} text={t('pages.login.placeholder')} />;
+  const user = useSessionUser();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const next = safeNext(params.get('next'));
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [busy, setBusy] = useState(false);
+
+  if (user && !busy) return <Navigate to={next} replace />;
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const invalid = validateCredentials({ email, password }, 'login');
+    setErrors(invalid);
+    if (Object.keys(invalid).length > 0) return;
+    setBusy(true);
+    try {
+      await login(email, password);
+      void navigate(next, { replace: true });
+    } catch (err) {
+      setErrors(authErrors(err, 'login'));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold">{t('auth.login.title')}</h1>
+        <p className="text-muted">{t('auth.login.intro')}</p>
+      </div>
+      <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
+        <Input
+          label={t('auth.fields.email')}
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={errors.email}
+          required
+        />
+        <Input
+          label={t('auth.fields.password')}
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={errors.password}
+          required
+        />
+        {errors.form && (
+          <p role="alert" className="text-sm text-danger">
+            {errors.form}
+          </p>
+        )}
+        <Button type="submit" block size="lg" loading={busy}>
+          {t('auth.login.submit')}
+        </Button>
+      </form>
+      <p className="text-sm text-muted">
+        {t('auth.login.noAccount')}{' '}
+        <Link className="font-medium text-primary underline" to="/registrieren">
+          {t('auth.login.toRegister')}
+        </Link>
+      </p>
+    </div>
+  );
 }

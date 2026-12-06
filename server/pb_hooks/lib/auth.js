@@ -65,7 +65,7 @@ function validateRegistration(body) {
 function findInvite(app, code) {
   try {
     return app.findFirstRecordByData('invites', 'code', code);
-  } catch (_) {
+  } catch {
     return null;
   }
 }
@@ -87,7 +87,7 @@ function registerUser(app, input) {
     let existing = null;
     try {
       existing = txApp.findAuthRecordByEmail('users', input.email);
-    } catch (_) {
+    } catch {
       existing = null;
     }
     if (existing) return fail('email', 'taken', 'Diese E-Mail-Adresse ist bereits registriert.');
@@ -127,7 +127,7 @@ function registerUser(app, input) {
       try {
         const inviter = txApp.findRecordById('users', invite.getString('created_by'));
         householdId = inviter.getString('household');
-      } catch (_) {
+      } catch {
         householdId = '';
       }
       user.set('role', 'member');
@@ -193,7 +193,7 @@ function householdOverview(e, app, user) {
     try {
       const h = app.findRecordById('households', householdId);
       household = { id: h.id, name: h.getString('name') };
-    } catch (_) {
+    } catch {
       household = null;
     }
     members = app.findRecordsByFilter('users', 'household = {:h}', 'created', 500, 0, {
