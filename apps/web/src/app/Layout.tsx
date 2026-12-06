@@ -21,9 +21,13 @@ export function AppLayout() {
         {t('nav.skipToContent')}
       </a>
       <header className="sticky top-0 z-30 border-b border-border bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="mx-auto flex h-12 max-w-content items-center justify-between px-4">
+        {/* wraps instead of overflowing at large text sizes or with wide fonts (ADR-0069) */}
+        <div
+          data-testid="app-header-row"
+          className="mx-auto flex min-h-12 max-w-content flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1"
+        >
           <span className="text-lg font-bold text-primary">{t('common.appName')}</span>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
             <AiDoneBadge />
             <SyncStatusIndicator
               status={{

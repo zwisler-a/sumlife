@@ -255,9 +255,17 @@ for (const scheme of ['light', 'dark'] as const) {
 test.describe('font scaling 200 %', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  /** Doubles the root font size like the browser/OS text-size setting does. */
+  /**
+   * Doubles the root font size like the browser/OS text-size setting does, and swaps in a wide
+   * font (ADR-0069): line widths depend on the installed font, so a layout that only fits with
+   * the narrow macOS system font passed locally and overflowed on Ubuntu CI (and would on Android
+   * with Roboto). Verdana (macOS/Windows) and DejaVu Sans (Linux) are both wider than either.
+   */
   async function scaleText(page: Page) {
-    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await page.addStyleTag({
+      content: `html { font-size: 200% !important; }
+        *, *::before, *::after { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }`,
+    });
     await page.waitForTimeout(100);
   }
 
@@ -312,6 +320,11 @@ test.describe('font scaling 200 %', () => {
     await scaleText(page);
 
     await expectNoHorizontalScroll(page, '/');
+    // the sticky header row wraps instead of pushing the sync status off-screen (ADR-0069)
+    const header = page.getByTestId('app-header-row');
+    await expectFullyShown(page, header, 'header row');
+    await expectFullyShown(page, header.getByText('Sumlife', { exact: true }), 'header app name');
+    await expectFullyShown(page, page.getByTestId('sync-status'), 'header sync status');
     const summary = page.getByTestId('day-summary');
     await expectFullyShown(page, summary, 'summary card');
     await expectFullyShown(page, summary.getByTestId('kcal-eaten'), 'kcal eaten');

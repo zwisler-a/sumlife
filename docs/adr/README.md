@@ -72,3 +72,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0066](0066-ai-review-keine-zahlen.md) | Hide kcal and macros on the AI review (photo, text, voice) in "Keine Zahlen" mode | Accepted | INT-NUT8-AI-REVIEW |
 | [0067](0067-release-push-subscription-on-sign-out.md) | Unsubscribe Web Push on sign-out (server + browser) and when a different account signs in | Accepted | INT-SIGNOUT-PUSH |
 | [0068](0068-add-sheet-step-focus.md) | Move focus to the Menge field, the Quick-Add field or back to search/tab when the add sheet switches steps | Accepted | INT-A11Y-STEP-FOCUS |
+| [0069](0069-wide-font-in-200-percent-text-tests.md) | Test 200 % text with a wide font; header row wraps, long words break, flex text children get min-w-0 | Accepted | INT-CI-FONT-REFLOW |

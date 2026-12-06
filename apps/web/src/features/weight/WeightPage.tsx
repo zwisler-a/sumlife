@@ -37,7 +37,7 @@ function EntryRow({
   ].filter(Boolean);
   return (
     <li className="relative flex items-center gap-2 py-2" data-testid="weight-entry">
-      <div className="flex min-h-tap flex-1 flex-col items-start rounded-lg hover:bg-surface-2">
+      <div className="flex min-h-tap min-w-0 flex-1 flex-col items-start rounded-lg hover:bg-surface-2">
         <span className="flex items-center gap-2">
           <span className="font-semibold">
             {t('weight.kg', { value: formatKg(entry.weight_kg) })}

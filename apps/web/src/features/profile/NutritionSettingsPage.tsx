@@ -175,7 +175,7 @@ function Toggle({
         aria-describedby={`${id}-hint`}
         className="mt-1 size-5 accent-primary"
       />
-      <div className="flex flex-col">
+      <div className="flex min-w-0 flex-col">
         <label htmlFor={id} className="font-medium">
           {label}
         </label>

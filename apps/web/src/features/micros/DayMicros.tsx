@@ -9,8 +9,8 @@ export function DayMicros({ totals, fibreTarget }: { totals: NutrientSet; fibreT
     <Card as="div" data-testid="day-micros">
       <details>
         <summary className="flex min-h-tap cursor-pointer items-center justify-between gap-2">
-          <span className="text-lg font-semibold">{t('micros.dayTitle')}</span>
-          <span className="text-sm text-muted">{t('micros.dayToggle')}</span>
+          <span className="min-w-0 text-lg font-semibold">{t('micros.dayTitle')}</span>
+          <span className="min-w-0 text-right text-sm text-muted">{t('micros.dayToggle')}</span>
         </summary>
         <div className="mt-3">
           <MicroTable totals={totals} fibreTarget={fibreTarget} />

@@ -94,6 +94,13 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  /*
+   * Long German compounds (Wochenrückblick, Kohlenhydrate) are wider than a phone at 200 % text
+   * with a wide font (Roboto, DejaVu Sans): break such a word only when it cannot fit on a line
+   * of its own, instead of letting it push the page sideways (ADR-0069). Flex children that hold
+   * text additionally need min-w-0, since this does not shrink their min-content width.
+   */
+  overflow-wrap: break-word;
 }
 
 :focus-visible {

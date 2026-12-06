@@ -1418,3 +1418,22 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     tap paths, "Zurück" back to search, and Quick-Add from Zuletzt and back to the tab.
 - Known gaps: the search query is not kept after "Zurück" (the panel remounts, unchanged).
   Screen-reader announcement on a real phone is not verified by a human yet.
+
+## Integrator fix pass — 200 % text overflow on CI (INT-CI-FONT-REFLOW)
+- Status: done
+- Summary:
+  - Blocker: image-e2e on main (runs 47649082911, 47658657789) failed the three "font scaling
+    200 %" tests (scrollWidth 423 > 390). They passed only on macOS because its system font is
+    narrow. The cause was the header row ("Sumlife" plus sync status, fixed `h-12`, no
+    wrap/shrink). Since release depends on image-e2e (ADR-0060), nothing was pushed and ghcr
+    `:latest` came from a commit that had failed CI.
+  - Fix: the header row wraps (`min-h-12 flex-wrap`, `min-w-0` right group, sync label may break).
+    `body { overflow-wrap: break-word }` handles long German compounds at 200 %. `min-w-0` was
+    added to the text flex children that overflowed (DayMicros summary, weight entry row,
+    NutritionSettings toggle). ADR-0069.
+  - Tests: the 200 % helper in `e2e/full-a11y.spec.ts` now forces a wide font (Verdana / DejaVu
+    Sans), so the result no longer depends on the OS (it reproduced 423 px locally before the
+    fix). The Heute test asserts the header row, app name and sync status are fully shown.
+    `SUMLIFE_PORT_BASE=8800 pnpm verify` is green (188 e2e).
+- Known gaps: CI on Ubuntu still has to confirm green after push. Hyphenation (`hyphens: auto`)
+  is not used, so long words break without a hyphen at 200 %.

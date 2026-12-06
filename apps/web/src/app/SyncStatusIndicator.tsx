@@ -51,13 +51,15 @@ export function SyncStatusIndicator({ status }: { status?: SyncStatusView }) {
   return (
     <p
       role="status"
-      className="flex items-center gap-2 text-sm text-muted"
+      className="flex min-w-0 items-center gap-2 text-sm text-muted"
       aria-label={`${t('sync.label')}: ${label}${view.error && view.message ? ` – ${view.message}` : ''}`}
       title={view.error ? view.message : undefined}
       data-testid="sync-status"
     >
-      <span aria-hidden="true" className={cn('size-2.5 rounded-full', color)} />
-      <span aria-hidden="true">{label}</span>
+      <span aria-hidden="true" className={cn('size-2.5 shrink-0 rounded-full', color)} />
+      <span aria-hidden="true" className="min-w-0 break-words">
+        {label}
+      </span>
     </p>
   );
 }
