@@ -782,3 +782,24 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     meal and items in log order).
   - ADR: ADR-0039 (`0039-save-meal-from-heute.md`).
 - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (172 e2e).
+
+## Integrator fix pass — login brute force (rate limits)
+- Status: done
+- Fixes:
+  - PocketBase rate limiting was off, so `users` and `_superusers` (dashboard) logins could be
+    brute-forced without limit. Migration `1797000000_t18_rate_limits.js` enables it: `*:auth`
+    10/min, password reset/verification/OTP requests 5/min, `/api/sumlife/register` 10/min,
+    `/api/sumlife/share/` 30/min (per IP). PocketBase's catch-all defaults (`/api/`, `*:create`,
+    `/api/batch`) are not enabled (sync bursts, shadowing). The login/registration forms already
+    show "Zu viele Versuche …" on 429.
+  - `docs/operations.md`: set "User IP proxy headers" (`X-Forwarded-For`) behind a reverse proxy,
+    otherwise every client shares the proxy's limit.
+  - Tests: `e2e/rate-limit.spec.ts` (own PocketBase with production settings: settings content,
+    30 wrong user passwords → 10×400 then 429 even for the right password, superuser login,
+    invite-code guessing, share-token guessing). The shared e2e PocketBase switches the limiter
+    off via `e2e/scripts/pb_migrations_e2e` (opt out with `E2E_RATE_LIMITS=prod`);
+    `scripts/docker-test.sh` checks the 11th wrong login against the image gets 429 and switches
+    the limiter off before the DOCKER_E2E suite.
+  - ADR: ADR-0041 (`0041-login-rate-limits.md`).
+- Known gaps: distributed guessing from many IPs is not stopped (ADR-0010 scope).
+

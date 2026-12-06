@@ -114,7 +114,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ['server/pb_hooks/**/*.js', 'server/pb_migrations/**/*.js'],
+    files: [
+      'server/pb_hooks/**/*.js',
+      'server/pb_migrations/**/*.js',
+      'e2e/scripts/pb_migrations_e2e/**/*.js',
+    ],
     languageOptions: { sourceType: 'script', globals: pocketbaseGlobals },
     rules: {
       '@typescript-eslint/no-require-imports': 'off',

@@ -1,7 +1,8 @@
 // Starts an isolated PocketBase for one e2e run: fresh temp data dir, migrations applied,
 // e2e superuser created, Gemini mocked. Removes the data dir on exit.
 // Env: SUMLIFE_PORT_BASE (PocketBase port), E2E_SUPERUSER_EMAIL / E2E_SUPERUSER_PASSWORD,
-//      E2E_PB_LOG=1 to show PocketBase output.
+//      E2E_PB_LOG=1 to show PocketBase output, E2E_RATE_LIMITS=prod to keep the production rate
+//      limits (default: switched off, see e2e/scripts/pb_migrations_e2e).
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -69,6 +70,25 @@ if (migrate.status !== 0) {
   cleanup();
   console.error('PocketBase migrations failed');
   process.exit(1);
+}
+// The suite logs in far more often from 127.0.0.1 than the production limits allow (ADR-0041).
+if (process.env.E2E_RATE_LIMITS !== 'prod') {
+  const relax = spawnSync(
+    bin,
+    [
+      'migrate',
+      'up',
+      `--dir=${dataDir}`,
+      `--migrationsDir=${join(root, 'e2e', 'scripts', 'pb_migrations_e2e')}`,
+      `--hooksDir=${join(serverDir, 'pb_hooks')}`,
+    ],
+    { env, stdio: quiet },
+  );
+  if (relax.status !== 0) {
+    cleanup();
+    console.error('Switching off rate limits for e2e failed');
+    process.exit(1);
+  }
 }
 const upsert = spawnSync(bin, ['superuser', 'upsert', email, password, ...dirs], {
   env,

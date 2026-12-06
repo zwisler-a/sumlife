@@ -34,6 +34,16 @@ Realtime sync uses server-sent events (`/api/realtime`): proxies must not buffer
 that location). Uploads go up to 10 MB (meal photos are downscaled to ~1600 px by the app before
 upload), so allow at least that body size (`client_max_body_size 10m;` in nginx).
 
+**Client IPs and rate limits:** logins, registration and share links are rate limited per
+client IP (ADR-0041: e.g. 10 login attempts per minute). Behind a reverse proxy PocketBase sees
+only the proxy's address, so all users would share one limit — set the forwarding header once
+in the dashboard: `/_/` → Settings → Application → "User IP proxy headers" → `X-Forwarded-For`
+(Caddy, Traefik and nginx with `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`;
+`CF-Connecting-IP` behind Cloudflare). Leave "Use leftmost IP" off unless the proxy strips
+client-supplied `X-Forwarded-For` headers, otherwise clients can spoof their IP. Only trust the
+header when port 8090 is reachable exclusively through the proxy (bind it to `127.0.0.1`).
+The limits themselves are under Settings → Application → "Rate limiting".
+
 If Sumlife is only reachable through a VPN (ADR-0010), keep port 8090 bound to the VPN interface
 (`ports: ['10.0.0.1:8090:8090']`). Phones still need HTTPS for the service worker (offline
 mode), the camera and the microphone — use a certificate for the VPN host name (e.g. Tailscale
