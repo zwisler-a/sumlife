@@ -552,7 +552,55 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Status: todo
 
 ## T16 — Release 3 features
-- Status: todo
+- Status: done
+- Summary:
+  - Shared (`packages/shared/src`): `dayType.ts` (workout dates, `resolveDayType` override →
+    workout → rest, `setDayTypeOverride` with pruning, `targetForDay` with fallback to the general
+    target), `weightCsv.ts` (CSV parsing: `;`/tab/`,`, quotes, decimal comma, optional header by
+    column name, ISO/German dates, validation, dedupe against stored entries and within the file),
+    `recipeImport.ts` (import response schema, ingredient line parser with fractions/ranges and
+    German/English units, grams conversion incl. food servings), `share.ts` (report schema, created
+    link schema, `sharePath`, expiry); `weeklySummary` takes an optional `dayType`. Profiles got
+    `training_days` + `day_type_overrides` (zod defaults), share link create request an optional
+    `tz` — 32 unit tests.
+  - Server: migration `1796800000_t16_release3.js` (profile fields, `share_links.tz`);
+    `pb_hooks/share.pb.js` + `lib/share.js` (`POST /share-links` → url/id/token/expiry;
+    `GET /share/:token` without auth → report with daily totals/entries/day type/target, weights,
+    relevant target versions; 404 unknown/revoked, 410 expired); `pb_hooks/import.pb.js` +
+    `lib/recipeImport.js` (`POST /import/recipe-url`: URL check incl. private-host block unless
+    `RECIPE_IMPORT_ALLOW_PRIVATE=1`, fetch, JSON-LD Recipe extraction → draft; 400/422/502 with
+    German messages); `lib/auth.js` exports `appBaseUrl`. 7 server unit tests.
+  - Web: `features/training-days` (Einstellungen → Trainings- & Ruhetage: switch + training/rest
+    target forms; `DayTypeToggle` on Heute with automatic source and "Automatisch" reset;
+    `useTargetForDate` and the weekly summary are day-type aware); `features/voice` (Web Speech API
+    de-DE, hidden when unsupported, mounted in the Text tab; dictated requests log
+    `input_method: 'voice'`); `features/import` (Fortschritt → Gewicht → CSV importieren with
+    preview/dedupe; Rezepte → Aus Webadresse importieren with per-ingredient food confirmation,
+    grams, search picker, saves via `saveRecipe` with `source_url`); `features/share`
+    (Einstellungen → Bericht teilen: range, validity, copy, list, revoke; public `/share/:token`
+    report page outside the auth guard). API wrappers in `api/sumlife.ts`; strings in
+    `i18n/de/{trainingDays,voice,imports,share}.ts`. 15 web unit tests.
+  - e2e: `training-days.spec.ts`, `weight-import.spec.ts`, `voice.spec.ts` (feature detection +
+    text fallback, scripted fake speech API → `voice` entries), `recipe-import.spec.ts` (local page
+    server; route errors; UI import → confirm → recipe on server), `share.spec.ts` (UI create, open
+    logged out, revoke; API expiry → 410 + page message, privacy, validation).
+- Notes for later tasks:
+  - Integrator: T16 touched shared files additively — `features/logging/data.ts`
+    (`useTargetForDate` now uses `useDayTargetContext()`; T15's activity adjustment should wrap the
+    result), `features/insights/useWeeklySummary.ts`, `features/photo/{queue,AiQueueViews,confirm}.ts`
+    (voice input method), `features/text-logging/TextPanel.tsx`, Heute (`DayTypeToggle`), Weight and
+    Recipes pages (import links), settings links, routes, i18n index. Typed fixtures that build a
+    full profile record need `training_days: false, day_type_overrides: null` (two web tests were
+    updated; T15's tests may need the same after merge).
+  - e2e PocketBase sets `RECIPE_IMPORT_ALLOW_PRIVATE=1`; `recipe-import.spec.ts` skips in
+    `DOCKER_E2E` mode (the container cannot reach the test page server).
+- ADRs: `docs/adr/pending-T16-release-3-features.md` (day-type storage and rules, recipe import
+  split and fetch safety, voice, CSV rules, share links/report).
+- Known gaps: the Monday push summary (T13) still uses the general target; the Ziele page history
+  (T02) lists training/rest versions without a label; share links need a connection to create or
+  revoke; hostnames resolving to private IPs are not blocked by the recipe import (no resolver in
+  the JSVM); real speech recognition, real recipe sites and real CSV exports need a human
+  (`docs/human-verification.md`).
 
 ## T17 — Hardening & docs
 - Status: todo

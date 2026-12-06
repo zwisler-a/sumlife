@@ -1,7 +1,7 @@
 // T16: training and rest days (NUT-9).
 export const trainingDays = {
   settingsLink: 'Trainings- & Ruhetage',
-  settingsLinkHint: 'Eigene Ziele für Tage mit und ohne Training',
+  settingsLinkHint: 'Eigene Kalorien- und Makrowerte für Tage mit und ohne Training',
   title: 'Trainings- & Ruhetage',
   intro:
     'Lege unterschiedliche Ziele für Trainings- und Ruhetage fest. Ein Tag mit Training (z. B. aus Health Connect) gilt automatisch als Trainingstag, alle anderen als Ruhetag. In der Heute-Ansicht kannst du den Tag jederzeit umstellen.',
