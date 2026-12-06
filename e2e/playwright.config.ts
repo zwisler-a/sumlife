@@ -3,6 +3,12 @@ import { appUrl, externalBaseUrl, portBase } from './fixtures/env';
 
 const repoRoot = new URL('..', import.meta.url).pathname;
 
+// The browser runs in Europe/Berlin (timezoneId below). Tests build seed times with local
+// Date constructors in Node, so Node must use the same zone — otherwise a UTC CI runner seeds
+// times one or two hours off. Workers load this config too, so they inherit it.
+const E2E_TIMEZONE = 'Europe/Berlin';
+process.env.TZ = E2E_TIMEZONE;
+
 export default defineConfig({
   testDir: '.',
   testMatch: '**/*.spec.ts',
@@ -15,7 +21,7 @@ export default defineConfig({
   use: {
     baseURL: appUrl,
     locale: 'de-DE',
-    timezoneId: 'Europe/Berlin',
+    timezoneId: E2E_TIMEZONE,
     trace: 'retain-on-failure',
   },
   projects: [

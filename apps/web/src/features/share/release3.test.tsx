@@ -329,7 +329,8 @@ describe('day type toggle', () => {
       const [profile] = await session.repo('profiles').query();
       expect(profile!.day_type_overrides).toEqual({ [today]: 'rest' });
     });
-    expect(await screen.findByTestId('day-type-source')).toHaveTextContent('Manuell');
+    // The label re-renders from a live query after the write: wait for it, don't read it once.
+    await waitFor(() => expect(screen.getByTestId('day-type-source')).toHaveTextContent('Manuell'));
     await user.click(screen.getByRole('button', { name: 'Automatisch' }));
     await waitFor(async () => {
       const [profile] = await session.repo('profiles').query();
