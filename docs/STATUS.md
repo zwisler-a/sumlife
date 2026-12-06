@@ -1279,3 +1279,22 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     local `alpine:3.22` image. Four tests fail against the old line.
 - Known gaps: the real-Docker test only checks the volume lookup, not a full restore. If the
   container does not exist, `VOL` is empty; the doc says to create it first.
+
+## Integrator fix pass — Android release asset (INT-APK-ASSET)
+- Status: done
+- Summary:
+  - `docs/operations.md` said `android.yml` attaches `sumlife-release.apk`; the workflow actually
+    renamed the APK to `sumlife-<version>.apk`, and a debug-signed build (no keystore secrets)
+    looked the same as a release-signed one. Users then hit the "cannot replace" case on the next
+    release-signed update.
+  - New `android/scripts/release-asset.mjs` (called by `android.yml` after the build) names the
+    asset `sumlife-<version>.apk` when release-signed and `sumlife-<version>-debug.apk` when
+    debug-signed, and writes the release body; debug builds get a warning to uninstall before a
+    release-signed update. The release step attaches exactly that asset via `body_path`.
+    `docs/operations.md` and `docs/android.md` name both forms. ADR-0062.
+  - Tests: `server/tests/android-release-asset.test.ts` runs the script on fake release/debug
+    outputs (name, `$GITHUB_OUTPUT`, body), checks it fails on missing/ambiguous output or a bad
+    version, checks the workflow wiring (no inline `mv`, `files`/`body_path` from the step) and
+    that both docs name the real assets. The wiring and docs tests fail against the old files.
+- Known gaps: the workflow itself is not run here (no Actions runner); only the script and the
+  YAML wiring are tested.

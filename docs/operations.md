@@ -168,9 +168,10 @@ The Android app is a thin Capacitor shell around the same PWA; it is only needed
 Connect (weight from the scale app, steps/calories from Garmin). Details: `docs/android.md`.
 
 1. Get the APK: either from a GitHub release (push a tag `android-v1.0.0`; `android.yml`
-   attaches `sumlife-release.apk`, signed when the keystore secrets are set), or build it
-   locally with `pnpm android:build` → `android/dist/sumlife-debug.apk` (needs JDK 21 and the
-   Android SDK, see `docs/android.md`).
+   attaches `sumlife-<version>.apk`, e.g. `sumlife-1.0.0.apk`, release-signed with the keystore
+   secrets; without them it attaches `sumlife-<version>-debug.apk` and the release notes warn that
+   it is debug-signed), or build it locally with `pnpm android:build` →
+   `android/dist/sumlife-debug.apk` (needs JDK 21 and the Android SDK, see `docs/android.md`).
 2. Copy the APK to the phone (download link, USB or cloud drive), open it and allow
    "Installation aus unbekannten Quellen" for the app you opened it with.
 3. Start Sumlife, enter the server address (`https://sumlife.example.de`), sign in.
@@ -178,7 +179,8 @@ Connect (weight from the scale app, steps/calories from Garmin). Details: `docs/
    then choose the source per data type.
 
 Updates: install the newer APK over the old one. A release-signed APK cannot replace a
-debug-signed one (uninstall first; local data is re-synced from the server).
+debug-signed one (any file ending in `-debug.apk`): uninstall first; local data is re-synced from
+the server.
 
 ## Backups
 

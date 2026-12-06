@@ -24,9 +24,12 @@ Release signing: set `SUMLIFE_KEYSTORE_FILE`, `SUMLIFE_KEYSTORE_PASSWORD`, `SUML
 ## Release via GitHub
 
 Push a tag `android-v1.0.0` → `.github/workflows/android.yml` builds the APK and attaches it to
-a GitHub Release. Add the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` so every release is signed with the same key
-(otherwise the APK is debug-signed with a throwaway key and cannot update a previous install).
+a GitHub Release as `sumlife-<version>.apk` (e.g. `sumlife-1.0.0.apk`). Add the secrets
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD` so every release is signed with the same key. Without them the APK is
+debug-signed with a throwaway key and cannot update a previous install; it is then attached as
+`sumlife-<version>-debug.apk` and the release notes say so (ADR-0062,
+`android/scripts/release-asset.mjs`).
 
 Create a keystore once:
 

@@ -64,3 +64,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0059](0059-push-before-export.md) | Push pending changes before the server-built export; say what is still missing | Accepted | INT-EXPORT-SYNC |
 | [0060](0060-release-gated-on-ci.md) | Push the release image from ci.yml only after the checks and container e2e pass | Accepted | INT-RELEASE-GATE |
 | [0061](0061-restore-finds-volume-by-mount.md) | Find the data volume for a manual restore from the container's `/pb/pb_data` mount | Accepted | INT-RESTORE-VOLNAME |
+| [0062](0062-android-asset-names-signing.md) | Name the Android release asset `sumlife-<version>.apk`; mark debug-signed builds in the name and release body | Accepted | INT-APK-ASSET |

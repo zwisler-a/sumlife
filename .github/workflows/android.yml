@@ -2,7 +2,8 @@ name: Android APK
 
 # Builds the Capacitor shell (android/) on a tag `android-v<version>` and attaches the APK to a
 # GitHub Release. Signing: the release keystore comes from secrets; without them the APK is
-# debug-signed (installable, but updates need the same debug key → see docs/android.md).
+# debug-signed (installable, but updates need the same debug key → see docs/android.md) and is
+# attached as sumlife-<version>-debug.apk with a warning in the release body (ADR-0062).
 #
 # Secrets (all optional):
 #   ANDROID_KEYSTORE_BASE64   base64 of the release keystore (.jks)
@@ -74,9 +75,13 @@ jobs:
           SUMLIFE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           SUMLIFE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           SUMLIFE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          pnpm android:build
-          mv android/dist/sumlife-*.apk "android/dist/sumlife-${{ steps.version.outputs.name }}.apk"
+        run: pnpm android:build
+
+      # Release-signed → sumlife-<version>.apk; debug-signed → sumlife-<version>-debug.apk and a
+      # warning in the release body (ADR-0062).
+      - name: Name the release asset
+        id: asset
+        run: node android/scripts/release-asset.mjs android/dist "${{ steps.version.outputs.name }}"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -88,8 +93,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: Sumlife Android ${{ steps.version.outputs.name }}
-          files: android/dist/*.apk
-          body: |
-            Sumlife für Android (Health Connect). APK herunterladen und auf dem Handy installieren
-            („Installation aus unbekannten Quellen“ erlauben). Beim ersten Start die Adresse des
-            Sumlife-Servers eingeben.
+          files: android/dist/${{ steps.asset.outputs.asset }}
+          body_path: ${{ steps.asset.outputs.body_path }}
