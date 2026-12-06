@@ -816,3 +816,21 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     still registers a new member).
   - ADR: ADR-0042 (`0042-registration-invite-before-email.md`).
 - Known gaps: an invite holder can still test whether one address is registered (intended).
+
+## Integrator fix pass — Web Push endpoint SSRF
+- Status: done
+- Fixes:
+  - Any `https://` push endpoint was accepted, so a member could make the cron and
+    `POST /api/sumlife/push/test` POST to an internal host and read 2xx/failure from `{ sent, failed }`
+    (blind SSRF). `server/pb_hooks/lib/push.js` now only accepts
+    `https://<push service>[:443]/…` with the host on an allowlist (`fcm.googleapis.com`,
+    `*.push.services.mozilla.com`, `*.notify.windows.com`, `web.push.apple.com`), no user info.
+    The check runs on subscribe (400 `invalid_endpoint`) and again before each send. A stored
+    subscription that fails it is deleted and never contacted. `PUSH_ALLOW_HTTP=1` (e2e mock)
+    still accepts any host.
+  - Tests: `server/tests/push-endpoint.test.ts` (allowed services; internal IPs, nip.io,
+    other ports, look-alike names, user info, trailing dot rejected; subscribe validation;
+    a stored internal endpoint is not sent to and is dropped).
+  - ADR: ADR-0043 (`0043-push-endpoint-allowlist.md`). ADR-0030 and `docs/operations.md` updated.
+- Known gaps: `$http.send` follows redirects (Go default client, no option to turn it off). Only the
+  allowlisted push services could redirect, so the residual risk is accepted (ADR-0043).

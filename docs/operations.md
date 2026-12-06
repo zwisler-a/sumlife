@@ -129,7 +129,7 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | `GEMINI_MOCK` | unset | `1` forces mocked AI answers (tests). |
 | `OFF_MOCK` | unset | `1` answers Open Food Facts lookups from recorded fixtures (tests only). |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | empty | Web Push keys (T13). Generate with `pnpm vapid`; empty → reminders off. See "Push notifications". |
-| `PUSH_ALLOW_HTTP` | unset | `1` accepts plain-http push endpoints (tests with a mock push service only). |
+| `PUSH_ALLOW_HTTP` | unset | `1` accepts plain-http push endpoints on any host (tests with a mock push service only). Unset, only the browser push services' hosts are accepted (ADR-0043). |
 | `AI_RATE_LIMIT_PER_MINUTE` | `10` | AI requests (photo/label/text) per user and minute; protects the Gemini free tier. |
 | `GEMINI_API_BASE` | Google endpoint | Override the Gemini REST base URL (proxies, tests). |
 | `RECIPE_IMPORT_ALLOW_PRIVATE` | unset | `1` lets recipe import fetch private/loopback addresses. Tests only — keep unset in production (SSRF protection). |

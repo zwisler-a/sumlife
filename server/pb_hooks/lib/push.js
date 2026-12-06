@@ -48,9 +48,55 @@ function randomBytes(n) {
   return out;
 }
 
-/** Plain http endpoints are only accepted with PUSH_ALLOW_HTTP=1 (tests with a mock service). */
+/**
+ * Test mode (PUSH_ALLOW_HTTP=1, e2e mock push service only): plain http and any host are
+ * accepted. Never set in production.
+ */
 function allowHttp() {
   return $os.getenv('PUSH_ALLOW_HTTP') === '1';
+}
+
+/**
+ * Hosts of the browser push services (ADR-0043). Only these receive server-side POSTs, so a
+ * member cannot point the cron or /push/test at an internal host (SSRF).
+ * Exact names, and suffixes (leading dot) that match any subdomain.
+ */
+const PUSH_SERVICE_HOSTS = [
+  'fcm.googleapis.com', // Chrome, Edge (Android), Samsung Internet, Opera, Brave
+  '.push.services.mozilla.com', // Firefox (updates.push.services.mozilla.com)
+  '.notify.windows.com', // Edge on Windows (WNS, e.g. wns2-par02p.notify.windows.com)
+  'web.push.apple.com', // Safari / iOS home screen apps
+];
+
+/** True when `host` (lowercase) is one of PUSH_SERVICE_HOSTS or a subdomain of a suffix entry. */
+function isPushServiceHost(host) {
+  for (const entry of PUSH_SERVICE_HOSTS) {
+    if (entry.charAt(0) === '.') {
+      const label = host.slice(0, host.length - entry.length);
+      if (
+        host.length > entry.length &&
+        host.endsWith(entry) &&
+        /^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(label)
+      ) {
+        return true;
+      }
+    } else if (host === entry) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Checks a push endpoint URL. Production: `https://<push service host>[:443]/<path>`, no user
+ * info, no other port. With `testMode` (PUSH_ALLOW_HTTP=1): any http(s) URL.
+ */
+function isAllowedEndpoint(endpoint, testMode) {
+  if (typeof endpoint !== 'string' || !endpoint || endpoint.length > 2000) return false;
+  if (testMode) return /^https?:\/\/[^/\s]+\/\S*$/i.test(endpoint);
+  const m = /^https:\/\/([a-z0-9.-]+)(?::443)?\/[^\s]*$/i.exec(endpoint);
+  if (!m) return false;
+  return isPushServiceHost(m[1].toLowerCase());
 }
 
 /**
@@ -62,10 +108,7 @@ function validateSubscription(body) {
   const schedule = lib('pushSchedule');
   const b = body || {};
   const endpoint = typeof b.endpoint === 'string' ? b.endpoint.trim() : '';
-  const pattern = allowHttp() ? /^https?:\/\/[^/\s]+\/\S*$/i : /^https:\/\/[^/\s]+\/\S*$/i;
-  if (!endpoint || endpoint.length > 2000 || !pattern.test(endpoint)) {
-    return { error: 'invalid_endpoint' };
-  }
+  if (!isAllowedEndpoint(endpoint, allowHttp())) return { error: 'invalid_endpoint' };
   const keys = b.keys || {};
   try {
     const p256dh = crypto.base64UrlDecode(String(keys.p256dh || ''));
@@ -128,6 +171,16 @@ function plain(record) {
 function sendToSubscription(app, record, payload, vapid, nowMs) {
   const crypto = lib('pushCrypto');
   const sub = plain(record);
+  // Subscriptions stored before the host allowlist (or with a since-removed host) are never
+  // contacted; they cannot be fixed by retrying, so they are dropped like a gone subscription.
+  if (!isAllowedEndpoint(sub.endpoint, allowHttp())) {
+    try {
+      app.delete(record);
+    } catch {
+      // already gone
+    }
+    return { ok: false, status: 0, gone: true, error: 'endpoint not allowed' };
+  }
   let request;
   try {
     request = crypto.buildPushRequest(sub, payload, vapid, nowMs, randomBytes);
@@ -424,6 +477,9 @@ module.exports = {
   ERRORS,
   vapidConfig,
   randomBytes,
+  PUSH_SERVICE_HOSTS,
+  isPushServiceHost,
+  isAllowedEndpoint,
   validateSubscription,
   upsertSubscription,
   removeSubscription,

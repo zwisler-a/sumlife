@@ -45,3 +45,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0039](0039-save-meal-from-heute.md) | Save a meal as a template from its Heute meal section | Accepted | INT-DB5 |
 | [0041](0041-login-rate-limits.md) | Switch on PocketBase rate limits for logins, registration and share links | Accepted | INT-BRUTEFORCE |
 | [0042](0042-registration-invite-before-email.md) | Check the invite before the email on registration (no account enumeration) | Accepted | INT-ENUM |
+| [0043](0043-push-endpoint-allowlist.md) | Only send Web Push to an allowlist of browser push-service hosts | Accepted | INT-SSRF-PUSH |

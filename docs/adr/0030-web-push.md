@@ -40,7 +40,8 @@ showed it has BigInt (100k P-256 mulmods ≈ 50 ms), typed arrays, `$http.send` 
   current account), `POST /push/unsubscribe`, `POST /push/test`; superuser
   `POST /admin/push/run { now?, owner? }` for operations and deterministic tests. These are
   additive contract extensions. Endpoints must be `https://` unless `PUSH_ALLOW_HTTP=1`
-  (e2e mock push service) — limits SSRF from authenticated users.
+  (e2e mock push service) — limits SSRF from authenticated users. Tightened by ADR-0043: only
+  known push-service hosts are accepted.
 - **Service worker**: `apps/web/public/push-sw.js`, loaded via Workbox `importScripts`; shows
   `{ title, body, url, tag }` and on click navigates/focuses an open window or opens one; only
   same-origin paths are followed.
