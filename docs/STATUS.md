@@ -234,7 +234,43 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Status: todo
 
 ## T10 — Account data & admin
-- Status: todo
+- Status: done
+- Summary:
+  - Server (`pb_hooks/export.pb.js`, `pb_hooks/account.pb.js`, `lib/account.js`):
+    `GET /api/sumlife/export?format=json|csv` — JSON document (`format: 'sumlife-export'`,
+    `version: 1`, user summary, every owned collection) or a ZIP with one CSV per collection
+    (pure-JS stored ZIP writer, RFC 4180 CSV); soft-deleted records, push keys and share tokens
+    left out. `POST /account/delete { password }` — password check, transactional deletion of all
+    owned records (incl. soft-deleted) and the user; admin leaving → longest-standing member
+    becomes admin, empty household deleted. Admin only, same household:
+    `DELETE /household/members/{id}` and `POST /household/members/{id}/reset-password` →
+    `{ password }` (12 chars, shown once, ends the member's sessions). German errors with codes.
+  - Shared: `apiPaths.householdMember*`, `resetPasswordResponseSchema`, `accountExportSchema`.
+  - Web (`features/account`): Einstellungen → **Konto & Daten** (`/einstellungen/konto`): export
+    JSON / CSV-ZIP download (warns about unsynced changes), password change (re-auth after
+    change), account deletion with password dialog → sign-out (local DB removed) → /login.
+    **Mitglieder verwalten** (`/einstellungen/haushalt/mitglieder`, linked from Haushalt for
+    admins): reset password with one-time display + copy, remove member with confirmation.
+  - `docs/operations.md`: first start, superuser, household admin tasks, env vars, backups
+    (PocketBase auto backups, manual/API, volume copy), restore, updating.
+  - Tests: server unit (`server/tests/account.test.ts`: CSV, UTF-8, CRC-32 vs zlib, ZIP reader,
+    export document, temp passwords, deletion/promotion and member checks on a fake app), shared
+    contract tests, web unit (`features/account/account.test.tsx`), e2e `account.spec.ts`
+    (UI export JSON+CSV contains created data and nothing of others; UI delete with wrong/right
+    password and server check of every collection, token revoked, local DB removed; admin
+    promotion; admin reset → member logs in with temp password on a fresh device and changes it;
+    admin removes member with data; authorization 401/403/404/400).
+- Notes for later tasks:
+  - New collections with an `owner` field: add them to `OWNED_COLLECTIONS` in
+    `server/pb_hooks/lib/account.js` and to `OWNED` in `e2e/account.spec.ts`, otherwise export
+    and explicit deletion miss them.
+  - T17: `docs/operations.md` holds the admin/backup part; extend rather than replace.
+- ADRs: `pending-T10-account-export-deletion-members.md` (also adds the two member routes to the
+  architecture route table).
+- Known gaps: export reflects the server state only (unsynced local changes are warned about, not
+  included). Backup/restore steps verified against PocketBase docs, not on the real VPS
+  (`docs/human-verification.md`). No brute-force limit on the delete-password check beyond
+  PocketBase's global rate limiter settings.
 
 ## T11 — AI logging UI
 - Status: todo
