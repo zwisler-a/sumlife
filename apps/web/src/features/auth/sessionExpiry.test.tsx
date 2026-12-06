@@ -93,6 +93,19 @@ describe('sign-out from the settings', () => {
     await waitFor(async () => expect(await dbExists(USER)).toBe(false));
   });
 
+  it('pushes first and signs out without asking when the push uploads everything', async () => {
+    const user = userEvent.setup();
+    await signInWithUnsyncedEntry();
+    const flush = vi.spyOn(sessionManager(), 'pushAndCountUnsynced').mockResolvedValue(0);
+    const router = renderAt('/einstellungen');
+
+    await user.click(await screen.findByRole('button', { name: 'Abmelden' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(flush).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    flush.mockRestore();
+  });
+
   it('signs out without asking when nothing is unsynced', async () => {
     const user = userEvent.setup();
     signInForTest({ id: USER });

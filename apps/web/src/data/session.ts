@@ -138,6 +138,26 @@ export class SessionManager {
     return counts.reduce((sum, n) => sum + n, 0);
   }
 
+  /**
+   * Before an explicit sign-out (ADR-0045): tries to push the pending changes now, waiting at most
+   * `timeoutMs`, then returns what is still unsynced. Offline, with a failing push or with
+   * unfinished AI queue items the result stays above 0 and the UI must confirm before `purge()`.
+   */
+  async pushAndCountUnsynced(timeoutMs = 5000): Promise<number> {
+    const session = this.current;
+    if (!session) return 0;
+    if ((await this.unsyncedCount()) === 0) return 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      session.engine.push(),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, timeoutMs);
+      }),
+    ]);
+    clearTimeout(timer);
+    return this.unsyncedCount();
+  }
+
   private open(userId: string): void {
     const session = this.factory(userId);
     this.current = session;
@@ -202,7 +222,8 @@ export function initDataSession(pb: PocketBase): SessionManager {
 
 /**
  * Explicit sign-out: clears the auth store, stops syncing and deletes the local databases.
- * Unsynced changes are lost — callers confirm first when `unsyncedCount()` is above 0.
+ * Unsynced changes are lost — callers call `pushAndCountUnsynced()` first and confirm when it
+ * is above 0 (ADR-0044, ADR-0045).
  */
 export async function signOut(pb: PocketBase): Promise<void> {
   pb.authStore.clear();

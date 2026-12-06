@@ -4,6 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 import { dbName } from './db';
 import { SessionManager, createSession } from './session';
 import { FakeRemote, FakeServer, logEntryInput } from './testing';
+import { RemoteError } from './remote';
 import { SyncStatusIndicator } from '../app/SyncStatusIndicator';
 
 async function exists(name: string) {
@@ -65,6 +66,41 @@ describe('SessionManager', () => {
     expect(await m.get()!.db.ai_queue.count()).toBe(1);
     await m.get()!.engine.syncNow();
     expect(server.data.get('log_entries')?.has(entry.id)).toBe(true);
+    await m.purge();
+  });
+
+  it('pushes pending changes before sign-out so nothing is lost and no confirmation is needed', async () => {
+    const server = new FakeServer();
+    const m = manager(server);
+    await m.setUser('sessionuser0006');
+    const entry = await m.get()!.repo('log_entries').put(logEntryInput());
+    expect(await m.unsyncedCount()).toBe(1);
+
+    expect(await m.pushAndCountUnsynced()).toBe(0);
+    expect(server.data.get('log_entries')?.has(entry.id)).toBe(true);
+    await m.purge();
+    expect(await m.pushAndCountUnsynced()).toBe(0); // nothing open
+  });
+
+  it('still reports unsynced changes when the pre-sign-out push fails or hangs', async () => {
+    const server = new FakeServer();
+    const remote = new FakeRemote(server, 'sessionuser0007');
+    remote.online = false; // network error on every request
+    const m = new SessionManager((userId) => createSession(userId, remote));
+    await m.setUser('sessionuser0007');
+    await m.get()!.repo('log_entries').put(logEntryInput());
+    expect(await m.pushAndCountUnsynced()).toBe(1);
+
+    // a push that never answers is bounded by the timeout
+    remote.online = true;
+    let fail!: (error: Error) => void;
+    const hanging = new Promise<never>((_, reject) => {
+      fail = reject;
+    });
+    vi.spyOn(remote, 'create').mockReturnValue(hanging);
+    vi.spyOn(remote, 'update').mockReturnValue(hanging);
+    expect(await m.pushAndCountUnsynced(50)).toBe(1);
+    fail(new RemoteError('network', 'Failed to fetch')); // let the engine stop cleanly
     await m.purge();
   });
 

@@ -857,3 +857,18 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - ADR: ADR-0044 (`0044-keep-local-data-on-rejected-session.md`).
 - Known gaps: if a different user signs in before the original user, the kept unsynced entries
   are deleted (by design, ADR-0044).
+
+## Integrator fix pass — sign-out data clearing (push first)
+- Status: done
+- Fixes:
+  - Settings → Abmelden now pushes pending changes first (`SessionManager.pushAndCountUnsynced()`,
+    at most 5 s) and only then counts what is still unsynced. Nothing left → signed out without a
+    dialog; something left (offline, push failing, AI queue items) → "Trotzdem abmelden?" with the
+    remaining count. `signOut()` docstring now points callers to `pushAndCountUnsynced()`.
+  - Tests: `apps/web/src/data/session.test.tsx` (push before sign-out uploads the entry and returns
+    0; offline or hanging push still reports 1, bounded by the timeout),
+    `apps/web/src/features/auth/sessionExpiry.test.tsx` (Settings calls the push first and signs
+    out without a dialog when it succeeds; existing confirm/cancel tests unchanged),
+    `e2e/session-expiry.spec.ts` (offline sign-out still asks first).
+  - ADR: ADR-0045 (`0045-push-before-sign-out.md`).
+- Known gaps: queued AI photos cannot be flushed before sign-out; they always need confirmation.

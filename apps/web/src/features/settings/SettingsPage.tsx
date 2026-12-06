@@ -78,10 +78,15 @@ export default function SettingsPage() {
     void navigate('/login', { replace: true });
   };
   const requestSignOut = async () => {
-    // Unsynced changes would be deleted with the local database (ADR-0044): confirm first.
-    const count = await sessionManager().unsyncedCount();
-    if (count > 0) setUnsynced(count);
-    else await signOutNow();
+    // Unsynced changes would be deleted with the local database (ADR-0044). Push them first;
+    // whatever is still unsynced afterwards (offline, failing push, AI queue) needs a
+    // confirmation (ADR-0045).
+    setBusy(true);
+    const count = await sessionManager().pushAndCountUnsynced();
+    if (count > 0) {
+      setBusy(false);
+      setUnsynced(count);
+    } else await signOutNow();
   };
 
   return (
@@ -107,7 +112,12 @@ export default function SettingsPage() {
           {user && (
             <p className="text-sm text-muted">{t('settings.signedInAs', { email: user.email })}</p>
           )}
-          <Button variant="secondary" loading={busy} onClick={() => void requestSignOut()}>
+          <Button
+            variant="secondary"
+            loading={busy && unsynced === null}
+            disabled={busy}
+            onClick={() => void requestSignOut()}
+          >
             {t('auth.logout')}
           </Button>
         </div>
