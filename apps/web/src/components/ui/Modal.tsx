@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../../i18n';
 import { cn } from './cn';
+import { registerOpenModal } from './openModals';
 
 export type ModalProps = {
   open: boolean;
@@ -38,6 +39,11 @@ export function Modal({
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    return registerOpenModal();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

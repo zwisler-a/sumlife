@@ -139,4 +139,104 @@ describe('Toast', () => {
     expect(screen.queryByText('Eintrag gelöscht')).not.toBeInTheDocument();
     vi.useRealTimers();
   });
+
+  function LogHarness() {
+    const toast = useToast();
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Hinzufügen
+        </button>
+        <button
+          type="button"
+          onClick={() => toast.show({ message: '„Apfel“ eingetragen', variant: 'success' })}
+        >
+          Apfel loggen
+        </button>
+        <button
+          type="button"
+          onClick={() => toast.show({ message: '„Banane“ eingetragen', variant: 'success' })}
+        >
+          Banane loggen
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            toast.show({
+              message: 'Eintrag gelöscht',
+              action: { label: 'Rückgängig', onAction: () => {} },
+            })
+          }
+        >
+          Löschen
+        </button>
+        <Sheet open={open} onClose={() => setOpen(false)} title="Hinzufügen">
+          <p>Zuletzt</p>
+        </Sheet>
+      </>
+    );
+  }
+
+  function toastStack() {
+    return screen.getByText('„Apfel“ eingetragen').closest('[aria-live]') as HTMLElement;
+  }
+
+  it('moves the toast stack to the top while a sheet is open and back when it closes', async () => {
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <LogHarness />
+      </ToastProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Apfel loggen' }));
+    expect(toastStack()).toHaveAttribute('data-placement', 'bottom');
+    expect(toastStack().className).toContain('bottom-24');
+
+    await user.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    expect(screen.getByRole('dialog', { name: 'Hinzufügen' })).toBeInTheDocument();
+    expect(toastStack()).toHaveAttribute('data-placement', 'top');
+    expect(toastStack().className).not.toContain('bottom-24');
+    expect(toastStack().className).toContain('top-');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(toastStack()).toHaveAttribute('data-placement', 'bottom');
+  });
+
+  it('shows one confirmation after quick repeat logs but keeps undo toasts', async () => {
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <LogHarness />
+      </ToastProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Löschen' }));
+    await user.click(screen.getByRole('button', { name: 'Banane loggen' }));
+    await user.click(screen.getByRole('button', { name: 'Apfel loggen' }));
+    expect(screen.queryByText('„Banane“ eingetragen')).not.toBeInTheDocument();
+    expect(screen.getByText('„Apfel“ eingetragen')).toBeInTheDocument();
+    expect(screen.getByText('Eintrag gelöscht')).toBeInTheDocument();
+    expect(screen.getAllByRole('status')).toHaveLength(2);
+  });
+
+  it('does not restart the countdown when the stack moves', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(
+      <ToastProvider>
+        <LogHarness />
+      </ToastProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Apfel loggen' }));
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    await user.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    act(() => {
+      vi.advanceTimersByTime(2100);
+    });
+    expect(screen.queryByText('„Apfel“ eingetragen')).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
 });

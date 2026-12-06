@@ -1076,3 +1076,20 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes, run in a clean worktree because main still has
     the unrelated uncommitted recipe-import and onboarding changes.
 - Known gaps: none for this area.
+
+## Integrator fix pass — Logging flow toast overlap
+- Status: done
+- Fixes:
+  - In the repeat-logging path the "„Apfel“ eingetragen" toast (fixed `bottom-24`, `z-[60]`)
+    covered the add sheet's "Zuletzt" heading and first recent entry, and two quick logs stacked
+    two toasts over Heute. `Modal` (Sheet, Dialog) now registers in `components/ui/openModals.ts`;
+    while a modal is open `ToastProvider` places the stack at the top edge (`data-placement="top"`),
+    otherwise at `bottom-24`. A new plain confirmation replaces older plain confirmations; undo
+    and error toasts stay. A toast's countdown no longer restarts when the provider re-renders.
+  - Tests: `ui.test.tsx` checks that the stack moves to the top while a sheet is open and back
+    after it closes, that two quick confirmations leave one toast while an undo toast stays, and
+    that opening a sheet does not extend a toast's 5 s countdown.
+  - ADR-0054.
+  - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes, run in a clean worktree because main has other
+    uncommitted work (onboarding, recipe import).
+- Known gaps: none for this area.

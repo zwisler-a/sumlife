@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { cn } from './cn';
+import { useAnyModalOpen } from './openModals';
 
 export type ToastOptions = {
   message: string;
@@ -40,9 +41,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const show = useCallback((options: ToastOptions) => {
     const id = nextId.current++;
-    setToasts((list) => [...list, { ...options, id }]);
+    // A new plain confirmation replaces older plain confirmations, so quick repeat logging
+    // shows one toast instead of a growing stack. Toasts with an action (undo) and errors stay.
+    setToasts((list) => [
+      ...(isPlainConfirmation(options) ? list.filter((t) => !isPlainConfirmation(t)) : list),
+      { ...options, id },
+    ]);
     return id;
   }, []);
+  // While a sheet or dialog is open, the stack moves to the top edge so it does not cover the
+  // sheet's content (ADR-0054).
+  const modalOpen = useAnyModalOpen();
 
   const value = useMemo(() => ({ show, dismiss }), [show, dismiss]);
 
@@ -51,7 +60,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex flex-col items-center gap-2 px-4"
+        data-placement={modalOpen ? 'top' : 'bottom'}
+        className={cn(
+          'pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-4',
+          modalOpen ? 'top-[calc(env(safe-area-inset-top)+0.75rem)]' : 'bottom-24',
+        )}
       >
         {toasts.map((toast) => (
           <ToastView key={toast.id} toast={toast} onDismiss={() => dismiss(toast.id)} />
@@ -61,11 +74,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
+function isPlainConfirmation(toast: ToastOptions): boolean {
+  return !toast.action && toast.variant !== 'error';
+}
+
 function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => void }) {
+  // Keep the timer stable across re-renders (e.g. when the stack moves to the top), so moving
+  // a toast does not restart its countdown.
+  const onDismissRef = useRef(onDismiss);
   useEffect(() => {
-    const timer = setTimeout(onDismiss, toast.duration ?? DEFAULT_TOAST_DURATION);
+    onDismissRef.current = onDismiss;
+  }, [onDismiss]);
+  useEffect(() => {
+    const timer = setTimeout(
+      () => onDismissRef.current(),
+      toast.duration ?? DEFAULT_TOAST_DURATION,
+    );
     return () => clearTimeout(timer);
-  }, [toast.duration, onDismiss]);
+  }, [toast.duration]);
 
   return (
     <div
