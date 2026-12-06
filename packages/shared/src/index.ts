@@ -10,3 +10,4 @@ export * from './sync';
 export * from './targets';
 export * from './search';
 export * from './trends';
+export * from './recipes';

@@ -11,6 +11,8 @@ import { settings } from './settings';
 import { search } from './search';
 import { weight } from './weight';
 import { insights } from './insights';
+import { foods } from './foods';
+import { recipes } from './recipes';
 
 export const de = {
   common,
@@ -25,6 +27,8 @@ export const de = {
   search,
   weight,
   insights,
+  foods,
+  recipes,
 } as const;
 
 export type Messages = typeof de;
