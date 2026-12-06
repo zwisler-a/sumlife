@@ -171,7 +171,7 @@ export function AiItemView({
       image={image instanceof Blob ? image : undefined}
       date={ctx.date ?? toLocalDate()}
       meal={meal}
-      inputMethod={item.kind === 'text' ? 'text' : 'photo'}
+      inputMethod={item.kind === 'text' ? (ctx.input === 'voice' ? 'voice' : 'text') : 'photo'}
       onConfirmed={(saved) => {
         void (session ? removeAiItem(session.db, item.id) : Promise.resolve()).then(() =>
           onLogged(saved),

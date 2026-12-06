@@ -51,6 +51,16 @@ const SETTINGS_LINKS: {
     label: () => t('activity.settings.link'),
     hint: () => t('activity.settings.linkHint'),
   },
+  {
+    to: '/einstellungen/trainingstage',
+    label: () => t('trainingDays.settingsLink'),
+    hint: () => t('trainingDays.settingsLinkHint'),
+  },
+  {
+    to: '/einstellungen/teilen',
+    label: () => t('share.settingsLink'),
+    hint: () => t('share.settingsLinkHint'),
+  },
 ];
 
 export default function SettingsPage() {

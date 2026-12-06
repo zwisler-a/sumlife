@@ -24,6 +24,10 @@ import { quality } from './quality';
 import { healthConnect } from './healthConnect';
 import { push } from './push';
 import { activity } from './activity';
+import { trainingDays } from './trainingDays';
+import { voice } from './voice';
+import { imports } from './imports';
+import { share } from './share';
 
 export const de = {
   common,
@@ -51,6 +55,10 @@ export const de = {
   healthConnect,
   push,
   activity,
+  trainingDays,
+  voice,
+  imports,
+  share,
 } as const;
 
 export type Messages = typeof de;

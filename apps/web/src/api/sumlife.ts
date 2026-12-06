@@ -43,6 +43,20 @@ import {
   type PushSubscribeRequest,
   type PushTestResponse,
 } from '@sumlife/shared';
+import {
+  recipeUrlImportRequestSchema,
+  recipeUrlImportResponseSchema,
+  shareLinkCreateRequestSchema,
+  shareLinkCreatedSchema,
+  shareLinkSchema,
+  shareReportSchema,
+  type RecipeUrlImportRequest,
+  type RecipeUrlImportResponse,
+  type ShareLinkCreateRequest,
+  type ShareLinkCreated,
+  type ShareLinkRecord,
+  type ShareReport,
+} from '@sumlife/shared';
 import { ClientResponseError, type SendOptions } from 'pocketbase';
 import type { z } from 'zod';
 import { pb } from './pocketbase';
@@ -242,4 +256,50 @@ export async function deletePushSubscription(endpoint: string): Promise<void> {
 /** POST /api/sumlife/push/test — test notification to all own devices. */
 export function sendTestPush(): Promise<PushTestResponse> {
   return sumlifeRequest(apiPaths.pushTest, pushTestResponseSchema, { method: 'POST' });
+}
+
+// ---------------------------------------------------------------- Release 3 (T16)
+
+/** POST /api/sumlife/share-links — creates a time-limited read-only report link. */
+export function createShareLink(body: ShareLinkCreateRequest): Promise<ShareLinkCreated> {
+  const parsed = shareLinkCreateRequestSchema.parse(body);
+  return sumlifeRequest(apiPaths.shareLinks, shareLinkCreatedSchema, {
+    method: 'POST',
+    body: parsed,
+    requestKey: null,
+  });
+}
+
+/** GET /api/sumlife/share/:token — the report behind a share link (no auth needed). */
+export function fetchShareReport(token: string, signal?: AbortSignal): Promise<ShareReport> {
+  return sumlifeRequest(apiPaths.share(token), shareReportSchema, {
+    method: 'GET',
+    requestKey: null,
+    signal,
+  });
+}
+
+/** Own share links (collection API: list = owner), newest first. */
+export async function listShareLinks(userId: string): Promise<ShareLinkRecord[]> {
+  const records = await pb.collection('share_links').getFullList({
+    filter: pb.filter('owner = {:id}', { id: userId }),
+    sort: '-created',
+    requestKey: null,
+  });
+  return records.map((r) => shareLinkSchema.parse(r));
+}
+
+/** Revokes a share link (deletes it; the URL answers 404 afterwards). */
+export async function revokeShareLink(id: string): Promise<void> {
+  await pb.collection('share_links').delete(id, { requestKey: null });
+}
+
+/** POST /api/sumlife/import/recipe-url — recipe draft from a page's schema.org JSON-LD. */
+export function importRecipeFromUrl(url: string): Promise<RecipeUrlImportResponse> {
+  const body: RecipeUrlImportRequest = recipeUrlImportRequestSchema.parse({ url });
+  return sumlifeRequest(apiPaths.importRecipeUrl, recipeUrlImportResponseSchema, {
+    method: 'POST',
+    body,
+    requestKey: null,
+  });
 }

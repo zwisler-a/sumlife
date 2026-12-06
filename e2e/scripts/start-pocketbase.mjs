@@ -52,6 +52,8 @@ if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
   env.VAPID_SUBJECT = 'mailto:e2e@sumlife.invalid';
 }
 env.PUSH_ALLOW_HTTP = '1';
+// T16: recipe import tests serve their pages from a local HTTP server (127.0.0.1).
+env.RECIPE_IMPORT_ALLOW_PRIVATE = '1';
 const quiet = process.env.E2E_PB_LOG === '1' ? 'inherit' : 'ignore';
 
 const cleanup = () => {

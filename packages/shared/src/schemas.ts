@@ -132,6 +132,13 @@ export const profileSchema = z.object({
   water_goal_ml: z.number().nonnegative().default(0),
   /** T12: diet preferences and avoided allergens (see flags.ts); null = none. */
   diet_prefs: z.array(z.string()).nullable().default(null),
+  /** T16: separate targets for training and rest days (NUT-9). Defaults to off. */
+  training_days: z.boolean().default(false),
+  /** T16: manual day types by local date; null = none (automatic everywhere). */
+  day_type_overrides: z
+    .record(z.string(), z.enum(['training', 'rest']))
+    .nullable()
+    .default(null),
 });
 
 export const dayTypeSchema = z.enum(['all', 'training', 'rest']);

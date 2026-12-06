@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import {
   addDays,
+  dayTypeFor,
   startOfWeek,
   toLocalDate,
   weeklySummary,
   type WeeklySummary,
 } from '@sumlife/shared';
 import { useLiveRecords } from '../../data';
+import { useDayTargetContext } from '../training-days/useDayType';
 
 /** How far back log dates are read for the streak (a streak longer than this is capped). */
 const STREAK_LOOKBACK_DAYS = 400;
@@ -34,9 +36,10 @@ export function useWeeklySummary(date: string, today: string = toLocalDate()) {
   const entries = result?.weekStart === weekStart ? result.rows : undefined;
   const targets = useLiveRecords('targets', (repo) => repo.query(), []);
   const weights = useLiveRecords('weight_entries', (repo) => repo.query(), []);
+  const dayCtx = useDayTargetContext();
 
   return useMemo<WeeklySummary | undefined>(() => {
-    if (!entries || !targets || !weights) return undefined;
+    if (!entries || !targets || !weights || !dayCtx) return undefined;
     return weeklySummary({
       date: weekStart,
       entries,
@@ -44,6 +47,7 @@ export function useWeeklySummary(date: string, today: string = toLocalDate()) {
       weights,
       loggedDates: entries.map((e) => e.date),
       today,
+      dayType: (d) => dayTypeFor(d, dayCtx),
     });
-  }, [entries, targets, weights, weekStart, today]);
+  }, [entries, targets, weights, weekStart, today, dayCtx]);
 }

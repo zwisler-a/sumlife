@@ -12,7 +12,7 @@
  */
 import { addDays, dateRange, startOfWeek, toLocalDate } from './dates';
 import { macroEnergySplit, sumNutrients } from './nutrition';
-import { targetForDate } from './targets';
+import { targetForDay, type TrainingDayType } from './dayType';
 import type { NutrientSet } from './types';
 
 const DAY_MS = 86_400_000;
@@ -276,6 +276,8 @@ export function weeklySummary(input: {
   weights?: readonly (WeightPoint & { deleted?: boolean })[];
   loggedDates?: Iterable<string>;
   today?: string;
+  /** T16 (NUT-9): day type per date when training/rest-day targets are on. */
+  dayType?: (date: string) => TrainingDayType | null;
 }): WeeklySummary {
   const today = input.today ?? toLocalDate();
   const weekStart = startOfWeek(input.date);
@@ -286,7 +288,7 @@ export function weeklySummary(input: {
 
   const days: DaySummary[] = dates.map((date) => {
     const dayEntries = inWeek.filter((e) => e.date === date);
-    const target = targetForDate(input.targets, date);
+    const target = targetForDay(input.targets, date, input.dayType?.(date) ?? null);
     return {
       date,
       logged: dayEntries.length > 0,

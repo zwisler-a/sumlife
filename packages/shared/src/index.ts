@@ -19,3 +19,7 @@ export * from './micros';
 export * from './quality';
 export * from './healthConnect';
 export * from './activity';
+export * from './dayType';
+export * from './weightCsv';
+export * from './recipeImport';
+export * from './share';

@@ -187,6 +187,8 @@ export const shareLinkCreateRequestSchema = z.object({
   from_date: localDateSchema,
   to_date: localDateSchema,
   days_valid: z.number().int().positive().max(365),
+  /** T16: IANA time zone of the creating device (workout dates for training days). */
+  tz: z.string().max(100).optional(),
 });
 export type ShareLinkCreateRequest = z.infer<typeof shareLinkCreateRequestSchema>;
 export const shareLinkCreateResponseSchema = z.object({ url: z.string() });
