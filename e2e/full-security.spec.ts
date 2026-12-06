@@ -268,9 +268,17 @@ test.describe('security: other collections', () => {
   test('push_subscriptions: never visible or removable by others', async () => {
     const [a, b] = await Promise.all([createUser(), createUser()]);
     const sub = pushSubscription();
-    expect((await api('/api/sumlife/push/subscribe', { token: a.token, body: sub })).status).toBe(
-      204,
-    );
+    const subscribed = await api('/api/sumlife/push/subscribe', { token: a.token, body: sub });
+    if (subscribed.status === 503) {
+      // server without VAPID keys (e.g. the CI container): store the subscription directly
+      const direct = await api('/api/collections/push_subscriptions/records', {
+        token: await superuserToken(),
+        body: { owner: a.id, endpoint: sub.endpoint, keys: sub.keys, tz: sub.tz },
+      });
+      expect(direct.status, JSON.stringify(direct.body)).toBe(200);
+    } else {
+      expect(subscribed.status).toBe(204);
+    }
     const own = await api('/api/collections/push_subscriptions/records', { token: a.token });
     const [id] = idsOf(own);
     expect(id).toBeTruthy();

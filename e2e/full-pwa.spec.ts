@@ -54,7 +54,7 @@ test.describe('PWA audit', () => {
     const href = await page.locator('link[rel="manifest"]').getAttribute('href');
     const res = await request.get(href!);
     expect(res.ok()).toBe(true);
-    expect(res.headers()['content-type']).toMatch(/application\/manifest\+json|json/);
+    expect(res.headers()['content-type']).toMatch(/^application\/manifest\+json/);
     const manifest = (await res.json()) as Manifest;
     expect(manifest).toMatchObject({
       name: 'Sumlife',

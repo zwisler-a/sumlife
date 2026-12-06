@@ -2,6 +2,38 @@
 
 Things agents could not verify without a person or physical device. Format: `- [ ] <task id>: <what to check> — <how>`
 
+## Final checklist for the owner (T17)
+
+Everything below was built and tested with mocks, fakes and headless Chromium. Work through this
+list once, in this order; the detailed per-task items further down say exactly how.
+
+**1. Server**
+- [ ] T17: Deploy the image on the VPS behind HTTPS (`docs/operations.md` → Deploy with Docker), create the superuser, enable auto backups, check `/api/health`; restart the container and confirm data survives.
+- [ ] T17: Add the real secrets to `.env` on the server — `GEMINI_API_KEY` and the VAPID keys (`pnpm vapid`) — and restart. Signed in, `GET /api/sumlife/ping` must show `"gemini_mock": false`.
+
+**2. PWA install (Android phone)**
+- [ ] T17: Chrome on Android → open the server URL → register (first account = admin) → onboarding step "Sumlife installieren" → "App installieren" opens the native dialog; the app starts standalone from the home screen icon (green theme colour, no browser bar).
+- [ ] T17: Flight mode → open the installed app → Heute shows your entries; log a food from "Zuletzt"; flight mode off → the header indicator returns to "Synchronisiert" and the entry appears on the laptop within ~5 s.
+- [ ] T17: iPhone (if used): Safari → "Zum Home-Bildschirm", same offline check.
+
+**3. Phone camera**
+- [ ] T17: + → Barcode: scan 5 German products from the kitchen (expect ≥ 4 hits); an unknown one offers "Etikett fotografieren"; deny the camera once and check the German hint and the manual number entry.
+- [ ] T17: + → Foto → "Foto aufnehmen" uses the rear camera; the photo is analysed (needs the Gemini key).
+
+**4. Real Gemini accuracy**
+- [ ] T17: Put 10–20 typical meal photos in `eval/photos/`, run `pnpm eval:photos`, read `eval/report.md` (goal: ≥ 70 % of items accepted unedited, spec success metric); log 3 real meals by photo and 3 by text/voice and correct what is wrong; photograph one nutrition label.
+
+**5. Health Connect (Android app)**
+- [ ] T17: Install the APK (`docs/operations.md` → Android app), enter the server URL, sign in; Einstellungen → Health Connect → grant all permissions incl. background; choose Starfit for weight and Garmin Connect for activity; after a weigh-in and a walk the values appear in Fortschritt and on the laptop. Leave the app closed for 1–2 h and check that new values still arrive.
+
+**6. Accessibility spot check**
+- [ ] T17: Automated axe checks found no serious/critical issues; do one manual pass with TalkBack (Android) or VoiceOver: log a food via search, edit it, read the weekly summary. Set the system font size to the largest step and check that Heute and the add sheet stay usable.
+
+**7. Household**
+- [ ] T17: Invite a family member (Einstellungen → Haushalt), let them register on their phone, check that neither sees the other's diary; try "Passwort zurücksetzen" once.
+
+## Details by task
+
 - [ ] T06/T07: Barcode scanning with the real Android phone camera — install the PWA, scan 5 German products.
 - [ ] T14: Install the APK, grant Health Connect permissions, confirm Garmin and Starfit data arrive.
 - [ ] T05/T11: Add `GEMINI_API_KEY` to `.env` (no key existed during the build), put meal photos in `eval/photos/`, run `pnpm eval:photos`, review `eval/report.md` and tune prompts if needed.
