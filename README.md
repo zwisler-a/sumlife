@@ -94,8 +94,9 @@ Besides the per-feature specs, `e2e/full-*.spec.ts` hold the release hardening s
 ## CI and deployment
 
 `.github/workflows/ci.yml` runs install, lint, typecheck, unit tests, builds the image and runs
-the e2e suite against the container. `release.yml` pushes `ghcr.io/<owner>/sumlife` on every
-push to `main`; the deploy job is disabled until a deploy path is chosen (ADR-0012).
+the e2e suite against the container. On `main`, its `release` job then pushes
+`ghcr.io/<owner>/sumlife` — only when all of that passed (ADR-0060); the deploy job is disabled
+until a deploy path is chosen (ADR-0012).
 `android.yml` builds the APK for `android-v*` tags. Deploying, backups and the Android install
 are described in [`docs/operations.md`](docs/operations.md).
 

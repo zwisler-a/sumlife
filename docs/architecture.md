@@ -22,7 +22,7 @@ server/
 android/                  Capacitor project (T14)
 e2e/                      Playwright tests, fixtures (isolated PocketBase per run)
 docs/                     spec, architecture, plan, adr/ (decision records), STATUS, human-verification
-.github/workflows/        ci.yml, release.yml, android.yml
+.github/workflows/        ci.yml (checks, container e2e, gated ghcr.io release), android.yml
 Dockerfile, docker-compose.example.yml, .env.example
 ```
 

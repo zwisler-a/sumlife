@@ -1223,3 +1223,22 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `e2e/account.spec.ts` (weight upload held until after the export click still lands in the
     export; fails without the fix). The full-journey test keeps its wait for the server.
 - Known gaps: fully offline the export still fails (it needs the server), as before.
+
+## Integrator fix pass — release gated on CI (INT-RELEASE-GATE)
+- Status: done
+- Fixes:
+  - `release.yml` ran on every push to `main` independently of `ci.yml` and pushed
+    `ghcr.io/<owner>/sumlife:latest` even when lint, tests or the container e2e failed; owners
+    update with `docker compose pull` against `:latest`.
+  - The push job is now `release` in `.github/workflows/ci.yml` with `needs: [checks, image-e2e]`,
+    only for push/`workflow_dispatch` on `main`; `packages: write` only on that job. The disabled
+    deploy job moved along (`needs: release`). `release.yml` is deleted. ADR-0060.
+  - Docs: README, architecture, operations ("Image", "Updating": `:latest` only moves after a
+    green run; pin `sha-<short>` for a known build).
+  - Tests: `server/tests/ci-workflow.test.ts` parses all workflows (new dev dependency `yaml`):
+    only `ci.yml:release` pushes an image, it needs both check jobs, does not override the
+    implicit `success()` gate, never runs for pull requests, and is the only job with registry
+    write access. Fails against the old `release.yml`.
+- Known gaps: the workflow itself is only checked statically here; the first real run happens on
+  the next push to GitHub. The released multi-arch image is rebuilt from the same commit, not the
+  exact single-arch image the e2e tested.
