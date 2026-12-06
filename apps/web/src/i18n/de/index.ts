@@ -4,6 +4,7 @@ import { nav } from './nav';
 import { pages } from './pages';
 import { addSheet } from './addSheet';
 import { sync } from './sync';
+import { search } from './search';
 
 export const de = {
   common,
@@ -11,6 +12,7 @@ export const de = {
   pages,
   addSheet,
   sync,
+  search,
 } as const;
 
 export type Messages = typeof de;

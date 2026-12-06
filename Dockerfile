@@ -31,6 +31,8 @@ WORKDIR /pb
 COPY --from=pocketbase /out/pocketbase /pb/pocketbase
 COPY server/pb_migrations /pb/pb_migrations
 COPY server/pb_hooks /pb/pb_hooks
+# seed data read by migrations (pb_hooks/../data)
+COPY server/data /pb/data
 COPY --from=web /app/apps/web/dist /pb/pb_public
 RUN mkdir -p /pb/pb_data && chown -R sumlife:sumlife /pb/pb_data
 USER sumlife
