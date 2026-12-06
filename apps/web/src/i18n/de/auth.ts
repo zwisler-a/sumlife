@@ -42,5 +42,15 @@ export const auth = {
     failed: 'Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es erneut.',
   },
   logout: 'Abmelden',
+  sessionExpired:
+    'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an. Noch nicht synchronisierte Einträge bleiben auf diesem Gerät gespeichert und werden danach hochgeladen.',
+  logoutConfirm: {
+    title: 'Trotzdem abmelden?',
+    body: 'Auf diesem Gerät gibt es {count} Änderungen, die noch nicht synchronisiert sind. Beim Abmelden werden sie gelöscht.',
+    bodyOne:
+      'Auf diesem Gerät gibt es eine Änderung, die noch nicht synchronisiert ist. Beim Abmelden wird sie gelöscht.',
+    cancel: 'Abbrechen',
+    confirm: 'Abmelden und löschen',
+  },
   checking: 'Anmeldung wird geprüft …',
 } as const;

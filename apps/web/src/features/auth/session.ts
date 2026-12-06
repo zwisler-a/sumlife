@@ -4,13 +4,15 @@
  * counts as signed in even when the token cannot be checked (offline); the token is refreshed
  * on app start when online and the session is cleared only when the server rejects it.
  *
- * Sign-out listeners: other features (e.g. the sync engine, T03) can react to
- * `pb.authStore.onChange` and clear local data when the store becomes empty.
+ * Local data (ADR-0044): an empty auth store only pauses the data session. The local database is
+ * deleted by an explicit `logout()` (which the UI confirms when unsynced changes exist) or when a
+ * different user signs in, never because the server rejected the token.
  */
 import { useSyncExternalStore } from 'react';
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { pb } from '../../api/pocketbase';
 import { registerAccount } from '../../api/sumlife';
+import { signOut } from '../../data/session';
 import type { RegisterRequest } from '@sumlife/shared';
 import { t } from '../../i18n';
 
@@ -65,9 +67,20 @@ export function wasSignedOutExplicitly(): boolean {
   return signedOutExplicitly;
 }
 
+/** True after the server rejected the stored session (the login page asks to sign in again). */
+let sessionExpired = false;
+export function wasSessionExpired(): boolean {
+  return sessionExpired;
+}
+
+function signedIn(): void {
+  signedOutExplicitly = false;
+  sessionExpired = false;
+}
+
 export async function login(email: string, password: string): Promise<SessionUser> {
   const res = await pb.collection('users').authWithPassword(email.trim(), password);
-  signedOutExplicitly = false;
+  signedIn();
   const user = toSessionUser(res.record);
   if (!user) throw new Error('unexpected auth record');
   return user;
@@ -75,7 +88,7 @@ export async function login(email: string, password: string): Promise<SessionUse
 
 export async function register(input: RegisterRequest): Promise<SessionUser> {
   const res = await registerAccount(input);
-  signedOutExplicitly = false;
+  signedIn();
   pb.authStore.save(res.token, res.record as RecordModel);
   const user = toSessionUser(res.record as RecordModel);
   if (!user) throw new Error('unexpected auth record');
@@ -111,7 +124,7 @@ export async function loginWithGoogle(
   const res = await pb
     .collection('users')
     .authWithOAuth2({ provider: 'google', createData, requestKey: 'sumlife-google' });
-  signedOutExplicitly = false;
+  signedIn();
   const user = toSessionUser(res.record);
   if (!user) throw new Error('unexpected auth record');
   return { user, isNew: res.meta?.isNew === true };
@@ -132,16 +145,23 @@ export function googleError(err: unknown): string {
   return t('auth.google.failed');
 }
 
-export function logout(): void {
+/**
+ * Explicit sign-out: clears the session and deletes all local data on this device, including
+ * unsynced changes (callers confirm first, see `sessionManager().unsyncedCount()`).
+ */
+export function logout(): Promise<void> {
   signedOutExplicitly = true;
-  pb.authStore.clear();
+  sessionExpired = false;
+  return signOut(pb);
 }
 
 let refreshPromise: Promise<void> | null = null;
 
 /**
- * Extends the session (once per app start). Clears it when the server rejects the token
- * (401/403/404); keeps it on network errors so the app keeps working offline.
+ * Extends the session (once per app start). When the server rejects the token (401/403/404:
+ * password changed, sessions ended by the admin, token expired) the auth store is cleared so the
+ * user signs in again; the local database and its unsynced changes stay (ADR-0044). Network
+ * errors keep the session so the app keeps working offline.
  */
 export function refreshSession(): Promise<void> {
   if (!pb.authStore.token) return Promise.resolve();
@@ -151,6 +171,7 @@ export function refreshSession(): Promise<void> {
     .then(() => undefined)
     .catch((err: unknown) => {
       if (err instanceof ClientResponseError && [401, 403, 404].includes(err.status)) {
+        sessionExpired = true;
         pb.authStore.clear();
       }
       refreshPromise = null;

@@ -834,3 +834,26 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - ADR: ADR-0043 (`0043-push-endpoint-allowlist.md`). ADR-0030 and `docs/operations.md` updated.
 - Known gaps: `$http.send` follows redirects (Go default client, no option to turn it off). Only the
   allowlisted push services could redirect, so the residual risk is accepted (ADR-0043).
+
+## Integrator fix pass — sign-out / session clearing
+- Status: done
+- Fixes:
+  - A rejected token (401/403/404 on the app-start refresh: password changed elsewhere, admin reset,
+    30-day expiry) cleared the auth store, and `SessionManager` then deleted `sumlife-<uid>` with
+    all dirty records and the AI queue. Now an empty auth store only closes the data session and
+    keeps the database (`apps/web/src/data/session.ts`); the login page says the session expired
+    and that unsynced entries stay. Signing in again as the same user reopens the database and
+    pushes the kept changes.
+  - Local data is deleted only by an explicit sign-out (`logout()` → `signOut()` →
+    `SessionManager.purge()`, also used after deleting the account) or when a different user
+    signs in (all other `sumlife-*` databases are deleted before the new one opens).
+  - Settings → Abmelden asks "Trotzdem abmelden?" when `SessionManager.unsyncedCount()` (dirty
+    records + unfinished AI queue items) is above 0.
+  - Tests: `apps/web/src/data/session.test.tsx` (auth store cleared keeps DB and resumes for the
+    same user, different user deletes it, purge deletes all), `apps/web/src/features/auth/
+    sessionExpiry.test.tsx` (401 refresh → login notice, DB kept; confirm/cancel dialog),
+    `e2e/session-expiry.spec.ts` (offline entry survives a password change on another device and
+    reaches the server after signing in again; confirmed sign-out deletes the DB).
+  - ADR: ADR-0044 (`0044-keep-local-data-on-rejected-session.md`).
+- Known gaps: if a different user signs in before the original user, the kept unsynced entries
+  are deleted (by design, ADR-0044).

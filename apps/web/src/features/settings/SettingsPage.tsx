@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Button, Card } from '../../components/ui';
+import { Button, Card, Dialog } from '../../components/ui';
+import { sessionManager } from '../../data/session';
 import { t } from '../../i18n';
 import { logout, useSessionUser } from '../auth/session';
 import { isAndroidShell } from '../health-connect/bridge';
@@ -66,6 +68,22 @@ const SETTINGS_LINKS: {
 export default function SettingsPage() {
   const user = useSessionUser();
   const navigate = useNavigate();
+  /** Unsynced changes waiting for confirmation; null = no dialog. */
+  const [unsynced, setUnsynced] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const signOutNow = async () => {
+    setBusy(true);
+    await logout();
+    void navigate('/login', { replace: true });
+  };
+  const requestSignOut = async () => {
+    // Unsynced changes would be deleted with the local database (ADR-0044): confirm first.
+    const count = await sessionManager().unsyncedCount();
+    if (count > 0) setUnsynced(count);
+    else await signOutNow();
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">{t('settings.title')}</h1>
@@ -89,17 +107,32 @@ export default function SettingsPage() {
           {user && (
             <p className="text-sm text-muted">{t('settings.signedInAs', { email: user.email })}</p>
           )}
-          <Button
-            variant="secondary"
-            onClick={() => {
-              logout();
-              void navigate('/login', { replace: true });
-            }}
-          >
+          <Button variant="secondary" loading={busy} onClick={() => void requestSignOut()}>
             {t('auth.logout')}
           </Button>
         </div>
       </Card>
+      <Dialog
+        open={unsynced !== null}
+        onClose={() => setUnsynced(null)}
+        title={t('auth.logoutConfirm.title')}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setUnsynced(null)}>
+              {t('auth.logoutConfirm.cancel')}
+            </Button>
+            <Button variant="danger" loading={busy} onClick={() => void signOutNow()}>
+              {t('auth.logoutConfirm.confirm')}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          {unsynced === 1
+            ? t('auth.logoutConfirm.bodyOne')
+            : t('auth.logoutConfirm.body', { count: String(unsynced ?? 0) })}
+        </p>
+      </Dialog>
     </div>
   );
 }

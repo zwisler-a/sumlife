@@ -15,7 +15,7 @@ function manager(server = new FakeServer()) {
 }
 
 describe('SessionManager', () => {
-  it('opens the user database on sign-in and deletes it on sign-out', async () => {
+  it('opens the user database on sign-in and deletes it on an explicit sign-out', async () => {
     const m = manager();
     const listener = vi.fn();
     m.subscribe(listener);
@@ -27,10 +27,45 @@ describe('SessionManager', () => {
     expect(await exists('sumlife-sessionuser0001')).toBe(true);
     expect(listener).toHaveBeenCalled();
 
-    await m.setUser(null);
+    await m.purge();
     expect(m.get()).toBeNull();
     expect(await exists('sumlife-sessionuser0001')).toBe(false);
     expect(m.getStatus()).toMatchObject({ pending: 0, error: null });
+  });
+
+  it('keeps unsynced changes when the auth store is cleared (token rejected) and resumes them for the same user', async () => {
+    const server = new FakeServer();
+    const remote = new FakeRemote(server, 'sessionuser0005');
+    remote.online = false; // pushes fail, as they do with a rejected token
+    const m = new SessionManager((userId) => createSession(userId, remote));
+    await m.setUser('sessionuser0005');
+    const entry = await m.get()!.repo('log_entries').put(logEntryInput());
+    await m.get()!.db.ai_queue.add({
+      id: 'aiqueue00000001',
+      kind: 'text',
+      payload: { text: 'Apfel' },
+      status: 'pending',
+      attempts: 0,
+      created_at: 1,
+      updated_at: 1,
+      next_attempt_at: Date.now() + 86_400_000, // the processor leaves it alone
+    });
+    expect(await m.unsyncedCount()).toBe(2);
+
+    await m.setUser(null); // what pb.authStore.clear() after a 401 refresh does
+    expect(m.get()).toBeNull();
+    expect(await exists('sumlife-sessionuser0005')).toBe(true);
+    expect(await m.unsyncedCount()).toBe(0); // nothing open
+
+    // signing in again as the same user reopens the kept data and pushes it
+    remote.online = true;
+    await m.setUser('sessionuser0005');
+    const local = await m.get()!.db.records('log_entries').get(entry.id);
+    expect(local).toBeDefined();
+    expect(await m.get()!.db.ai_queue.count()).toBe(1);
+    await m.get()!.engine.syncNow();
+    expect(server.data.get('log_entries')?.has(entry.id)).toBe(true);
+    await m.purge();
   });
 
   it('switching users clears the previous user and keeps the same user open', async () => {
@@ -43,18 +78,33 @@ describe('SessionManager', () => {
     await m.setUser('sessionuser0003');
     expect(m.get()?.userId).toBe('sessionuser0003');
     expect(await exists('sumlife-sessionuser0002')).toBe(false);
-    await m.setUser(null);
+    await m.purge();
   });
 
-  it('removes leftover databases when nobody is signed in', async () => {
+  it('deletes data kept from a rejected session when a different user signs in', async () => {
+    const m = manager();
+    await m.setUser('sessionuser0006');
+    await m.get()!.repo('log_entries').put(logEntryInput());
+    await m.setUser(null);
+    expect(await exists('sumlife-sessionuser0006')).toBe(true);
+    await m.setUser('sessionuser0007');
+    expect(await exists('sumlife-sessionuser0006')).toBe(false);
+    await m.get()!.repo('log_entries').put(logEntryInput());
+    expect(await exists('sumlife-sessionuser0007')).toBe(true);
+    await m.purge();
+    expect(await exists('sumlife-sessionuser0007')).toBe(false);
+  });
+
+  it('removes leftover databases on an explicit sign-out, but not when the session just ends', async () => {
     const leftover = new Dexie('sumlife-leftover000001');
     leftover.version(1).stores({ x: 'id' });
     await leftover.open();
     leftover.close();
     expect(await exists('sumlife-leftover000001')).toBe(true);
     const m = manager();
-    await m.setUser('x00000000000000');
     await m.setUser(null);
+    expect(await exists('sumlife-leftover000001')).toBe(true);
+    await m.purge();
     expect(await exists('sumlife-leftover000001')).toBe(false);
   });
 
@@ -67,7 +117,7 @@ describe('SessionManager', () => {
     await m.get()!.repo('log_entries').put(logEntryInput());
     await vi.waitFor(() => expect(m.getStatus().pending).toBe(1));
     expect(m.getStatus().online).toBe(false);
-    await m.setUser(null);
+    await m.purge();
   });
 });
 

@@ -46,3 +46,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0041](0041-login-rate-limits.md) | Switch on PocketBase rate limits for logins, registration and share links | Accepted | INT-BRUTEFORCE |
 | [0042](0042-registration-invite-before-email.md) | Check the invite before the email on registration (no account enumeration) | Accepted | INT-ENUM |
 | [0043](0043-push-endpoint-allowlist.md) | Only send Web Push to an allowlist of browser push-service hosts | Accepted | INT-SSRF-PUSH |
+| [0044](0044-keep-local-data-on-rejected-session.md) | Keep the local database when the server rejects the session token; delete only on confirmed sign-out or another user's sign-in | Accepted | INT-SIGNOUT |

@@ -9,6 +9,7 @@ import {
   login,
   useSessionUser,
   validateCredentials,
+  wasSessionExpired,
   type FieldErrors,
 } from './session';
 
@@ -45,6 +46,11 @@ export default function LoginPage() {
         <h1 className="text-2xl font-bold">{t('auth.login.title')}</h1>
         <p className="text-muted">{t('auth.login.intro')}</p>
       </div>
+      {wasSessionExpired() && (
+        <p role="status" className="rounded-card border border-border bg-surface-2 p-3 text-sm">
+          {t('auth.sessionExpired')}
+        </p>
+      )}
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
         <Input
           label={t('auth.fields.email')}

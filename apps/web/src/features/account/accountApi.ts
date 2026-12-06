@@ -58,7 +58,7 @@ export async function deleteOwnAccount(password: string): Promise<string | null>
     if (code === 'required') return t('account.delete.required');
     return t('account.delete.error');
   }
-  logout();
+  await logout();
   return null;
 }
 

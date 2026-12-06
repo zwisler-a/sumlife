@@ -1,10 +1,11 @@
 import Dexie from 'dexie';
 import type PocketBase from 'pocketbase';
 import { AiQueueProcessor } from './aiQueue';
-import { deleteUserDb, openUserDb, type SumlifeDb } from './db';
+import { dbName, openUserDb, type SumlifeDb } from './db';
 import { SyncEngine, type SyncStatus } from './engine';
 import { PocketBaseRemote, type SyncRemote } from './remote';
 import { createRepoFactory, type RepoFactory } from './repository';
+import { SYNCED_COLLECTIONS } from './types';
 
 /** Everything bound to the signed-in user: local DB, repositories, sync engine, AI queue. */
 export type DataSession = {
@@ -39,8 +40,11 @@ const signedOutStatus = (): SyncStatus => ({
 
 /**
  * Follows the PocketBase auth store: on sign-in (or app start with a stored session) it opens
- * the user's DB and starts syncing; on sign-out it stops syncing and deletes the local DB.
- * An expired token keeps the session (offline use); pushes then report an auth error.
+ * the user's DB and starts syncing. When the auth store becomes empty it only stops syncing and
+ * keeps the local DB (ADR-0044): the store is also cleared when the server rejects the token
+ * (password changed elsewhere, sessions ended by the admin, token expired), and the local DB may
+ * hold unsynced changes. Local data is deleted only by `purge()` (an explicit sign-out) or when a
+ * different user signs in on this device.
  */
 export class SessionManager {
   private current: DataSession | null = null;
@@ -97,17 +101,41 @@ export class SessionManager {
   }
 
   /**
-   * Switches to `userId` (null = signed out). A previous user's local data is deleted.
-   * Resolves when the switch is complete.
+   * Switches to `userId` (null = signed out). Signing out keeps the local data; signing in as a
+   * different user deletes every other user's local database first. Resolves when done.
    */
   setUser(userId: string | null): Promise<void> {
     this.transition = this.transition.then(async () => {
       if (this.current?.userId === userId) return;
-      await this.close(true);
-      if (userId) this.open(userId);
-      else await deleteStaleDatabases();
+      await this.close();
+      if (!userId) return;
+      await deleteDatabases((name) => name !== dbName(userId));
+      this.open(userId);
     });
     return this.transition;
+  }
+
+  /**
+   * Explicit sign-out: stops syncing and deletes all local Sumlife databases (including data
+   * kept from a rejected session). Unsynced changes are lost, so the UI confirms first.
+   */
+  purge(): Promise<void> {
+    this.transition = this.transition.then(async () => {
+      await this.close();
+      await deleteDatabases(() => true);
+    });
+    return this.transition;
+  }
+
+  /** Changes that exist only on this device: dirty records plus unfinished AI queue items. */
+  async unsyncedCount(): Promise<number> {
+    const session = this.current;
+    if (!session) return 0;
+    const counts = await Promise.all([
+      ...SYNCED_COLLECTIONS.map((c) => session.db.records(c).where('dirty').equals(1).count()),
+      session.db.ai_queue.where('status').anyOf('pending', 'processing', 'error').count(),
+    ]);
+    return counts.reduce((sum, n) => sum + n, 0);
   }
 
   private open(userId: string): void {
@@ -120,7 +148,7 @@ export class SessionManager {
     this.notify();
   }
 
-  private async close(deleteData: boolean): Promise<void> {
+  private async close(): Promise<void> {
     const session = this.current;
     if (!session) return;
     this.current = null;
@@ -131,7 +159,6 @@ export class SessionManager {
     session.ai.stop();
     await session.engine.stop();
     session.db.close();
-    if (deleteData) await deleteUserDb(session.userId);
   }
 
   private notify(): void {
@@ -139,12 +166,14 @@ export class SessionManager {
   }
 }
 
-/** Removes leftover `sumlife-*` databases (e.g. a sign-out interrupted by closing the tab). */
-async function deleteStaleDatabases(): Promise<void> {
+/** Deletes the local `sumlife-*` databases for which `remove` returns true. */
+async function deleteDatabases(remove: (name: string) => boolean): Promise<void> {
   if (typeof indexedDB === 'undefined') return;
   try {
     const names = await Dexie.getDatabaseNames();
-    await Promise.all(names.filter((n) => n.startsWith('sumlife-')).map((n) => Dexie.delete(n)));
+    await Promise.all(
+      names.filter((n) => n.startsWith('sumlife-') && remove(n)).map((n) => Dexie.delete(n)),
+    );
   } catch {
     // not supported in this browser — nothing to clean up
   }
@@ -172,10 +201,10 @@ export function initDataSession(pb: PocketBase): SessionManager {
 }
 
 /**
- * Signs out: clears the auth store, stops syncing and deletes the local database.
- * Unpushed changes are lost — callers should warn when `useSyncStatus().pending > 0`.
+ * Explicit sign-out: clears the auth store, stops syncing and deletes the local databases.
+ * Unsynced changes are lost — callers confirm first when `unsyncedCount()` is above 0.
  */
 export async function signOut(pb: PocketBase): Promise<void> {
   pb.authStore.clear();
-  await sessionManager().setUser(null);
+  await sessionManager().purge();
 }
