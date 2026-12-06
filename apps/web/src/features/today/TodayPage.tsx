@@ -26,6 +26,7 @@ import { DayMicros } from '../micros/DayMicros';
 import { useActivityAdjustedTarget } from '../activity/data';
 import { ActivityBonusNote, ActivityCard } from '../activity/ActivityCard';
 import { DayTypeToggle } from '../training-days/DayTypeToggle';
+import { SaveMealTemplateButton } from '../recipes/SaveMealTemplateDialog';
 
 /** Heute view (NUT-3): date switcher, remaining kcal + macros, four meals with entries. */
 export default function TodayPage() {
@@ -192,6 +193,7 @@ function MealSection({
               {t('today.mealTotal', { kcal: Math.round(group.totals.kcal) })}
             </span>
           )}
+          {group.entries.length > 0 && <SaveMealTemplateButton date={date} meal={group.meal} />}
           {group.entries.length > 0 && (
             <Button
               variant="ghost"

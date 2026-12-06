@@ -74,6 +74,7 @@ export const recipes = {
     deleteLabel: '{name} löschen',
     deleted: 'Mahlzeit gelöscht.',
     saveTitle: 'Mahlzeit speichern',
+    saveMealLabel: '{meal} als Mahlzeit speichern',
     name: 'Name',
     defaultName: '{meal} vom {date}',
     date: 'Datum',

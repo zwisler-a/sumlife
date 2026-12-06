@@ -1,5 +1,5 @@
-// Public API of the recipes feature (T08, DB-4/DB-5). T07 can mount SaveMealTemplateButton in the
-// Heute meal sections and reuse the actions in the add sheet.
+// Public API of the recipes feature (T08, DB-4/DB-5). Heute mounts SaveMealTemplateButton in each
+// meal section; the add sheet reuses the actions.
 export {
   saveRecipe,
   logRecipePortion,

@@ -266,8 +266,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - ADRs: 0026 (logging UI conventions). Merged to main.
 - Known gaps: NUT-8 "Keine Zahlen" and training/rest-day targets are not reflected in the Heute
   view yet (T12/T16); `show_calories` is not evaluated. No swipe-to-delete (delete is in the edit
-  sheet). T08's `SaveMealTemplateButton` is not mounted in the Heute meal sections yet (saving a
-  meal works from the Rezepte → Mahlzeiten tab).
+  sheet). (Resolved by INT-DB5: each Heute meal section with entries has a "… als Mahlzeit
+  speichern" icon button.)
 
 ## T08 — Recipes, saved meals, custom foods
 - Status: done
@@ -302,7 +302,7 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     test currently checks the local `log_entries` Heute renders from, and the server).
 - ADRs: 0024 (snapshots, recipe/template logging, Heute
   integration, prefill API). Merged to main.
-- Known gaps: Heute does not show the save-meal button until T07 mounts it; recipe ingredients are
+- Known gaps: (resolved by INT-DB5: Heute shows the save-meal button per meal); recipe ingredients are
   entered in grams/ml only (no servings picker); OFF product search is not offered in the
   ingredient picker (catalog + own foods only).
 
@@ -769,4 +769,16 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     50 % bonus → "Ziel 2.383").
   - ADR: ADR-0038 (`0038-one-day-target-rule-for-weekly-views.md`).
 - Known gaps: the share report (ACC-10) still shows per-day targets without the activity bonus.
+- `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (172 e2e).
+
+## Integrator fix pass — save meals from the diary (DB-5)
+- Status: done
+- Fixes:
+  - Heute: each meal section with entries shows a bookmark icon button "{Mahlzeit} als Mahlzeit
+    speichern" (`SaveMealTemplateButton`, now mounted in `features/today/TodayPage.tsx`); it opens
+    `SaveMealTemplateDialog` with the shown date and meal preselected. Empty meals have no button.
+  - Tests: web `features/today/today.test.tsx` (button only on meals with entries, dialog
+    preselects date/meal and lists only that meal's entries, saved template has the chosen name,
+    meal and items in log order).
+  - ADR: ADR-0039 (`0039-save-meal-from-heute.md`).
 - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (172 e2e).

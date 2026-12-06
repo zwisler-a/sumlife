@@ -163,15 +163,30 @@ function SaveMealTemplateForm({
 }
 
 /**
- * Button for the Heute meal sections (T07 mounts it next to a meal): opens the save dialog for
- * that date and meal.
+ * Icon button in each Heute meal section (DB-5, ADR-0024/0039): opens the save dialog with that
+ * date and meal preselected.
  */
 export function SaveMealTemplateButton({ date, meal }: { date: string; meal: Meal }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="ghost" onClick={() => setOpen(true)}>
-        {t('recipes.meals.save')}
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={t('recipes.meals.saveMealLabel', { meal: t(`common.meals.${meal}`) })}
+        onClick={() => setOpen(true)}
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" />
+        </svg>
       </Button>
       <SaveMealTemplateDialog open={open} onClose={() => setOpen(false)} date={date} meal={meal} />
     </>
