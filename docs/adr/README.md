@@ -53,3 +53,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0048](0048-targets-screen-local-first.md) | Read and write the targets screen through the local repositories (offline editing) | Accepted | INT-OFFLINE-TARGETS |
 | [0049](0049-pull-overlap-window.md) | Incremental pulls re-read a 60 s overlap window before the cursor | Accepted | INT-PULL-OVERLAP |
 | [0050](0050-prompted-service-worker-updates.md) | Prompt for service-worker updates ("Update verfügbar") instead of reloading open tabs | Accepted | INT-SW-UPDATE |
+| [0051](0051-reflow-at-200-percent-text.md) | Reflow layouts at 200 % text size (Heute summary, bottom nav, wrap rules) | Accepted | INT-A11Y-FONT |

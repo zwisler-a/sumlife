@@ -37,7 +37,7 @@ export function DaySummaryCard({
   return (
     <Card aria-label={t('today.summaryTitle')} data-testid="day-summary">
       <p className="sr-only">{text}</p>
-      <div aria-hidden="true" className="flex items-center gap-4">
+      <div aria-hidden="true" className="flex flex-wrap items-center gap-4">
         <Ring ratio={hasTarget ? kcal.ratio : 0} over={over}>
           {hasTarget ? (
             <>
@@ -52,7 +52,7 @@ export function DaySummaryCard({
             <span className="text-2xl font-bold">{fmt0(kcal.eaten)}</span>
           )}
         </Ring>
-        <div className="flex flex-1 flex-col gap-2">
+        <div className="flex min-w-0 grow basis-40 flex-col gap-2">
           <p className="text-sm text-muted" data-testid="kcal-eaten">
             {hasTarget
               ? t('today.eatenOfTarget', { eaten: fmt0(kcal.eaten), target: fmt0(kcal.target) })
@@ -81,7 +81,7 @@ function Ring({ ratio, over, children }: { ratio: number; over: boolean; childre
   const circumference = 2 * Math.PI * r;
   const shown = Math.min(1, Math.max(0, ratio));
   return (
-    <div className="relative size-28 shrink-0">
+    <div className="relative mx-auto size-28 max-w-full shrink-0">
       <svg viewBox="0 0 100 100" className="size-full -rotate-90">
         <circle cx="50" cy="50" r={r} fill="none" strokeWidth="10" className="stroke-surface-2" />
         <circle
@@ -104,7 +104,7 @@ function MacroBar({ label, p, show }: { label: string; p: MacroProgress; show: b
   const width = show ? Math.min(100, p.ratio * 100) : 0;
   return (
     <div>
-      <div className="flex justify-between text-xs">
+      <div className="flex flex-wrap justify-between gap-x-2 text-xs">
         <span className="font-medium">{label}</span>
         <span className="text-muted">
           {show

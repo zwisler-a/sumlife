@@ -21,8 +21,8 @@ export function Card({
       {...rest}
     >
       {(title || actions) && (
-        <header className="mb-3 flex items-center justify-between gap-2">
-          {title && <h2 className="text-lg font-semibold">{title}</h2>}
+        <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          {title && <h2 className="min-w-0 text-lg font-semibold">{title}</h2>}
           {actions}
         </header>
       )}

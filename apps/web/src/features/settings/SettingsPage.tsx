@@ -110,7 +110,9 @@ export default function SettingsPage() {
       <Card title={t('settings.sections.account')}>
         <div className="flex flex-col gap-3">
           {user && (
-            <p className="text-sm text-muted">{t('settings.signedInAs', { email: user.email })}</p>
+            <p className="text-sm text-muted [overflow-wrap:anywhere]">
+              {t('settings.signedInAs', { email: user.email })}
+            </p>
           )}
           <Button
             variant="secondary"

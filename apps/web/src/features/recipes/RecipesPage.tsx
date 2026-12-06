@@ -28,7 +28,7 @@ export default function RecipesPage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">{t('recipes.title')}</h1>
-      <div role="tablist" aria-label={t('recipes.tabsLabel')} className="flex gap-1">
+      <div role="tablist" aria-label={t('recipes.tabsLabel')} className="flex flex-wrap gap-1">
         {TABS.map(({ id, label }) => (
           <button
             key={id}

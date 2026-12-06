@@ -11,7 +11,7 @@ export function CheckGroup({
   onChange: (value: string, checked: boolean) => void;
 }) {
   return (
-    <fieldset className="grid grid-cols-2 gap-2">
+    <fieldset className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-2">
       <legend className="sr-only">{label}</legend>
       {options.map((o) => (
         <label
@@ -24,7 +24,7 @@ export function CheckGroup({
             checked={selected.includes(o.value)}
             onChange={(e) => onChange(o.value, e.target.checked)}
           />
-          <span>{o.label}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{o.label}</span>
         </label>
       ))}
     </fieldset>

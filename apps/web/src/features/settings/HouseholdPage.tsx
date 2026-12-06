@@ -100,12 +100,12 @@ export default function HouseholdPage() {
         ) : (
           <ul className="flex flex-col divide-y divide-border" data-testid="members">
             {data.members.map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-2 py-2">
-                <span className="flex flex-col">
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="flex min-w-0 flex-col">
                   <span className="font-medium">
                     {m.name} {m.id === user?.id && t('settings.household.you')}
                   </span>
-                  <span className="text-sm text-muted">{m.email}</span>
+                  <span className="text-sm text-muted [overflow-wrap:anywhere]">{m.email}</span>
                 </span>
                 <span className="text-sm text-muted">
                   {m.role === 'admin'

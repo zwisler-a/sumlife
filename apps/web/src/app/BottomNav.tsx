@@ -65,19 +65,19 @@ const right: NavItem[] = [
 
 function Item({ item }: { item: NavItem }) {
   return (
-    <li className="flex-1">
+    <li className="min-w-0 flex-auto">
       <NavLink
         to={item.to}
         end={item.to === '/'}
         className={({ isActive }) =>
           cn(
-            'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-medium',
+            'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-center text-xs leading-tight font-medium',
             isActive ? 'text-primary' : 'text-muted hover:text-fg',
           )
         }
       >
         {item.icon}
-        <span>{t(item.label)}</span>
+        <span className="max-w-full hyphens-auto [overflow-wrap:anywhere]">{t(item.label)}</span>
       </NavLink>
     </li>
   );
@@ -90,27 +90,33 @@ export function BottomNav() {
       aria-label={t('nav.label')}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
-      <ul className="mx-auto flex max-w-content items-center px-2">
-        {left.map((item) => (
-          <Item key={item.to} item={item} />
-        ))}
-        <li className="flex flex-1 justify-center">
+      {/* Two equal halves around the centred add button; inside a half the items size to their
+          labels, so "Einstellungen" fits at 100 % and labels only wrap when text is enlarged. */}
+      <div className="mx-auto flex max-w-content items-center px-1">
+        <ul className="flex min-w-0 flex-1">
+          {left.map((item) => (
+            <Item key={item.to} item={item} />
+          ))}
+        </ul>
+        <div className="flex shrink-0 justify-center px-0.5">
           <button
             type="button"
             onClick={() => addSheet.open()}
             aria-label={t('nav.add')}
             aria-haspopup="dialog"
-            className="-mt-6 inline-flex size-16 items-center justify-center rounded-full bg-primary text-primary-fg shadow-lg ring-4 ring-bg transition hover:opacity-90"
+            className="-mt-6 inline-flex size-16 max-h-[64px] max-w-[64px] items-center justify-center rounded-full bg-primary text-primary-fg shadow-lg ring-4 ring-bg transition hover:opacity-90"
           >
             <svg {...iconProps} width={32} height={32} strokeWidth={2.5}>
               <path d="M12 5v14M5 12h14" />
             </svg>
           </button>
-        </li>
-        {right.map((item) => (
-          <Item key={item.to} item={item} />
-        ))}
-      </ul>
+        </div>
+        <ul className="flex min-w-0 flex-1">
+          {right.map((item) => (
+            <Item key={item.to} item={item} />
+          ))}
+        </ul>
+      </div>
     </nav>
   );
 }

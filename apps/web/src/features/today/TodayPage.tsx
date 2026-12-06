@@ -120,7 +120,7 @@ function DateSwitcher({
 }) {
   const label = relativeLabel(date, today);
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Button
         variant="ghost"
         size="icon"
@@ -129,7 +129,7 @@ function DateSwitcher({
       >
         <span aria-hidden="true">‹</span>
       </Button>
-      <div className="flex flex-1 flex-col items-center">
+      <div className="flex min-w-0 flex-1 flex-col items-center text-center">
         <h1 className="text-xl font-bold" data-testid="today-date">
           {label}
         </h1>
@@ -187,7 +187,7 @@ function MealSection({
       data-testid={`meal-${group.meal}`}
       title={mealName}
       actions={
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {numbers && (
             <span className="text-sm text-muted" data-testid={`meal-${group.meal}-kcal`}>
               {t('today.mealTotal', { kcal: Math.round(group.totals.kcal) })}

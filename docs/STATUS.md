@@ -977,3 +977,25 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - ADR: ADR-0050 (`0050-prompted-service-worker-updates.md`).
 - Known gaps: the e2e "deploy" registers `/sw.js?deploy=N` because Playwright cannot intercept
   the service-worker script fetch; a byte-changed `/sw.js` takes the same workbox-window path.
+
+## Integrator fix pass — font scaling (WCAG 1.4.4, 1.4.10)
+- Status: done
+- Fixes:
+  - At 390 x 844 with `html { font-size: 200% }` Heute was 625 px wide: the kcal ring and the
+    macro column in `DaySummaryCard.tsx` could not wrap (macros cut off) and the bottom nav
+    clipped "Fortschritt" and hid "Einstellungen". The summary row now wraps (`flex-wrap`, column
+    `min-w-0 grow basis-40`), macro label rows wrap. `BottomNav.tsx` is two equal halves around
+    the add button with label-sized items (`flex-auto min-w-0`), labels wrap with hyphenation
+    only when enlarged; the add button is capped at 64 px.
+  - The same sweep found overflow on Rezepte (tab row), Lebensmittel neu/Detail and Ernährung
+    (`CheckGroup` grid → `auto-fill minmax(min(100%,10rem),1fr)`), Einstellungen (signed-in
+    e-mail), Haushalt (member rows and e-mails), Heute date switcher and card headers
+    (`Card.tsx` header wraps). All fixed with `flex-wrap`/`min-w-0`/`overflow-wrap: anywhere`.
+  - Tests: `e2e/full-a11y.spec.ts` "font scaling 200 %": Heute summary text, macros and every
+    nav label inside the viewport and not clipped, labels single-line at 100 %; every app page
+    (`APP_PAGES` + recipe and food detail) has no horizontal scroll at 200 %. Both failed before
+    the fix (14 pages overflowed).
+  - ADR: ADR-0051 (`0051-reflow-at-200-percent-text.md`).
+  - `SUMLIFE_PORT_BASE=8800 pnpm verify` passes (183 e2e).
+- Known gaps: real OS text scaling on devices stays on the owner checklist; the 100 % single-line
+  nav check depends on font metrics (fits with ~18 px to spare in Chromium).

@@ -237,3 +237,97 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+// WCAG 1.4.4 (resize text to 200 %) and 1.4.10 (reflow at 320 CSS px): with the root font size
+// doubled on a phone viewport no page may scroll sideways, and no visible text may be clipped.
+test.describe('font scaling 200 %', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  /** Doubles the root font size like the browser/OS text-size setting does. */
+  async function scaleText(page: Page) {
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await page.waitForTimeout(100);
+  }
+
+  /** Fails when the document is wider than the viewport. */
+  async function expectNoHorizontalScroll(page: Page, label: string) {
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect.soft(scrollWidth, `${label}: document width`).toBeLessThanOrEqual(innerWidth);
+  }
+
+  /** Fails when an element sticks out of the viewport or clips its own text. */
+  async function expectFullyShown(page: Page, locator: ReturnType<Page['locator']>, label: string) {
+    await expect(locator, label).toBeVisible();
+    const box = await locator.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        left: r.left,
+        right: r.right,
+        clipped: el.scrollWidth > el.clientWidth + 1,
+        viewport: window.innerWidth,
+      };
+    });
+    expect.soft(box.left, `${label}: left edge`).toBeGreaterThanOrEqual(0);
+    expect.soft(box.right, `${label}: right edge`).toBeLessThanOrEqual(box.viewport);
+    expect.soft(box.clipped, `${label}: text clipped`).toBe(false);
+  }
+
+  test('Heute: summary card and bottom nav reflow without sideways scrolling', async ({ page }) => {
+    const user = await createOnboardedUser();
+    await seedContent(user);
+    await signIn(page, user);
+    await page.goto('/');
+    await waitForSyncReady(page, user.id);
+    await expect(page.getByTestId('kcal-remaining')).toBeVisible();
+
+    // at the default size every nav label stays on one line (no needless wrapping)
+    const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+    for (const name of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
+      const lines = await nav
+        .getByRole('link', { name })
+        .locator('span')
+        .evaluate((el) =>
+          Math.round(
+            el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+          ),
+        );
+      expect.soft(lines, `nav label ${name} lines at 100 %`).toBe(1);
+    }
+
+    await scaleText(page);
+
+    await expectNoHorizontalScroll(page, '/');
+    const summary = page.getByTestId('day-summary');
+    await expectFullyShown(page, summary, 'summary card');
+    await expectFullyShown(page, summary.getByTestId('kcal-eaten'), 'kcal eaten');
+    for (const macro of ['Eiweiß', 'Kohlenhydrate', 'Fett']) {
+      await expectFullyShown(page, summary.getByText(macro, { exact: true }), macro);
+    }
+
+    for (const name of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
+      const link = nav.getByRole('link', { name });
+      await expectFullyShown(page, link, `nav ${name}`);
+      await expectFullyShown(page, link.locator('span'), `nav label ${name}`);
+    }
+    await expectFullyShown(page, nav.getByRole('button', { name: 'Hinzufügen' }), 'nav add');
+  });
+
+  test('every app page fits the phone width', async ({ page }) => {
+    test.setTimeout(120_000);
+    const user = await createOnboardedUser({ name: 'Große Schrift Gabi', role: 'admin' });
+    await assignHousehold(user);
+    const { foodId, recipeId } = await seedContent(user);
+    await signIn(page, user);
+    await page.goto('/');
+    await waitForSyncReady(page, user.id);
+    for (const path of [...APP_PAGES, `/rezepte/${recipeId}`, `/lebensmittel/${foodId}`]) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 }).first(), path).toBeVisible();
+      await scaleText(page);
+      await expectNoHorizontalScroll(page, path);
+    }
+  });
+});
