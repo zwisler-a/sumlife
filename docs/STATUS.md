@@ -489,7 +489,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Notes for later tasks:
   - Push payload: `pushPayloadSchema` in `@sumlife/shared`; texts in `lib/pushMessages.js`.
   - T17: VAPID setup is documented in `docs/operations.md` → "Push notifications".
-- ADRs: pending-T13-web-push.
+- ADRs: ADR-0030 (web push).
+- Integrator: merged into main with T11/T12/T14 (routes, settings links, i18n, scripts kept from both sides); fixed a timing-flaky token equality check in `e2e/health-connect.spec.ts` (the app refreshes the session on start, so the configured token is compared by user id).
 - Known gaps: real delivery to Android/iOS needs a human (`docs/human-verification.md`); logging
   out does not unsubscribe the device (the next account signing in on that browser takes the
   subscription over on app start); `pushsubscriptionchange` is not handled in the service worker

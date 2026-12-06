@@ -33,3 +33,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0027](0027-ai-logging-ui.md) | Route every AI request through the offline queue and log confirmed items as AI foods | Accepted | T11 |
 | [0028](0028-nutrition-extras.md) | Nutrition extras — water goal, diet preferences, "Keine Zahlen" and quality rules | Accepted | T12 |
 | [0029](0029-android-shell-health-connect.md) | Android shell loads the remote server; Health Connect import via own Kotlin plugin | Accepted | T14 |
+| [0030](0030-web-push.md) | Send Web Push from the PocketBase JSVM with a plain-JS VAPID/RFC 8291 implementation | Accepted | T13 |
