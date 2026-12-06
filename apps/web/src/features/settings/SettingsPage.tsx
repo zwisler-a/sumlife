@@ -41,6 +41,11 @@ const SETTINGS_LINKS: {
     hint: () => t('healthConnect.settingsLinkHint'),
     visible: isAndroidShell,
   },
+  {
+    to: '/einstellungen/erinnerungen',
+    label: () => t('push.settingsLink'),
+    hint: () => t('push.settingsLinkHint'),
+  },
 ];
 
 export default function SettingsPage() {

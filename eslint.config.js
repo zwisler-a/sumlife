@@ -48,6 +48,7 @@ const pocketbaseGlobals = Object.fromEntries(
     'URLField',
     'DynamicModel',
     'DateTime',
+    'Timezone',
     'ApiError',
     'ValidationError',
     'NotFoundError',

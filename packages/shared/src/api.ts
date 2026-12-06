@@ -28,6 +28,9 @@ export const apiPaths = {
   householdMember: (id: string) => `/household/members/${encodeURIComponent(id)}`,
   householdMemberResetPassword: (id: string) =>
     `/household/members/${encodeURIComponent(id)}/reset-password`,
+  pushConfig: '/push/config',
+  pushUnsubscribe: '/push/unsubscribe',
+  pushTest: '/push/test',
 } as const;
 
 // ---------------------------------------------------------------- ping (T01 example route)
@@ -151,6 +154,32 @@ export const pushSubscribeRequestSchema = z.object({
   tz: z.string().min(1),
 });
 export type PushSubscribeRequest = z.infer<typeof pushSubscribeRequestSchema>;
+
+/** GET /push/config — whether the server has VAPID keys, and the public key for subscribe(). */
+export const pushConfigResponseSchema = z.object({
+  enabled: z.boolean(),
+  public_key: z.string(),
+});
+export type PushConfigResponse = z.infer<typeof pushConfigResponseSchema>;
+
+export const pushUnsubscribeRequestSchema = z.object({ endpoint: z.string().min(1) });
+export type PushUnsubscribeRequest = z.infer<typeof pushUnsubscribeRequestSchema>;
+
+/** POST /push/test — test notification to all own devices. */
+export const pushTestResponseSchema = z.object({
+  sent: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+});
+export type PushTestResponse = z.infer<typeof pushTestResponseSchema>;
+
+/** Payload of every push message (read by the service worker, apps/web/public/push-sw.js). */
+export const pushPayloadSchema = z.object({
+  title: z.string(),
+  body: z.string(),
+  url: z.string(),
+  tag: z.string().optional(),
+});
+export type PushPayload = z.infer<typeof pushPayloadSchema>;
 
 // ---------------------------------------------------------------- share links (T16)
 

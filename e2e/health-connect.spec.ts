@@ -249,7 +249,12 @@ test.describe('Health Connect (INT-1, INT-2, INT-5)', () => {
       () =>
         (window as unknown as { __hcFake: { configured: { userId: string } } }).__hcFake.configured,
     );
-    expect(configured).toMatchObject({ userId: user.id, token: user.token });
+    // the app refreshes the session on start, so the token may be a newer one for the same user
+    const configuredToken = (configured as unknown as { token: string }).token;
+    expect(configured).toMatchObject({ userId: user.id });
+    expect(JSON.parse(atob(configuredToken.split('.')[1]!)) as { id: string }).toMatchObject({
+      id: user.id,
+    });
 
     await page.goto('/fortschritt');
     await expect(page.getByTestId('weight-current')).toContainText('80,2');

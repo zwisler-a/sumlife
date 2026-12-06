@@ -7,6 +7,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generateVapidKeys } from '../../scripts/vapid.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const serverDir = join(root, 'server');
@@ -42,6 +43,15 @@ const dirs = [
 ];
 // OFF_MOCK=1: Open Food Facts answered from recorded fixtures (server/pb_hooks/fixtures/off)
 const env = { ...process.env, GEMINI_MOCK: '1', GEMINI_API_KEY: '', OFF_MOCK: '1' };
+// T13: Web Push with throwaway VAPID keys; PUSH_ALLOW_HTTP=1 lets tests use a local mock
+// push service (http://127.0.0.1:…) as subscription endpoint.
+if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
+  const vapid = generateVapidKeys();
+  env.VAPID_PUBLIC_KEY = vapid.publicKey;
+  env.VAPID_PRIVATE_KEY = vapid.privateKey;
+  env.VAPID_SUBJECT = 'mailto:e2e@sumlife.invalid';
+}
+env.PUSH_ALLOW_HTTP = '1';
 const quiet = process.env.E2E_PB_LOG === '1' ? 'inherit' : 'ignore';
 
 const cleanup = () => {

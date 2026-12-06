@@ -5,6 +5,7 @@ import { SyncStatusIndicator } from './SyncStatusIndicator';
 import { AddSheet } from '../features/logging/AddSheet';
 import { useSyncStatus } from '../data/hooks';
 import { AiDoneBadge } from '../features/photo';
+import { PushRefresher } from '../features/push/PushRefresher';
 
 /** Main app layout: header with sync status, centred content, bottom nav with + button. */
 export function AppLayout() {
@@ -38,6 +39,7 @@ export function AppLayout() {
       </main>
       <BottomNav />
       <AddSheet />
+      <PushRefresher />
     </div>
   );
 }

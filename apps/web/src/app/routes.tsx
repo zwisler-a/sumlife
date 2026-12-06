@@ -15,6 +15,7 @@ import AccountPage from '../features/account/AccountPage';
 import MembersPage from '../features/account/MembersPage';
 import NutritionSettingsPage from '../features/profile/NutritionSettingsPage';
 import HealthConnectPage from '../features/health-connect/HealthConnectPage';
+import RemindersPage from '../features/push/RemindersPage';
 
 /**
  * Route registry. Additive edits only: append routes, never reorder others.
@@ -38,6 +39,7 @@ export const appRoutes: RouteObject[] = [
   { path: 'einstellungen/haushalt/mitglieder', element: <MembersPage /> },
   { path: 'einstellungen/ernaehrung', element: <NutritionSettingsPage /> },
   { path: 'einstellungen/health-connect', element: <HealthConnectPage /> },
+  { path: 'einstellungen/erinnerungen', element: <RemindersPage /> },
 ];
 
 /** Pages without navigation. */
@@ -64,4 +66,5 @@ export const paths = {
   settingsMembers: '/einstellungen/haushalt/mitglieder',
   settingsNutrition: '/einstellungen/ernaehrung',
   settingsHealthConnect: '/einstellungen/health-connect',
+  settingsReminders: '/einstellungen/erinnerungen',
 } as const;

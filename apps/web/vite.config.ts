@@ -47,6 +47,8 @@ export default defineConfig({
       workbox: {
         // wasm: zxing barcode decoder (T06), precached so scanning works offline
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2,wasm}'],
+        // T13: push + notificationclick handlers (apps/web/public/push-sw.js)
+        importScripts: ['push-sw.js'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/_\//],
         cleanupOutdatedCaches: true,

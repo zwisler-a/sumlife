@@ -453,7 +453,47 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   quality rules need a human sanity check (`docs/human-verification.md`).
 
 ## T13 — Web Push
-- Status: todo
+- Status: done
+- Summary:
+  - Server (`pb_hooks/push.pb.js`, `lib/push.js`, `lib/pushCrypto.js`, `lib/pushSchedule.js`,
+    `lib/pushMessages.js`): Web Push fully inside the PocketBase JSVM — VAPID ES256 JWT and
+    RFC 8291 aes128gcm encryption implemented in plain JS (BigInt P-256, SHA-256/HKDF,
+    AES-128-GCM), checked against node:crypto and the RFC 6979/8291 vectors; no sidecar.
+    Routes `GET /push/config`, `POST /push/subscribe` (validates https endpoint, P-256 key,
+    auth secret, IANA tz; upsert by endpoint), `POST /push/unsubscribe`, `POST /push/test`,
+    superuser `POST /admin/push/run { now?, owner? }`. Cron `sumlife_push` every minute: meal
+    reminders at the device's local time (120-min catch-up window, skipped when the meal is
+    already logged that day) and Monday 08:00 "Deine Woche" (Ø kcal vs target, logged days;
+    no numbers when calories are hidden). At most once per key and local date via
+    `push_subscriptions.last_sent` (migration `1796713000_t13_push.js`), claimed in a
+    transaction before sending; 404/410 delete the subscription.
+  - `pnpm vapid` (`scripts/vapid.mjs`) prints a key pair; without keys push reports disabled.
+    e2e PocketBase gets throwaway keys and `PUSH_ALLOW_HTTP=1`.
+  - Web (`features/push`): Einstellungen → Erinnerungen (`/einstellungen/erinnerungen`):
+    enable/disable notifications on this device, test notification, per-meal reminder switch +
+    time (synced `reminders`), weekly-summary info, iOS note (highlighted on iPhone/iPad outside
+    the home-screen app). `PushRefresher` (in the layout) re-sends the subscription with the
+    current time zone on app start. Service worker handlers in `public/push-sw.js` (Workbox
+    `importScripts`): show `{ title, body, url, tag }`, click focuses/navigates an app window or
+    opens one; only same-origin paths.
+  - Tests: server unit (crypto 18, schedule/messages 22 — time zones, both DST switches in
+    Berlin and New York, gap/overlap times, Auckland weekday, dedupe, window), web unit (client,
+    reminders, page, service worker — 22), e2e `push.spec.ts` (subscribe via UI → stored with
+    tz/keys, reminders synced, test push decrypted from a mock push service, unsubscribe; cron
+    via `POST /api/crons/sumlife_push` delivers an encrypted, VAPID-signed reminder exactly once
+    and skips a logged meal; Monday summary with last week's numbers; gone subscriptions
+    removed; validation) and `push-notification.spec.ts` (real push events via the DevTools
+    protocol, click opens Fortschritt / Heute, foreign URLs ignored; runs with
+    `channel: 'chromium'` because the headless shell denies notifications in workers).
+    `pnpm docker:test` with `DOCKER_E2E=1` passes (mock-service specs skip in external mode).
+- Notes for later tasks:
+  - Push payload: `pushPayloadSchema` in `@sumlife/shared`; texts in `lib/pushMessages.js`.
+  - T17: VAPID setup is documented in `docs/operations.md` → "Push notifications".
+- ADRs: pending-T13-web-push.
+- Known gaps: real delivery to Android/iOS needs a human (`docs/human-verification.md`); logging
+  out does not unsubscribe the device (the next account signing in on that browser takes the
+  subscription over on app start); `pushsubscriptionchange` is not handled in the service worker
+  (the app re-sends the current subscription on every start).
 
 ## T14 — Android shell + Health Connect
 - Status: done (device verification pending, see Known gaps)

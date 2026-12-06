@@ -22,6 +22,7 @@ import { micros } from './micros';
 import { flags } from './flags';
 import { quality } from './quality';
 import { healthConnect } from './healthConnect';
+import { push } from './push';
 
 export const de = {
   common,
@@ -47,6 +48,7 @@ export const de = {
   flags,
   quality,
   healthConnect,
+  push,
 } as const;
 
 export type Messages = typeof de;

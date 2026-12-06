@@ -19,7 +19,8 @@
     "pb:fetch": "sh server/scripts/fetch-pocketbase.sh",
     "eval:photos": "node scripts/eval-photos.mjs",
     "android:build": "pnpm --filter @sumlife/android build",
-    "android:test": "pnpm --filter @sumlife/android test:jvm"
+    "android:test": "pnpm --filter @sumlife/android test:jvm",
+    "vapid": "node scripts/vapid.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
