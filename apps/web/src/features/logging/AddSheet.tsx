@@ -1,24 +1,215 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
+import {
+  MEALS,
+  buildFoodEntry,
+  buildQuickAddEntry,
+  foodFromEntry,
+  formatDateLongDe,
+  mealForTime,
+  prefillQuantity,
+  relogEntry,
+  timeOfDay,
+  toLocalDate,
+  type FoodRecord,
+  type InputMethod,
+  type LoggableFood,
+  type LogEntryRecord,
+  type Meal,
+} from '@sumlife/shared';
 import { t } from '../../i18n';
-import { EmptyState, Sheet, cn } from '../../components/ui';
+import { Button, EmptyState, Select, Sheet, cn, useToast } from '../../components/ui';
 import { ADD_SHEET_TABS, useAddSheet, type AddSheetTab } from '../../app/AddSheetContext';
-import { BarcodeScanPanel } from '../barcode';
+import { useDataSession } from '../../data';
+import { BarcodeCode, BarcodePanel } from './BarcodePanel';
+import { QuantityForm, type QuantitySubmit } from './QuantityForm';
+import { QuickAddForm, type QuickAddSubmit } from './QuickAddForm';
+import { RecentPanel } from './RecentPanel';
+import { SearchPanel } from './SearchPanel';
+import { loadFood, loggedAt, parseDateParam, useLatestEntries, useLogActions } from './data';
 
-/** Add sheet opened by the central + button. Tabs are placeholders until T07/T11 fill them. */
+/** Add sheet opened by the central + button or a meal's "+" on the Heute view. */
 export function AddSheet() {
   const { isOpen, close, request } = useAddSheet();
+  const location = useLocation();
+  const [params] = useSearchParams();
+  // without an explicit date the sheet logs to the day shown on the Heute view
+  const date =
+    request.date ??
+    (location.pathname === '/' ? parseDateParam(params.get('datum')) : toLocalDate());
   return (
     <Sheet open={isOpen} onClose={close} title={t('addSheet.title')}>
-      {/* The sheet unmounts its content when closed, so each opening starts on request.tab. */}
-      <AddSheetTabs initialTab={request.tab ?? 'recent'} />
+      {/* The sheet unmounts its content when closed, so each opening starts fresh. */}
+      <AddSheetContent
+        initialTab={request.tab ?? 'recent'}
+        date={date}
+        initialMeal={request.meal}
+        onDone={close}
+      />
     </Sheet>
   );
 }
 
-function AddSheetTabs({ initialTab }: { initialTab: AddSheetTab }) {
+type Step =
+  | { kind: 'tabs' }
+  | {
+      kind: 'quantity';
+      food: LoggableFood;
+      /** Set when the food is a real food record (cached locally on save). */
+      record: FoodRecord | null;
+      method: InputMethod;
+      /** The entry this quantity screen started from (Zuletzt → Menge anpassen). */
+      from?: LogEntryRecord;
+      code?: string;
+    }
+  | { kind: 'quickAdd' };
+
+function AddSheetContent({
+  initialTab,
+  date,
+  initialMeal,
+  onDone,
+}: {
+  initialTab: AddSheetTab;
+  date: string;
+  initialMeal: Meal | undefined;
+  onDone: () => void;
+}) {
+  const session = useDataSession();
+  const toast = useToast();
+  const { addEntries } = useLogActions();
+  const latest = useLatestEntries();
   const [tab, setTab] = useState<AddSheetTab>(initialTab);
+  const [meal, setMeal] = useState<Meal>(() => initialMeal ?? mealForTime(Date.now()));
+  const [step, setStep] = useState<Step>({ kind: 'tabs' });
+  const [now] = useState(() => timeOfDay(Date.now()));
+  const isToday = date === toLocalDate();
+
+  const finish = useCallback(
+    (name: string) => {
+      toast.show({ message: t('logging.logged', { name }), variant: 'success', duration: 2500 });
+      onDone();
+    },
+    [toast, onDone],
+  );
+
+  const relog = async (entry: LogEntryRecord) => {
+    try {
+      const draft = relogEntry(entry, { date, meal, logged_at: loggedAt(date, now) });
+      await addEntries([draft]);
+      finish(entry.name);
+    } catch {
+      toast.show({ message: t('logging.errorSave'), variant: 'error' });
+    }
+  };
+
+  const adjust = async (entry: LogEntryRecord) => {
+    const record = session ? await loadFood(session, entry.food) : undefined;
+    const food =
+      record ??
+      foodFromEntry(entry, `1 ${t('common.units.piece')}`, `1 ${t('common.units.serving')}`);
+    if (!food) {
+      setStep({ kind: 'quickAdd' });
+      return;
+    }
+    setStep({
+      kind: 'quantity',
+      food,
+      record: record ?? null,
+      method: entry.input_method,
+      from: entry,
+    });
+  };
+
+  const selectFood = (food: FoodRecord, method: InputMethod, code?: string) =>
+    setStep({ kind: 'quantity', food, record: food, method, code });
+
+  const submitQuantity = async (
+    s: Extract<Step, { kind: 'quantity' }>,
+    { choice, meal: m, time }: QuantitySubmit,
+  ) => {
+    const draft = buildFoodEntry(s.food, choice, {
+      date,
+      meal: m,
+      logged_at: loggedAt(date, time),
+      input_method: s.method,
+    });
+    if (s.from && !s.record) {
+      // derived from an entry: keep its name and recipe link
+      draft.name = s.from.name;
+      draft.recipe = s.from.recipe;
+    }
+    await addEntries([draft], s.record);
+    finish(draft.name);
+  };
+
+  const submitQuickAdd = async ({ input, name, meal: m, time }: QuickAddSubmit) => {
+    const draft = buildQuickAddEntry(input, {
+      date,
+      meal: m,
+      logged_at: loggedAt(date, time),
+      name,
+    });
+    await addEntries([draft]);
+    finish(name);
+  };
+
+  const back = (
+    <Button variant="ghost" onClick={() => setStep({ kind: 'tabs' })}>
+      {t('logging.quantity.back')}
+    </Button>
+  );
+  const dateLine = !isToday && (
+    <p className="text-sm text-muted">{t('logging.forDate', { date: formatDateLongDe(date) })}</p>
+  );
+
+  if (step.kind === 'quantity') {
+    const last = latest?.find((e) => e.food !== '' && e.food === step.food.id);
+    const initial = step.from
+      ? prefillQuantity(step.food, step.from)
+      : prefillQuantity(step.food, last);
+    return (
+      <QuantityForm
+        food={step.food}
+        initial={initial}
+        meal={meal}
+        time={now}
+        submitLabel={t('logging.quantity.submit')}
+        onSubmit={(v) => submitQuantity(step, v)}
+        secondary={back}
+        header={
+          <>
+            {dateLine}
+            {step.code && <BarcodeCode code={step.code} />}
+          </>
+        }
+      />
+    );
+  }
+
+  if (step.kind === 'quickAdd') {
+    return (
+      <div className="flex flex-col gap-3">
+        <h3 className="text-lg font-semibold">{t('logging.quickAdd.title')}</h3>
+        {dateLine}
+        <QuickAddForm meal={meal} time={now} onSubmit={submitQuickAdd} secondary={back} />
+      </div>
+    );
+  }
+
   return (
     <>
+      <div className="mb-3 flex items-end gap-3">
+        <div className="flex-1">
+          <Select<Meal>
+            label={t('logging.mealLabel')}
+            value={meal}
+            options={MEALS.map((m) => ({ value: m, label: t(`common.meals.${m}`) }))}
+            onChange={setMeal}
+          />
+        </div>
+      </div>
+      {dateLine && <div className="mb-3">{dateLine}</div>}
       <div
         role="tablist"
         aria-label={t('addSheet.tabsLabel')}
@@ -43,8 +234,20 @@ function AddSheetTabs({ initialTab }: { initialTab: AddSheetTab }) {
         ))}
       </div>
       <div role="tabpanel" id={`add-panel-${tab}`} aria-labelledby={`add-tab-${tab}`}>
-        {tab === 'barcode' ? (
-          <BarcodeScanPanel />
+        {tab === 'recent' ? (
+          <RecentPanel
+            entries={latest}
+            onRelog={(e) => void relog(e)}
+            onAdjust={(e) => void adjust(e)}
+            onQuickAdd={() => setStep({ kind: 'quickAdd' })}
+          />
+        ) : tab === 'search' ? (
+          <SearchPanel latest={latest} onSelect={(f) => selectFood(f, 'search')} />
+        ) : tab === 'barcode' ? (
+          <BarcodePanel
+            onFound={(food, code) => selectFood(food, 'barcode', code)}
+            onQuickAdd={() => setStep({ kind: 'quickAdd' })}
+          />
         ) : (
           <EmptyState title={t(`addSheet.tabs.${tab}`)} description={t('addSheet.placeholder')} />
         )}

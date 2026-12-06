@@ -1,0 +1,86 @@
+import { expect, type Page } from '@playwright/test';
+import { completeEnergy, emptyNutrients, type NutrientSet } from '@sumlife/shared';
+import { api, newId, type ListResult } from './pocketbase';
+import type { TestUser } from './users';
+
+export type ServerEntry = {
+  id: string;
+  date: string;
+  meal: string;
+  name: string;
+  quantity: number;
+  unit: string;
+  grams: number;
+  nutrients: NutrientSet;
+  input_method: string;
+  deleted: boolean;
+  food: string;
+};
+
+/** Nutrients with kcal (+ derived kJ) and optional macros. */
+export function kcalNutrients(kcal: number, protein_g = 0, carbs_g = 0, fat_g = 0): NutrientSet {
+  return completeEnergy({ ...emptyNutrients(), kcal, protein_g, carbs_g, fat_g });
+}
+
+/** Writes a log entry on the server, as if logged on another device (T07 e2e). */
+export async function seedLogEntry(
+  user: TestUser,
+  entry: {
+    date: string;
+    meal?: string;
+    name: string;
+    food?: string;
+    quantity?: number;
+    unit?: string;
+    grams?: number;
+    nutrients: NutrientSet;
+    input_method?: string;
+    logged_at?: number;
+  },
+): Promise<ServerEntry> {
+  const [y, m, d] = entry.date.split('-').map(Number) as [number, number, number];
+  const res = await api<ServerEntry>('/api/collections/log_entries/records', {
+    token: user.token,
+    body: {
+      id: newId(),
+      owner: user.id,
+      modified_at: Date.now(),
+      deleted: false,
+      meal: 'breakfast',
+      food: '',
+      recipe: '',
+      quantity: 100,
+      unit: 'g',
+      grams: 100,
+      input_method: 'search',
+      logged_at: entry.logged_at ?? new Date(y, m - 1, d, 8, 0).getTime(),
+      ...entry,
+    },
+  });
+  if (res.status !== 200) throw new Error(`seedLogEntry: ${JSON.stringify(res.body)}`);
+  return res.body;
+}
+
+/** All of the user's log entries on the server (including soft-deleted ones). */
+export async function serverEntries(user: TestUser): Promise<ServerEntry[]> {
+  const res = await api<ListResult<ServerEntry>>(
+    '/api/collections/log_entries/records?perPage=500&sort=logged_at',
+    { token: user.token },
+  );
+  if (res.status !== 200) throw new Error(`serverEntries: ${res.status}`);
+  return res.body.items;
+}
+
+/** A meal section on the Heute view. */
+export function mealSection(page: Page, meal: 'breakfast' | 'lunch' | 'dinner' | 'snacks') {
+  return page.getByTestId(`meal-${meal}`);
+}
+
+/** Checks the remaining kcal and the "x von y kcal gegessen" line of the day summary. */
+export async function expectDayKcal(page: Page, eaten: string, remaining?: string) {
+  const summary = page.getByTestId('day-summary');
+  if (remaining !== undefined) {
+    await expect(summary.getByTestId('kcal-remaining')).toHaveText(remaining);
+  }
+  await expect(summary.getByTestId('kcal-eaten')).toContainText(`${eaten} `);
+}

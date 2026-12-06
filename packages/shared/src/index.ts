@@ -11,3 +11,4 @@ export * from './targets';
 export * from './search';
 export * from './trends';
 export * from './recipes';
+export * from './logging';

@@ -225,7 +225,48 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   (browsers suspend the camera themselves; closing the sheet releases it).
 
 ## T07 — Logging UI (core)
-- Status: todo
+- Status: done
+- Summary:
+  - `packages/shared/src/logging.ts`: build entries from food + quantity (g/ml/Stück/Portion),
+    quick-add entries, defaults/prefill (last quantity), entry → editable food, day totals,
+    `groupByMeal`, `daySummary` (remaining vs target), Zuletzt/Häufig, re-log, copy meal/day,
+    `logged_at` date/time helpers, meal by time of day — unit tested.
+  - Heute view (`features/today`): date switcher (`?datum=YYYY-MM-DD`, prev/next, date picker,
+    "Zu heute"), kcal ring with remaining/over and macro bars against `targetForDate` (text summary
+    for screen readers, hint + link when no target), four meal sections with entries, totals, "+",
+    copy meal; "Tag kopieren".
+  - Add sheet (`features/logging`): meal select; Zuletzt/Häufig with one-tap re-log (last
+    quantity) and "Menge anpassen"; quick-add (kcal + optional macros); search (local Dexie foods
+    ranked instantly, server results merged, Open Food Facts on demand, offline hint); barcode tab
+    (T06 scanner → local foods → `/off/barcode` → quantity screen; unknown → "Etikett
+    fotografieren" via `registerUnknownBarcodeFlow` registry: T08's custom food form inline,
+    prefilled with the barcode (`customFoodFlow.tsx`) until T11 registers the photo flow; plus
+    quick-add). Quantity screen with unit/serving, live preview, meal and time.
+    Logged catalog foods are cached into Dexie `foods`.
+  - Edit sheet (quantity/meal/time or quick-add values; original food from Dexie or server,
+    otherwise derived from the entry so it works offline), delete with 5 s "Rückgängig" toast,
+    copy dialog (target date, target meal for meal copies).
+  - Tests: shared unit tests (logging), web unit tests (quantity form, quick-add, registry,
+    formatting); e2e `logging.spec.ts` (search, recent ≤ 3 taps, adjust, quick-add, edit,
+    delete + undo, copy day/meal, day switch/target, full offline flow with reload and sync),
+    `logging-barcode.spec.ts` (fake camera → known product → logged) and
+    `logging-barcode-unknown.spec.ts` (unknown code → quick-add; custom food form → logged).
+- Notes for later tasks:
+  - T11: `registerUnknownBarcodeFlow({ kind: 'label-photo', render })` from
+    `features/logging/extensions.ts` replaces the custom food fallback behind "Etikett
+    fotografieren"; call `onCreated(food)` to continue with the quantity screen. T11 fills the Foto/Text tabs in `AddSheet.tsx`.
+  - T08 (recipes/templates): write entries with `useLogActions().addEntries(drafts)` from
+    `features/logging/data.ts`; recipe entries appear in Zuletzt keyed by `recipe` id.
+  - Shared types: T07 reuses T08's `LogEntryDraft` (recipes.ts); its per-day progress type is
+    `DayProgress` (T09 owns `DaySummary` in trends.ts).
+  - T09/T12: reuse `daySummary`, `groupByMeal`, `totalNutrients`; hooks `useDayEntries(date)`,
+    `useTargetForDate(date)`, `useLatestEntries()`.
+  - e2e helpers: `e2e/fixtures/logging.ts` (`seedLogEntry`, `serverEntries`, `expectDayKcal`,
+    `mealSection`). The barcode result keeps `data-testid="barcode-result"` on every step.
+- ADRs: `docs/adr/pending-T07-logging-ui.md`.
+- Known gaps: NUT-8 "Keine Zahlen" and training/rest-day targets are not reflected in the Heute
+  view yet (T12/T16); `show_calories` is not evaluated. No swipe-to-delete (delete is in the edit
+  sheet).
 
 ## T08 — Recipes, saved meals, custom foods
 - Status: done
