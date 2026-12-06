@@ -274,7 +274,7 @@ test.describe('auth and onboarding (UI)', () => {
     await expect(page.getByRole('heading', { name: 'Deine Tagesziele' })).toBeVisible();
     await expect(page.getByLabel('Kalorien')).toHaveValue(String(expected.kcal));
     await page.getByRole('button', { name: 'Weiter' }).click();
-    await expect(page.getByRole('switch', { name: 'Erinnerungen an Mahlzeiten' })).toBeChecked();
+    await expect(page.getByRole('switch', { name: 'Erinnerungen zum Erfassen' })).toBeChecked();
     await page.getByRole('button', { name: 'Weiter' }).click();
     await expect(page.getByRole('heading', { name: 'Sumlife installieren' })).toBeVisible();
     await page.getByRole('button', { name: 'Los geht’s' }).click();
@@ -333,6 +333,12 @@ test.describe('auth and onboarding (UI)', () => {
       { token: member.token },
     );
     expect(reminders.body.totalItems).toBe(3);
+    // label-less reminders at chosen times (ADR-0070)
+    expect(reminders.body.items.map((r) => [r.label, r.local_time]).sort()).toEqual([
+      ['', '08:00'],
+      ['', '12:30'],
+      ['', '18:30'],
+    ]);
 
     // the admin sees the new member
     await adminPage.reload();

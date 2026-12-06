@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 import {
   AI_IMAGE_MAX_EDGE_PX,
   aiLabelResultSchema,
-  aiMealResultSchema,
+  aiFoodsResultSchema,
   completeEnergy,
 } from '@sumlife/shared';
 import {
@@ -102,36 +102,36 @@ test.describe('AI routes (Gemini mock)', () => {
     }
   });
 
-  test('text → AiMealResult from the matching fixture, items matched to the catalog', async () => {
+  test('text → AiFoodsResult from the matching fixture, items matched to the catalog', async () => {
     const res = await ai('text', { token: user.token, text: '2 Eier und eine Scheibe Roggenbrot' });
     expect(res.status).toBe(200);
     expect(res.headers.get('x-sumlife-ai-mock')).toBe('1');
-    const meal = aiMealResultSchema.parse(res.body);
-    expect(meal.items.map((i) => [i.name_de, i.grams])).toEqual([
+    const result = aiFoodsResultSchema.parse(res.body);
+    expect(result.items.map((i) => [i.name_de, i.grams])).toEqual([
       ['Ei, gekocht', 116],
       ['Roggenbrot', 45],
     ]);
-    expect(await food(meal.items[0]!.matched_food_id, user.token)).toEqual({
+    expect(await food(result.items[0]!.matched_food_id, user.token)).toEqual({
       name_de: 'Ei, gekocht',
       owner: '',
     });
-    expect((await food(meal.items[1]!.matched_food_id, user.token)).name_de).toBe('Roggenbrot');
+    expect((await food(result.items[1]!.matched_food_id, user.token)).name_de).toBe('Roggenbrot');
     // kJ is derived server-side from kcal
-    expect(meal.items[1]!.nutrients_per_100.kj).toBe(Math.round(259 * 4.184));
+    expect(result.items[1]!.nutrients_per_100.kj).toBe(Math.round(259 * 4.184));
   });
 
   test('text: other inputs pick other fixtures; unmatched items have no matched_food_id', async () => {
     const res = await ai('text', { token: user.token, text: 'Eine halbe Pizza und eine Cola' });
     expect(res.status).toBe(200);
-    const meal = aiMealResultSchema.parse(res.body);
-    expect(meal.items[0]!.name_de).toBe('Pizza Margherita');
-    expect(meal.items[0]!.matched_food_id).toBeUndefined();
+    const result = aiFoodsResultSchema.parse(res.body);
+    expect(result.items[0]!.name_de).toBe('Pizza Margherita');
+    expect(result.items[0]!.matched_food_id).toBeUndefined();
     // the USDA generic-food seed (T04) contains "Cola", so the drink is matched
-    expect(await food(meal.items[1]!.matched_food_id, user.token)).toEqual({
+    expect(await food(result.items[1]!.matched_food_id, user.token)).toEqual({
       name_de: 'Cola',
       owner: '',
     });
-    expect(meal.notes).toMatch(/Pizza/);
+    expect(result.notes).toMatch(/Pizza/);
   });
 
   test('text: validation errors are German', async () => {
@@ -155,19 +155,19 @@ test.describe('AI routes (Gemini mock)', () => {
     );
   });
 
-  test('photo → AiMealResult; named fixture matches catalog foods', async () => {
+  test('photo → AiFoodsResult; named fixture matches catalog foods', async () => {
     const res = await ai('photo', { token: user.token });
     expect(res.status).toBe(200);
-    expect(aiMealResultSchema.parse(res.body).items.length).toBeGreaterThan(0);
+    expect(aiFoodsResultSchema.parse(res.body).items.length).toBeGreaterThan(0);
 
     const named = await ai('photo', {
       token: user.token,
       fixture: 'photo-03-haehnchen-reis-brokkoli',
     });
     expect(named.status).toBe(200);
-    const meal = aiMealResultSchema.parse(named.body);
+    const result = aiFoodsResultSchema.parse(named.body);
     const matched: Record<string, string> = {};
-    for (const item of meal.items) {
+    for (const item of result.items) {
       matched[item.name_de] = (await food(item.matched_food_id, user.token)).name_de;
     }
     expect(matched).toEqual({
@@ -179,7 +179,7 @@ test.describe('AI routes (Gemini mock)', () => {
     });
   });
 
-  test('photo: the same image always gives the same mock meal', async () => {
+  test('photo: the same image always gives the same mock result', async () => {
     const a = await ai('photo', { token: user.token, image: new Uint8Array([...JPEG, 7, 7, 7]) });
     const b = await ai('photo', { token: user.token, image: new Uint8Array([...JPEG, 7, 7, 7]) });
     expect(a.body).toEqual(b.body);
@@ -216,8 +216,8 @@ test.describe('AI routes (Gemini mock)', () => {
     });
     expect(own.status).toBe(200);
     const res = await ai('text', { token: user.token, text: '2 Eier und eine Scheibe Roggenbrot' });
-    const meal = aiMealResultSchema.parse(res.body);
-    expect(meal.items[1]!.matched_food_id).toBe(own.body.id);
+    const result = aiFoodsResultSchema.parse(res.body);
+    expect(result.items[1]!.matched_food_id).toBe(own.body.id);
 
     // another user still gets the catalog food
     const other = await createUser();
@@ -225,7 +225,7 @@ test.describe('AI routes (Gemini mock)', () => {
       token: other.token,
       text: '2 Eier und eine Scheibe Roggenbrot',
     });
-    const otherMatch = aiMealResultSchema.parse(res2.body).items[1]!.matched_food_id;
+    const otherMatch = aiFoodsResultSchema.parse(res2.body).items[1]!.matched_food_id;
     expect(otherMatch).not.toBe(own.body.id);
     expect(await food(otherMatch, other.token)).toEqual({ name_de: 'Roggenbrot', owner: '' });
   });
@@ -277,7 +277,7 @@ test.describe('AI routes (Gemini mock)', () => {
     const res = await ai('text', { token: user.token, scenario: 'malformed_once' });
     expect(res.status).toBe(200);
     expect(res.headers.get('x-sumlife-ai-attempts')).toBe('2');
-    aiMealResultSchema.parse(res.body);
+    aiFoodsResultSchema.parse(res.body);
   });
 
   test('Gemini 429 → retries with backoff, then German 429 with Retry-After, for all endpoints', async () => {
@@ -341,7 +341,7 @@ test.describe('AI routes (live code path against a fake Gemini server)', () => {
   let fake: Server;
   let respond: (body: Record<string, unknown>) => { status: number; json: unknown };
   const seen: { url: string; key: string; body: Record<string, unknown> }[] = [];
-  const meal = {
+  const result = {
     items: [
       {
         name_de: 'Roggenbrot',
@@ -454,14 +454,14 @@ test.describe('AI routes (live code path against a fake Gemini server)', () => {
   test('photo: image is base64-encoded inline, key sent as header, result validated', async () => {
     const token = await liveUser();
     seen.length = 0;
-    respond = () => okEnvelope(meal);
+    respond = () => okEnvelope(result);
     const image = new Uint8Array(200_003);
     image.set(JPEG);
     for (let i = JPEG.length; i < image.length; i++) image[i] = (i * 31) & 0xff;
     const res = await ai('photo', { token, image, base });
     expect(res.status).toBe(200);
     expect(res.headers.get('x-sumlife-ai-mock')).toBeNull();
-    expect(aiMealResultSchema.parse(res.body).items[0]!.grams).toBe(90);
+    expect(aiFoodsResultSchema.parse(res.body).items[0]!.grams).toBe(90);
     expect(seen).toHaveLength(1);
     expect(seen[0]!.url).toBe('/v1beta/models/fake-flash:generateContent');
     expect(seen[0]!.key).toBe('fake-test-key');
@@ -482,7 +482,7 @@ test.describe('AI routes (live code path against a fake Gemini server)', () => {
     seen.length = 0;
     let calls = 0;
     respond = () =>
-      ++calls === 1 ? { status: 429, json: { error: { code: 429 } } } : okEnvelope(meal);
+      ++calls === 1 ? { status: 429, json: { error: { code: 429 } } } : okEnvelope(result);
     const res = await ai('text', { token, base });
     expect(res.status).toBe(200);
     expect(res.headers.get('x-sumlife-ai-attempts')).toBe('2');

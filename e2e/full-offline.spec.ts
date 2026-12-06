@@ -122,13 +122,16 @@ test.describe('offline suite', () => {
       await expect(page).toHaveURL(/\/rezepte$/);
       await page.getByRole('button', { name: 'Apfelmus-Schale eintragen' }).click();
       const dialog = page.getByRole('dialog', { name: 'Apfelmus-Schale eintragen' });
-      await dialog.getByLabel('Mahlzeit').selectOption({ label: 'Snacks' });
+      await dialog.getByLabel('Uhrzeit').fill('16:30');
       await dialog.getByRole('button', { name: 'Eintragen' }).click();
       await expect(page.getByText('Apfelmus-Schale eingetragen.')).toBeVisible();
 
       // quick add on Heute
       await page.goto('/');
-      await page.getByRole('button', { name: 'Zu Abendessen hinzufügen' }).click();
+      await page
+        .getByTestId('day-entries')
+        .getByRole('button', { name: 'Eintragen', exact: true })
+        .click();
       const sheet = page.getByRole('dialog', { name: 'Hinzufügen' });
       await sheet.getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
       await sheet.getByLabel('Kalorien').fill('450');

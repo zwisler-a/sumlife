@@ -22,7 +22,6 @@ const OWNED = [
   'meal_templates',
   'log_entries',
   'weight_entries',
-  'water_entries',
   'reminders',
   'activity_days',
   'workouts',
@@ -67,7 +66,6 @@ async function seedUserData(user: TestUser): Promise<{ entryName: string; foodNa
   });
   await create(user, 'log_entries', {
     date: toLocalDate(),
-    meal: 'breakfast',
     logged_at: Date.now(),
     name: entryName,
     quantity: 1,
@@ -78,7 +76,6 @@ async function seedUserData(user: TestUser): Promise<{ entryName: string; foodNa
   });
   await create(user, 'log_entries', {
     date: toLocalDate(),
-    meal: 'lunch',
     logged_at: Date.now(),
     food,
     recipe,
@@ -91,7 +88,6 @@ async function seedUserData(user: TestUser): Promise<{ entryName: string; foodNa
   });
   await create(user, 'log_entries', {
     date: toLocalDate(),
-    meal: 'snacks',
     name: `Gelöschter Eintrag ${tag}`,
     quantity: 1,
     unit: 'g',
@@ -100,14 +96,13 @@ async function seedUserData(user: TestUser): Promise<{ entryName: string; foodNa
     input_method: 'quick_add',
     deleted: true,
   });
-  await create(user, 'meal_templates', { name: `Frühstück ${tag}`, meal: 'breakfast', items: [] });
+  await create(user, 'meal_templates', { name: `Vorlage ${tag}`, items: [] });
   await create(user, 'weight_entries', {
     measured_at: new Date().toISOString(),
     weight_kg: 71.4,
     source: 'manual',
   });
-  await create(user, 'water_entries', { date: toLocalDate(), ml: 500 });
-  await create(user, 'reminders', { meal: 'lunch', local_time: '12:30', enabled: true });
+  await create(user, 'reminders', { label: 'Tabletten', local_time: '12:30', enabled: true });
   await create(user, 'activity_days', { date: toLocalDate(), active_kcal: 300, source: 'manual' });
   await create(user, 'workouts', {
     start: new Date().toISOString(),
@@ -226,7 +221,7 @@ test.describe('Datenexport', () => {
       ['account.csv', ...OWNED.map((c) => `${c}.csv`), 'invites.csv'].sort(),
     );
     const csv = zip.get('log_entries.csv')!;
-    expect(csv.split('\r\n')[0]).toMatch(/^id,owner,modified_at,deleted,date,meal/);
+    expect(csv.split('\r\n')[0]).toMatch(/^id,owner,modified_at,deleted,date,logged_at/);
     expect(csv).toContain(`"Käsebrot, ""extra"" `);
     expect(csv).toContain(foodName);
     expect(csv).not.toContain('Gelöschter Eintrag');

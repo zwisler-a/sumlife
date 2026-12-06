@@ -17,7 +17,6 @@ function putEntry(page: Page, name: string): Promise<Entry> {
         }
       ).put({
         date: '2026-12-06',
-        meal: 'breakfast',
         logged_at: Date.now(),
         food: '',
         recipe: '',
@@ -41,7 +40,7 @@ test('an offline entry survives a password change on another device', async ({ p
   await page.goto('/');
   await waitForSyncReady(page, user.id);
 
-  // the phone logs a meal offline
+  // the phone logs an entry offline
   await context.setOffline(true);
   const entry = await putEntry(page, 'Offline-Müsli');
 

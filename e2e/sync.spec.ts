@@ -24,7 +24,6 @@ type Repo = {
 function entryInput(overrides: Record<string, unknown> = {}) {
   return {
     date: '2026-12-06',
-    meal: 'breakfast',
     logged_at: Date.now(),
     food: '',
     recipe: '',

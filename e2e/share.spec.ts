@@ -56,7 +56,6 @@ test.describe('Bericht teilen (ACC-10)', () => {
     });
     await seedLogEntry(user, {
       date: yesterday,
-      meal: 'dinner',
       name: 'Linsensuppe',
       nutrients: kcalNutrients(980, 40),
     });
@@ -107,7 +106,7 @@ test.describe('Bericht teilen (ACC-10)', () => {
     await expect(guest.getByTestId('share-targets')).toContainText('2.000 kcal');
     await expect(report).not.toContainText('Fremdes Essen');
     await guest.getByText(`Einträge am ${de(yesterday)}`).click();
-    await expect(report).toContainText('Abendessen · Linsensuppe');
+    await expect(report).toContainText('08:00 · Linsensuppe');
     // read-only: no app navigation, no session
     await expect(guest.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveCount(0);
     expect(await guest.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();

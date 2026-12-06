@@ -27,7 +27,6 @@ function logEntry(owner: string, overrides: Record<string, unknown> = {}) {
     modified_at: Date.now(),
     deleted: false,
     date: '2026-12-06',
-    meal: 'breakfast',
     logged_at: Date.now(),
     name: 'Apfel',
     quantity: 150,

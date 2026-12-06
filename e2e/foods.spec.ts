@@ -120,7 +120,6 @@ test.describe('food search', () => {
         modified_at: Date.now(),
         deleted: false,
         date: '2026-12-06',
-        meal: 'snacks',
         logged_at: Date.now(),
         food: recent.id,
         name: recent.name_de,

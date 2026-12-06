@@ -42,7 +42,6 @@ async function seedContent(user: TestUser) {
   await seedLogEntry(user, { date: today, name: 'Haferbrei', nutrients: kcalNutrients(320, 12) });
   await seedLogEntry(user, {
     date: today,
-    meal: 'dinner',
     name: 'Linsensuppe',
     nutrients: kcalNutrients(450, 25, 50, 10),
   });

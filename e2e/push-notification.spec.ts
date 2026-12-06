@@ -73,7 +73,7 @@ test.describe('Service worker push handler', () => {
     // unique tags: the platform notification store is shared by parallel browser instances
     const run = Math.random().toString(36).slice(2, 8);
     const weeklyTag = `weekly-summary-${run}`;
-    const lunchTag = `reminder-lunch-${run}`;
+    const reminderTag = `reminder-${run}`;
     const foreignTag = `foreign-${run}`;
 
     // weekly summary → Fortschritt
@@ -99,17 +99,17 @@ test.describe('Service worker push handler', () => {
       .poll(async () => (await shownNotifications(worker)).map((n) => n.tag))
       .not.toContain(weeklyTag);
 
-    // meal reminder → Heute
+    // reminder at a chosen time → Heute
     await deliverPush(page, context, origin, {
-      title: 'Zeit fürs Mittagessen',
-      body: 'Tippe hier, um dein Mittagessen zu erfassen.',
+      title: 'Zeit zum Erfassen',
+      body: 'Tippe hier, um dein Essen zu erfassen.',
       url: '/',
-      tag: lunchTag,
+      tag: reminderTag,
     });
     await expect
       .poll(async () => (await shownNotifications(worker)).map((n) => n.tag))
-      .toContain(lunchTag);
-    await clickNotification(worker, lunchTag);
+      .toContain(reminderTag);
+    await clickNotification(worker, reminderTag);
     await expect(page).toHaveURL(`${origin}/`);
 
     // foreign URLs in a payload are never followed

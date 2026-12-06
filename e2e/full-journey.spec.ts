@@ -1,6 +1,6 @@
 // T17: the full user journey in one pass, on a phone (Pixel 7 profile) and on desktop:
 // register (invite) → onboarding → log via every input (search, recent, quick add, barcode,
-// photo, text, voice, recipe, saved meal) → recipe → weight → weekly summary → export.
+// photo, text, voice, recipe, Vorlage) → recipe → weight → weekly summary → export.
 import { readFileSync } from 'node:fs';
 import { expect, test, devices, type Page } from '@playwright/test';
 import { addDays, toLocalDateInZone } from '@sumlife/shared';
@@ -57,10 +57,17 @@ function nav(page: Page) {
   return page.getByRole('navigation', { name: 'Hauptnavigation' });
 }
 
-async function openAddFor(page: Page, mealName: string) {
-  await page.getByRole('button', { name: `Zu ${mealName} hinzufügen` }).click();
+async function openAdd(page: Page) {
+  await page
+    .getByTestId('day-entries')
+    .getByRole('button', { name: 'Eintragen', exact: true })
+    .click();
   await expect(sheet(page)).toBeVisible();
   return sheet(page);
+}
+
+function dayRows(page: Page) {
+  return page.getByTestId('day-entries').getByTestId('day-entry');
 }
 
 async function makePng(page: Page): Promise<Buffer> {
@@ -132,7 +139,7 @@ async function journey(page: Page, label: string) {
   await waitForSyncReady(page, userId);
 
   // ---- search
-  let s = await openAddFor(page, 'Frühstück');
+  let s = await openAdd(page);
   await s.getByRole('tab', { name: 'Suche' }).click();
   await s.getByLabel('Lebensmittel suchen').fill('Magerquark');
   await s
@@ -144,22 +151,23 @@ async function journey(page: Page, label: string) {
   await expect(s.getByTestId('quantity-preview')).toContainText('134 kcal');
   await s.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await expect(s).toBeHidden();
-  await expect(page.getByTestId('meal-breakfast-kcal')).toHaveText('134 kcal');
+  await expect(dayRows(page)).toHaveCount(1);
+  await expect(dayRows(page).first()).toContainText('134 kcal');
 
   // ---- recent list (one tap)
-  s = await openAddFor(page, 'Abendessen');
+  s = await openAdd(page);
   await s.getByRole('button', { name: /^Magerquark erneut eintragen/ }).click();
   await expect(s).toBeHidden();
-  await expect(page.getByTestId('meal-dinner-kcal')).toHaveText('134 kcal');
+  await expect(dayRows(page)).toHaveCount(2);
 
   // ---- quick add
-  s = await openAddFor(page, 'Snacks');
+  s = await openAdd(page);
   await s.getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
   await s.getByLabel('Bezeichnung').fill('Kuchen beim Bäcker');
   await s.getByLabel('Kalorien').fill('300');
   await s.getByRole('button', { name: 'Eintragen' }).click();
   await expect(s).toBeHidden();
-  await expect(page.getByTestId('meal-snacks-kcal')).toHaveText('300 kcal');
+  await expect(dayRows(page).filter({ hasText: 'Kuchen beim Bäcker' })).toContainText('300 kcal');
 
   // ---- barcode (fake camera)
   await nav(page).getByRole('button', { name: 'Hinzufügen' }).click();
@@ -168,10 +176,9 @@ async function journey(page: Page, label: string) {
   await expect(s.getByRole('heading', { name: 'Vollmilch Schokolade' })).toBeVisible({
     timeout: 20_000,
   });
-  await s.getByLabel('Mahlzeit').selectOption('snacks');
   await s.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await expect(s).toBeHidden();
-  await expect(page.getByTestId('meal-snacks-kcal')).toHaveText('434 kcal');
+  await expect(dayRows(page)).toHaveCount(4);
 
   // ---- photo (Gemini mocked, fixture pinned)
   await page.route('**/api/sumlife/ai/photo', (r) =>
@@ -182,21 +189,33 @@ async function journey(page: Page, label: string) {
       },
     }),
   );
-  s = await openAddFor(page, 'Mittagessen');
+  s = await openAdd(page);
   await s.getByRole('tab', { name: 'Foto' }).click();
   await s
     .getByLabel('Bild der Mahlzeit auswählen')
-    .setInputFiles({ name: 'mittag.png', mimeType: 'image/png', buffer: await makePng(page) });
+    .setInputFiles({ name: 'teller.png', mimeType: 'image/png', buffer: await makePng(page) });
   await expect(s.getByTestId('ai-review')).toBeVisible({ timeout: 20_000 });
   await expect(s.getByTestId('ai-review-item')).toHaveCount(4);
+  // the review logs at an editable time (no meal)
+  await s.getByLabel('Uhrzeit').fill('00:01');
   await s.getByRole('button', { name: '4 Lebensmittel eintragen' }).click();
   await expect(s).toBeHidden();
-  await expect(
-    page.getByTestId('meal-lunch').getByRole('button', { name: /bearbeiten$/ }),
-  ).toHaveCount(4);
+  await expect(dayRows(page)).toHaveCount(8);
+  await expect(dayRows(page).filter({ hasText: '00:01' })).toHaveCount(4);
+
+  // ---- Vorlage: select the photo entries on Heute and save them as a template
+  const list = page.getByTestId('day-entries');
+  await list.getByRole('button', { name: 'Auswählen' }).click();
+  for (const box of await list.getByLabel(/ um 00:01 auswählen$/).all()) await box.check();
+  await expect(list.getByTestId('selection-count')).toHaveText('4 ausgewählt');
+  await list.getByRole('button', { name: 'Als Vorlage speichern' }).click();
+  const save = page.getByRole('dialog', { name: 'Als Vorlage speichern' });
+  await save.getByLabel('Name').fill('Mein Teller');
+  await save.getByRole('button', { name: 'Vorlage speichern' }).click();
+  await expect(page.getByText('Vorlage gespeichert.')).toBeVisible();
 
   // ---- text
-  s = await openAddFor(page, 'Frühstück');
+  s = await openAdd(page);
   await s.getByRole('tab', { name: 'Text' }).click();
   await s.getByLabel('Was hast du gegessen?').fill('2 Eier und eine Scheibe Roggenbrot');
   await s.getByRole('button', { name: 'Analysieren' }).click();
@@ -205,7 +224,7 @@ async function journey(page: Page, label: string) {
   await expect(s).toBeHidden();
 
   // ---- voice
-  s = await openAddFor(page, 'Abendessen');
+  s = await openAdd(page);
   await s.getByRole('tab', { name: 'Text' }).click();
   await s.getByRole('button', { name: 'Spracheingabe starten' }).click();
   await expect(s.getByLabel('Was hast du gegessen?')).toHaveValue(
@@ -232,19 +251,16 @@ async function journey(page: Page, label: string) {
   await expect(page).toHaveURL(/\/rezepte$/);
   await page.getByRole('button', { name: 'Quark mit Haferflocken eintragen' }).click();
   const recipeDialog = page.getByRole('dialog', { name: 'Quark mit Haferflocken eintragen' });
-  await recipeDialog.getByLabel('Mahlzeit').selectOption({ label: 'Abendessen' });
+  await recipeDialog.getByLabel('Uhrzeit').fill('19:30');
   await recipeDialog.getByRole('button', { name: 'Eintragen' }).click();
   await expect(page.getByText('Quark mit Haferflocken eingetragen.')).toBeVisible();
 
-  // ---- saved meal: save today's lunch and log it again
-  await page.getByRole('tab', { name: 'Mahlzeiten' }).click();
-  await page.getByRole('button', { name: 'Mahlzeit aus dem Tagebuch speichern' }).click();
-  const save = page.getByRole('dialog', { name: 'Mahlzeit speichern' });
-  await save.getByLabel('Mahlzeit').selectOption({ label: 'Mittagessen' });
-  await save.getByLabel('Name').fill('Mein Mittag');
-  await save.getByRole('button', { name: 'Als Mahlzeit speichern' }).click();
-  await page.getByRole('button', { name: 'Mein Mittag heute eintragen' }).click();
-  await expect(page.getByText('Mein Mittag eingetragen.')).toBeVisible();
+  // ---- Vorlage: log the saved template again
+  await page.getByRole('tab', { name: 'Vorlagen' }).click();
+  await page.getByRole('button', { name: 'Mein Teller eintragen' }).click();
+  const logTemplate = page.getByRole('dialog', { name: 'Mein Teller eintragen' });
+  await logTemplate.getByRole('button', { name: 'Eintragen' }).click();
+  await expect(page.getByText('Mein Teller eingetragen.')).toBeVisible();
 
   // every input method reached the server:
   // 2× search (incl. recent) + quick add + barcode + 4 photo + 2 text + 2 voice + recipe + 4 template
@@ -316,7 +332,7 @@ async function journey(page: Page, label: string) {
   const live = <T extends { deleted?: boolean }>(rows: T[] = []) => rows.filter((r) => !r.deleted);
   expect(live(doc.collections.log_entries)).toHaveLength(17);
   expect(live(doc.collections.recipes).map((r) => r.name)).toEqual(['Quark mit Haferflocken']);
-  expect(live(doc.collections.meal_templates).map((r) => r.name)).toEqual(['Mein Mittag']);
+  expect(live(doc.collections.meal_templates).map((r) => r.name)).toEqual(['Mein Teller']);
   expect(
     live(doc.collections.weight_entries)
       .map((r) => r.weight_kg)

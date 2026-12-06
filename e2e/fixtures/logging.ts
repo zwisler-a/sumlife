@@ -6,7 +6,7 @@ import type { TestUser } from './users';
 export type ServerEntry = {
   id: string;
   date: string;
-  meal: string;
+  logged_at: number;
   name: string;
   quantity: number;
   unit: string;
@@ -27,7 +27,6 @@ export async function seedLogEntry(
   user: TestUser,
   entry: {
     date: string;
-    meal?: string;
     name: string;
     food?: string;
     quantity?: number;
@@ -46,7 +45,6 @@ export async function seedLogEntry(
       owner: user.id,
       modified_at: Date.now(),
       deleted: false,
-      meal: 'breakfast',
       food: '',
       recipe: '',
       quantity: 100,
@@ -71,9 +69,22 @@ export async function serverEntries(user: TestUser): Promise<ServerEntry[]> {
   return res.body.items;
 }
 
-/** A meal section on the Heute view. */
-export function mealSection(page: Page, meal: 'breakfast' | 'lunch' | 'dinner' | 'snacks') {
-  return page.getByTestId(`meal-${meal}`);
+/** The day's chronological entry list on the Heute view (LOG-4, ADR-0070). */
+export function dayList(page: Page) {
+  return page.getByTestId('day-entries');
+}
+
+/** Names of the day's entries on Heute, in list (time) order. */
+export async function dayEntryNames(page: Page): Promise<string[]> {
+  return dayList(page)
+    .getByRole('button', { name: / bearbeiten$/ })
+    .allTextContents();
+}
+
+/** Opens the add sheet from the Heute list's "Eintragen" button. */
+export async function openAddFromList(page: Page) {
+  await dayList(page).getByRole('button', { name: 'Eintragen', exact: true }).click();
+  return page.getByRole('dialog', { name: 'Hinzufügen' });
 }
 
 /** Checks the remaining kcal and the "x von y kcal gegessen" line of the day summary. */

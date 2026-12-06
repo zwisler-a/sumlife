@@ -14,7 +14,7 @@ import {
   type TestUser,
 } from './fixtures';
 
-// T08: custom foods (DB-3), recipes (DB-4) and saved meals (DB-5).
+// T08: custom foods (DB-3), recipes (DB-4) and Vorlagen (DB-5, ADR-0070).
 
 type Repo = {
   query(): Promise<Record<string, unknown>[]>;
@@ -156,8 +156,8 @@ test.describe('Eigene Lebensmittel', () => {
   });
 });
 
-test.describe('Rezepte und Mahlzeiten', () => {
-  test('create recipe → log 1 portion → day totals match per-serving math; save meal template and re-log', async ({
+test.describe('Rezepte und Vorlagen', () => {
+  test('create recipe → log 1 portion → day totals match per-serving math; save a Vorlage from Heute and re-log', async ({
     page,
   }) => {
     const user = await createOnboardedUser({ name: 'Rezept Rita' });
@@ -190,12 +190,12 @@ test.describe('Rezepte und Mahlzeiten', () => {
     await expect(page).toHaveURL(/\/rezepte$/);
     await expect(page.getByText('164 kcal pro Portion · ergibt 2 Portionen')).toBeVisible();
 
-    // --- log 1 portion to Frühstück today
+    // --- log 1 portion today at 07:30
     await page.getByRole('button', { name: 'Apfel-Quark eintragen' }).click();
     const dialog = page.getByRole('dialog', { name: 'Apfel-Quark eintragen' });
     await expect(dialog.getByLabel('Portionen')).toHaveValue('1');
     await expect(dialog.getByLabel('Datum')).toHaveValue(today);
-    await dialog.getByLabel('Mahlzeit').selectOption({ label: 'Frühstück' });
+    await dialog.getByLabel('Uhrzeit').fill('07:30');
     await expect(dialog.getByTestId('recipe-log-preview')).toContainText('164 kcal');
     await dialog.getByRole('button', { name: 'Eintragen' }).click();
     await expect(page.getByText('Apfel-Quark eingetragen.')).toBeVisible();
@@ -204,7 +204,6 @@ test.describe('Rezepte und Mahlzeiten', () => {
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({
       name: 'Apfel-Quark',
-      meal: 'breakfast',
       quantity: 1,
       unit: 'serving',
       grams: 225,
@@ -220,12 +219,11 @@ test.describe('Rezepte und Mahlzeiten', () => {
     await expect.poll(async () => (await serverEntries(user, today)).length).toBe(1);
     expect((await serverEntries(user, today))[0]!.nutrients.kcal).toBeCloseTo(163.75, 6);
 
-    // --- a second entry in the same meal, then save the meal as a template
+    // --- a second entry today, then save both as a Vorlage
     await page.evaluate(
       ([date]) =>
         (window.__sumlife!.repo('log_entries') as unknown as Repo).put({
           date,
-          meal: 'breakfast',
           logged_at: Date.now(),
           food: '',
           recipe: '',
@@ -249,24 +247,41 @@ test.describe('Rezepte und Mahlzeiten', () => {
       [today],
     );
 
-    await page.getByRole('tab', { name: 'Mahlzeiten' }).click();
-    await expect(page.getByText('Noch keine gespeicherten Mahlzeiten')).toBeVisible();
-    await page.getByRole('button', { name: 'Mahlzeit aus dem Tagebuch speichern' }).click();
-    const save = page.getByRole('dialog', { name: 'Mahlzeit speichern' });
-    await save.getByLabel('Mahlzeit').selectOption({ label: 'Frühstück' });
+    await page.getByRole('tab', { name: 'Vorlagen' }).click();
+    await expect(page.getByText('Noch keine Vorlagen')).toBeVisible();
+
+    // --- on Heute: select both entries → "Als Vorlage speichern"
+    await page.goto('/');
+    const list = page.getByTestId('day-entries');
+    await expect(list.getByTestId('day-entry')).toHaveCount(2);
+    await list.getByRole('button', { name: 'Auswählen' }).click();
+    await list.getByRole('button', { name: 'Alle auswählen' }).click();
+    await list.getByRole('button', { name: 'Als Vorlage speichern' }).click();
+    const save = page.getByRole('dialog', { name: 'Als Vorlage speichern' });
     const included = save.getByRole('region', { name: 'Enthaltene Einträge' });
     await expect(included).toContainText('Apfel-Quark · 164 kcal');
     await expect(included).toContainText('Kaffee mit Milch · 40 kcal');
-    await save.getByLabel('Name').fill('Mein Frühstück');
-    await save.getByRole('button', { name: 'Als Mahlzeit speichern' }).click();
-    await expect(page.getByText('Frühstück · 2 Lebensmittel · 204 kcal')).toBeVisible();
+    await save.getByLabel('Name').fill('Mein Start');
+    await save.getByRole('button', { name: 'Vorlage speichern' }).click();
+    await expect(page.getByText('Vorlage gespeichert.')).toBeVisible();
 
-    // --- re-log the template with one tap
-    await page.getByRole('button', { name: 'Mein Frühstück heute eintragen' }).click();
-    await expect(page.getByText('Mein Frühstück eingetragen.')).toBeVisible();
+    // --- the Vorlage is listed under Rezepte → Vorlagen; log it at a chosen time
+    await page.goto('/rezepte?tab=vorlagen');
+    await expect(page.getByText('2 Lebensmittel · 204 kcal')).toBeVisible();
+    await page.getByRole('button', { name: 'Mein Start eintragen' }).click();
+    const logDialog = page.getByRole('dialog', { name: 'Mein Start eintragen' });
+    await expect(logDialog.getByLabel('Datum')).toHaveValue(today);
+    await logDialog.getByLabel('Uhrzeit').fill('09:45');
+    await logDialog.getByRole('button', { name: 'Eintragen' }).click();
+    await expect(page.getByText('Mein Start eingetragen.')).toBeVisible();
     const after = await localEntries(page, today);
     expect(after).toHaveLength(4);
-    expect(after.filter((e) => e.input_method === 'template')).toHaveLength(2);
+    const templated = after.filter((e) => e.input_method === 'template');
+    expect(templated).toHaveLength(2);
+    expect(templated.map((e) => new Date(e.logged_at).toTimeString().slice(0, 5)).sort()).toEqual([
+      '09:45',
+      '09:45',
+    ]);
     totals = await dayTotals(page, today);
     expect(totals.kcal).toBeCloseTo(2 * (163.75 + 40), 6);
     await expect.poll(async () => (await serverEntries(user, today)).length).toBe(4);
@@ -291,14 +306,13 @@ test.describe('Rezepte und Mahlzeiten', () => {
     expect(await localEntries(page, today)).toHaveLength(4);
   });
 
-  test('undo removes a one-tap template log', async ({ page }) => {
+  test('undo removes a logged Vorlage', async ({ page }) => {
     const user = await createOnboardedUser({ name: 'Undo Uwe' });
     await openApp(page, user);
     const today = await browserToday(page);
     await page.evaluate(() =>
       (window.__sumlife!.repo('meal_templates') as unknown as Repo).put({
-        name: 'Snackteller',
-        meal: 'snacks',
+        name: 'Nussteller',
         items: [
           {
             food_id: '',
@@ -321,10 +335,18 @@ test.describe('Rezepte und Mahlzeiten', () => {
         ],
       }),
     );
-    await page.goto('/rezepte?tab=mahlzeiten');
-    await page.getByRole('button', { name: 'Snackteller heute eintragen' }).click();
+    await page.goto('/rezepte?tab=vorlagen');
+    await page.getByRole('button', { name: 'Nussteller eintragen' }).click();
+    await page
+      .getByRole('dialog', { name: 'Nussteller eintragen' })
+      .getByRole('button', { name: 'Eintragen' })
+      .click();
     await expect.poll(async () => (await localEntries(page, today)).length).toBe(1);
-    expect((await localEntries(page, today))[0]).toMatchObject({ meal: 'snacks', name: 'Nüsse' });
+    expect((await localEntries(page, today))[0]).toMatchObject({
+      name: 'Nüsse',
+      input_method: 'template',
+    });
+    expect((await localEntries(page, today))[0]).not.toHaveProperty('meal');
     await page.getByRole('button', { name: 'Rückgängig' }).click();
     await expect.poll(async () => (await localEntries(page, today)).length).toBe(0);
   });

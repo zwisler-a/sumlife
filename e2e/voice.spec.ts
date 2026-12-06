@@ -19,7 +19,10 @@ async function openTextTab(page: Page, user: TestUser) {
   await signIn(page, user);
   await page.goto('/');
   await waitForSyncReady(page, user.id);
-  await page.getByRole('button', { name: 'Zu Frühstück hinzufügen' }).click();
+  await page
+    .getByTestId('day-entries')
+    .getByRole('button', { name: 'Eintragen', exact: true })
+    .click();
   const sheet = page.getByRole('dialog', { name: 'Hinzufügen' });
   await sheet.getByRole('tab', { name: 'Text' }).click();
   return sheet;

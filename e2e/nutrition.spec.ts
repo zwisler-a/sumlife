@@ -11,7 +11,7 @@ import {
 } from './fixtures';
 import { seedLogEntry } from './fixtures/logging';
 
-// T12 nutrition extras: water (LOG-11), flag conflicts (NUT-7), "Keine Zahlen" (NUT-8),
+// T12 nutrition extras: flag conflicts (NUT-7), "Keine Zahlen" (NUT-8),
 // micronutrients (NUT-6). The browser runs in Europe/Berlin.
 
 const today = () => toLocalDateInZone(Date.now(), 'Europe/Berlin');
@@ -33,53 +33,19 @@ async function serverProfile(user: TestUser) {
   return res.body.items[0]!;
 }
 
-async function serverWater(user: TestUser) {
-  const res = await api<ListResult<{ ml: number; date: string; deleted: boolean }>>(
-    '/api/collections/water_entries/records?perPage=100',
-    { token: user.token },
-  );
-  return res.body.items.filter((e) => !e.deleted);
-}
-
-test.describe('Wasser (LOG-11)', () => {
-  test('quick buttons, custom amount, goal and sync', async ({ page }) => {
+test.describe('no water tracking (ADR-0070)', () => {
+  test('the server has no water collection or goal, and the app shows none', async ({ page }) => {
     const user = await createOnboardedUser();
+    const res = await api('/api/collections/water_entries/records', { token: user.token });
+    expect(res.status).toBe(404);
+    expect(await serverProfile(user)).not.toHaveProperty('water_goal_ml');
+
     await open(page, user);
-    const card = page.getByTestId('water-card');
-    await expect(card.getByTestId('water-total')).toHaveText('0 von 2.000 ml');
-
-    await card.getByRole('button', { name: '250 ml Wasser hinzufügen' }).click();
-    await card.getByRole('button', { name: '500 ml Wasser hinzufügen' }).click();
-    await expect(card.getByTestId('water-total')).toHaveText('750 von 2.000 ml');
-
-    await card.getByRole('button', { name: 'Eigene Menge' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Wasser hinzufügen' });
-    await dialog.getByLabel('Menge').fill('330');
-    await dialog.getByRole('button', { name: 'Speichern' }).click();
-    await expect(dialog).toBeHidden();
-    await expect(card.getByTestId('water-total')).toHaveText('1.080 von 2.000 ml');
-
-    // synced to the server for today
-    await expect
-      .poll(async () => (await serverWater(user)).map((e) => e.ml).sort((a, b) => a - b))
-      .toEqual([250, 330, 500]);
-    expect((await serverWater(user)).every((e) => e.date === today())).toBe(true);
-
-    // goal editable on Heute (default 2 l → 1 l)
-    await card.getByRole('button', { name: 'Ziel ändern' }).click();
-    const goal = page.getByRole('dialog', { name: 'Wasser-Tagesziel' });
-    await goal.getByLabel('Tagesziel').fill('1000');
-    await goal.getByRole('button', { name: 'Speichern' }).click();
-    await expect(card.getByTestId('water-total')).toHaveText('1.080 von 1.000 ml');
-    await expect(card.getByText('Tagesziel erreicht', { exact: true })).toBeVisible();
-    await expect.poll(async () => (await serverProfile(user)).water_goal_ml).toBe(1000);
-
-    // survives a reload; removing the last entry
-    await page.reload();
-    await expect(card.getByTestId('water-total')).toHaveText('1.080 von 1.000 ml');
-    await card.getByRole('button', { name: 'Letzten Eintrag entfernen' }).click();
-    await expect(card.getByTestId('water-total')).not.toHaveText('1.080 von 1.000 ml');
-    await expect.poll(async () => (await serverWater(user)).length).toBe(2);
+    await expect(page.getByTestId('day-entries')).toBeVisible();
+    await expect(page.getByText(/\bml\b.*von/)).toHaveCount(0);
+    await page.goto('/einstellungen/ernaehrung');
+    await expect(page.getByRole('heading', { name: 'Ernährung', level: 1 })).toBeVisible();
+    await expect(page.getByLabel('Tagesziel')).toHaveCount(0);
   });
 });
 
@@ -93,7 +59,10 @@ test.describe('Allergene & Ernährungsweise (NUT-7)', () => {
     await expect.poll(async () => (await serverProfile(user)).diet_prefs).toEqual(['vegan']);
 
     await page.goto('/');
-    await page.getByRole('button', { name: 'Zu Frühstück hinzufügen' }).click();
+    await page
+      .getByTestId('day-entries')
+      .getByRole('button', { name: 'Eintragen', exact: true })
+      .click();
     const sheet = page.getByRole('dialog', { name: 'Hinzufügen' });
     await sheet.getByRole('tab', { name: 'Suche' }).click();
 
@@ -182,7 +151,10 @@ test.describe('Keine Zahlen (NUT-8)', () => {
     await expect.poll(async () => (await serverProfile(user)).no_numbers).toBe(true);
 
     await page.goto('/');
-    await page.getByRole('button', { name: 'Zu Frühstück hinzufügen' }).click();
+    await page
+      .getByTestId('day-entries')
+      .getByRole('button', { name: 'Eintragen', exact: true })
+      .click();
     const sheet = page.getByRole('dialog', { name: 'Hinzufügen' });
     await sheet.getByRole('tab', { name: 'Text' }).click();
     await sheet.getByLabel('Was hast du gegessen?').fill('2 Eier und eine Scheibe Roggenbrot');

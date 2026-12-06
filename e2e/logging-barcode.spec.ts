@@ -28,14 +28,14 @@ test.describe('logging via barcode', () => {
     // default: 1 serving "1 Riegel" (25 g) of 535 kcal / 100 g
     await expect(sheet.getByLabel('Einheit')).toHaveValue('serving');
     await expect(sheet.getByTestId('quantity-preview')).toContainText('134 kcal');
-    await sheet.getByLabel('Mahlzeit').selectOption('snacks');
+    await sheet.getByLabel('Uhrzeit').fill('16:05');
     await sheet.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
     await expect(sheet).toBeHidden();
 
-    await expect(
-      entryRow(page.getByTestId('meal-snacks'), 'Vollmilch Schokolade (Testmarke)'),
-    ).toContainText('1 Portion');
-    await expect(page.getByTestId('meal-snacks-kcal')).toHaveText('134 kcal');
+    const row = entryRow(page.getByTestId('day-entries'), 'Vollmilch Schokolade (Testmarke)');
+    await expect(row).toContainText('1 Portion');
+    await expect(row).toContainText('134 kcal');
+    await expect(row.getByTestId('day-entry-time')).toHaveText('16:05');
     await expectDayKcal(page, '134', '1.866');
   });
 });

@@ -8,7 +8,7 @@ import {
   type ListResult,
   type TestUser,
 } from './fixtures';
-import { expectDayKcal, mealSection, serverEntries } from './fixtures/logging';
+import { dayList, expectDayKcal, serverEntries } from './fixtures/logging';
 
 // T11 AI logging UI (Gemini mocked: GEMINI_MOCK=1 in the e2e PocketBase). The mock picks photo
 // fixtures by image fingerprint, so tests pin one via X-Sumlife-Mock-Fixture.
@@ -27,10 +27,12 @@ function sheet(page: Page) {
   return page.getByRole('dialog', { name: 'Hinzufügen' });
 }
 
-async function openTab(page: Page, mealName: string, tab: 'Foto' | 'Text') {
-  await page.getByRole('button', { name: `Zu ${mealName} hinzufügen` }).click();
+/** Opens the add sheet from the Heute list, optionally sets the time, then picks a tab. */
+async function openTab(page: Page, tab: 'Foto' | 'Text', time?: string) {
+  await dayList(page).getByRole('button', { name: 'Eintragen', exact: true }).click();
   const s = sheet(page);
   await expect(s).toBeVisible();
+  if (time) await s.getByLabel('Uhrzeit').fill(time);
   await s.getByRole('tab', { name: tab }).click();
   return s;
 }
@@ -117,13 +119,13 @@ test.describe('AI logging', () => {
     const user = await createOnboardedUser();
     await openToday(page, user);
     const requests = await pinFixture(page, 'photo', 'photo-03-haehnchen-reis-brokkoli');
-    const s = await openTab(page, 'Mittagessen', 'Foto');
+    const s = await openTab(page, 'Foto', '12:20');
 
     // a 3000×2000 photo is downscaled to 1600×1067 JPEG before upload
     const png = await makePng(page, 3000, 2000);
     await s
       .getByLabel('Bild der Mahlzeit auswählen')
-      .setInputFiles({ name: 'mittag.png', mimeType: 'image/png', buffer: png });
+      .setInputFiles({ name: 'teller.png', mimeType: 'image/png', buffer: png });
     await expect(s.getByTestId('ai-review')).toBeVisible({ timeout: 20_000 });
     expect(requests).toHaveLength(1);
     const body = requests[0]!.postDataBuffer()!;
@@ -153,7 +155,9 @@ test.describe('AI logging', () => {
       .click();
     await expect(items).toHaveCount(4);
     await s.getByLabel('Menge von Magerquark').fill('150');
-    await expect(s.getByLabel('Mahlzeit').last()).toHaveValue('lunch');
+    // no meal to pick: the review logs at the time chosen in the sheet
+    await expect(s.getByLabel('Uhrzeit')).toHaveValue('12:20');
+    await expect(s.getByRole('combobox')).toHaveCount(0);
 
     // 150 g × 165 + 200 g × 130 + 8 g × 884 + 150 g × 67 → 248 + 260 + 71 + 101
     const total = await reviewTotalKcal(s);
@@ -162,17 +166,18 @@ test.describe('AI logging', () => {
     await expect(s).toBeHidden();
     await expect(page.getByText('4 Einträge gespeichert')).toBeVisible();
 
-    const lunch = mealSection(page, 'lunch');
+    const list = dayList(page);
     for (const name of ['Hähnchenbrust, gebraten', 'Reis, gekocht', 'Rapsöl', 'Magerquark']) {
-      await expect(lunch.getByRole('button', { name: `${name} bearbeiten` })).toBeVisible();
+      await expect(list.getByRole('button', { name: `${name} bearbeiten` })).toBeVisible();
     }
-    await expect(lunch.getByRole('button', { name: /Brokkoli/ })).toHaveCount(0);
+    await expect(list.getByRole('button', { name: /Brokkoli/ })).toHaveCount(0);
+    await expect(list.getByTestId('day-entry-time')).toHaveText(Array(4).fill('12:20'));
     await expectDayKcal(page, total);
 
     // synced: entries with input_method photo; matched foods linked, the renamed oil as AI food
     await expect.poll(async () => (await serverEntries(user)).length, { timeout: 10_000 }).toBe(4);
     const entries = await serverEntries(user);
-    expect(entries.every((e) => e.input_method === 'photo' && e.meal === 'lunch')).toBe(true);
+    expect(entries.every((e) => e.input_method === 'photo' && !('meal' in e))).toBe(true);
     expect(entries.every((e) => e.food !== '')).toBe(true);
     const rice = entries.find((e) => e.name === 'Reis, gekocht')!;
     expect(rice).toMatchObject({ grams: 200, unit: 'g' });
@@ -195,7 +200,7 @@ test.describe('AI logging', () => {
   test('text → review → confirm logs entries', async ({ page }) => {
     const user = await createOnboardedUser();
     await openToday(page, user);
-    const s = await openTab(page, 'Frühstück', 'Text');
+    const s = await openTab(page, 'Text');
     await s.getByLabel('Was hast du gegessen?').fill('2 Eier und eine Scheibe Roggenbrot');
     await s.getByRole('button', { name: 'Analysieren' }).click();
     await expect(s.getByTestId('ai-review')).toBeVisible({ timeout: 20_000 });
@@ -204,15 +209,16 @@ test.describe('AI logging', () => {
     await expect(s.getByLabel('Name von Eintrag 2')).toHaveValue('Roggenbrot');
     // 116 g × 155 = 180 kcal, 45 g × 259 = 117 kcal
     expect(await reviewTotalKcal(s)).toBe('297');
-    // one meal picker in the dialog: the review's (the sheet hides its own during the review)
-    await expect(s.getByLabel('Mahlzeit')).toHaveCount(1);
-    await expect(s.getByLabel('Mahlzeit')).toHaveValue('breakfast');
+    // one time field in the dialog: the review's (the sheet hides its own during the review)
+    await expect(s.getByLabel('Uhrzeit')).toHaveCount(1);
+    await s.getByLabel('Uhrzeit').fill('08:10');
     await s.getByRole('button', { name: '2 Lebensmittel eintragen' }).click();
     await expect(s).toBeHidden();
 
-    const breakfast = mealSection(page, 'breakfast');
-    await expect(breakfast.getByRole('button', { name: 'Ei, gekocht bearbeiten' })).toBeVisible();
-    await expect(breakfast.getByRole('button', { name: 'Roggenbrot bearbeiten' })).toBeVisible();
+    const list = dayList(page);
+    await expect(list.getByRole('button', { name: 'Ei, gekocht bearbeiten' })).toBeVisible();
+    await expect(list.getByRole('button', { name: 'Roggenbrot bearbeiten' })).toBeVisible();
+    await expect(list.getByTestId('day-entry-time')).toHaveText(['08:10', '08:10']);
     await expectDayKcal(page, '297', '1.703');
     await expect
       .poll(async () => (await serverEntries(user)).map((e) => [e.name, e.input_method]))
@@ -228,7 +234,7 @@ test.describe('AI logging', () => {
     const user = await createOnboardedUser();
     await openToday(page, user);
     await pinFixture(page, 'label', 'label-haferdrink');
-    const s = await openTab(page, 'Frühstück', 'Foto');
+    const s = await openTab(page, 'Foto');
     await s.getByLabel('Nährwert-Etikett fotografieren oder auswählen').setInputFiles({
       name: 'etikett.png',
       mimeType: 'image/png',
@@ -261,10 +267,10 @@ test.describe('AI logging', () => {
     const png = await makePng(page, 1200, 900);
 
     await context.setOffline(true);
-    const s = await openTab(page, 'Frühstück', 'Foto');
+    const s = await openTab(page, 'Foto');
     await s
       .getByLabel('Mahlzeit fotografieren')
-      .setInputFiles({ name: 'fruehstueck.png', mimeType: 'image/png', buffer: png });
+      .setInputFiles({ name: 'brot-ei.png', mimeType: 'image/png', buffer: png });
     await expect(
       s.getByText('Offline – wird analysiert, sobald du wieder online bist.'),
     ).toBeVisible();
@@ -281,13 +287,13 @@ test.describe('AI logging', () => {
     await expect(s).toBeVisible();
     await expect(s.getByTestId('ai-review')).toBeVisible();
     await expect(reviewItems(s)).toHaveCount(5);
-    await expect(s.getByLabel('Mahlzeit').last()).toHaveValue('breakfast');
+    await expect(s.getByRole('combobox')).toHaveCount(0);
     const total = await reviewTotalKcal(s);
     await s.getByRole('button', { name: '5 Lebensmittel eintragen' }).click();
     await expect(s).toBeHidden();
     await expect(page.getByTestId('ai-done-badge')).toHaveCount(0);
     await expect(
-      mealSection(page, 'breakfast').getByRole('button', { name: 'Roggenbrot bearbeiten' }),
+      dayList(page).getByRole('button', { name: 'Roggenbrot bearbeiten' }),
     ).toBeVisible();
     await expectDayKcal(page, total);
     await expect.poll(async () => (await serverEntries(user)).length).toBe(5);

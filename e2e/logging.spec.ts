@@ -11,10 +11,11 @@ import {
   type TestUser,
 } from './fixtures';
 import {
+  dayEntryNames,
+  dayList,
   entryRow,
   expectDayKcal,
   kcalNutrients,
-  mealSection,
   seedLogEntry,
   serverEntries,
 } from './fixtures/logging';
@@ -39,15 +40,26 @@ function sheet(page: Page) {
   return page.getByRole('dialog', { name: 'Hinzufügen' });
 }
 
-/** Opens the add sheet from a meal's "+" button. */
-async function openAddFor(page: Page, mealName: string) {
-  await page.getByRole('button', { name: `Zu ${mealName} hinzufügen` }).click();
+/** Opens the add sheet from the day list's "Eintragen" button; optionally sets the time. */
+async function openAdd(page: Page, time?: string) {
+  await dayList(page).getByRole('button', { name: 'Eintragen', exact: true }).click();
   await expect(sheet(page)).toBeVisible();
+  if (time) await sheet(page).getByLabel('Uhrzeit').fill(time);
   return sheet(page);
 }
 
+/** Local "HH:MM" of an epoch ms in the browser's zone (Europe/Berlin). */
+function berlinTime(ms: number): string {
+  return new Intl.DateTimeFormat('de-DE', {
+    timeZone: 'Europe/Berlin',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(ms);
+}
+
 async function logMagerquarkViaSearch(page: Page, grams: string) {
-  const s = await openAddFor(page, 'Frühstück');
+  const s = await openAdd(page);
   await s.getByRole('tab', { name: 'Suche' }).click();
   await s.getByLabel('Lebensmittel suchen').fill('Magerquark');
   await s
@@ -77,9 +89,9 @@ test.describe('logging', () => {
     await s.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
     await expect(s).toBeHidden();
 
-    const breakfast = mealSection(page, 'breakfast');
-    await expect(entryRow(breakfast, 'Magerquark')).toContainText('200 g');
-    await expect(page.getByTestId('meal-breakfast-kcal')).toHaveText('134 kcal');
+    const row = entryRow(dayList(page), 'Magerquark');
+    await expect(row).toContainText('200 g');
+    await expect(row).toContainText('134 kcal');
     await expectDayKcal(page, '134', '1.866');
     await expect(page.getByTestId('day-summary')).toContainText('24 / 120 g');
 
@@ -151,14 +163,18 @@ test.describe('logging', () => {
       nutrients: kcalNutrients(94),
     });
     await openToday(page, user);
-    const s = await openAddFor(page, 'Abendessen');
+    // the time chosen above the tabs carries over to the quantity screen
+    const s = await openAdd(page, '19:20');
     await s.getByRole('button', { name: 'Menge für Apfel anpassen' }).click();
     await expect(s.getByLabel('Einheit')).toHaveValue('piece');
+    await expect(s.getByLabel('Uhrzeit')).toHaveValue('19:20');
     await s.getByLabel('Menge', { exact: true }).fill('3');
     await expect(s.getByTestId('quantity-preview')).toContainText('281 kcal');
     await s.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
-    await expect(mealSection(page, 'dinner').getByText('3 Stück')).toBeVisible();
-    await expect(page.getByTestId('meal-dinner-kcal')).toHaveText('281 kcal');
+    const row = entryRow(dayList(page), 'Apfel');
+    await expect(row).toContainText('3 Stück');
+    await expect(row).toContainText('281 kcal');
+    await expect(row.getByTestId('day-entry-time')).toHaveText('19:20');
   });
 
   test('keeps focus inside the sheet when the step changes (WCAG 2.4.3, ADR-0068)', async ({
@@ -166,7 +182,7 @@ test.describe('logging', () => {
   }) => {
     const user = await createOnboardedUser();
     await openToday(page, user);
-    const s = await openAddFor(page, 'Mittagessen');
+    const s = await openAdd(page);
     await s.getByRole('tab', { name: 'Suche' }).click();
     const search = s.getByLabel('Lebensmittel suchen');
     await search.fill('Apfel');
@@ -206,7 +222,7 @@ test.describe('logging', () => {
   test('quick-adds calories and macros without a food', async ({ page }) => {
     const user = await createOnboardedUser();
     await openToday(page, user);
-    const s = await openAddFor(page, 'Snacks');
+    const s = await openAdd(page);
     await s.getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
     await s.getByRole('button', { name: 'Eintragen' }).click();
     await expect(s.getByText('Bitte gib die Kalorien ein.')).toBeVisible();
@@ -217,9 +233,7 @@ test.describe('logging', () => {
     await s.getByRole('button', { name: 'Eintragen' }).click();
     await expect(s).toBeHidden();
 
-    await expect(entryRow(mealSection(page, 'snacks'), 'Kuchen beim Bäcker')).toContainText(
-      '300 kcal',
-    );
+    await expect(entryRow(dayList(page), 'Kuchen beim Bäcker')).toContainText('300 kcal');
     await expectDayKcal(page, '300', '1.700');
     await expect(page.getByTestId('day-summary')).toContainText('12,5 / 67 g');
     await expect
@@ -227,8 +241,13 @@ test.describe('logging', () => {
       .toEqual([['quick_add', 300]]);
   });
 
-  test('edits an entry: quantity, meal and time', async ({ page }) => {
+  test('edits an entry: quantity and time, which moves it in the list', async ({ page }) => {
     const user = await createOnboardedUser();
+    const at = (time: string) => {
+      const [y, m, d] = today().split('-').map(Number) as [number, number, number];
+      const [hh, mm] = time.split(':').map(Number) as [number, number];
+      return new Date(y, m - 1, d, hh, mm).getTime();
+    };
     const seeded = await seedLogEntry(user, {
       date: today(),
       name: 'Magerquark',
@@ -237,36 +256,46 @@ test.describe('logging', () => {
       unit: 'g',
       grams: 200,
       nutrients: kcalNutrients(134, 24, 8, 0.4),
+      logged_at: at('07:30'),
+    });
+    await seedLogEntry(user, {
+      date: today(),
+      name: 'Apfel',
+      nutrients: kcalNutrients(94),
+      logged_at: at('10:00'),
     });
     await openToday(page, user);
-    await expect(page.getByTestId('meal-breakfast-kcal')).toHaveText('134 kcal');
+    await expect.poll(() => dayEntryNames(page)).toEqual(['Magerquark', 'Apfel']);
 
     await page.getByRole('button', { name: 'Magerquark bearbeiten' }).click();
     const edit = page.getByRole('dialog', { name: 'Eintrag bearbeiten' });
     await expect(edit.getByLabel('Menge', { exact: true })).toHaveValue('200');
+    await expect(edit.getByLabel('Uhrzeit')).toHaveValue('07:30');
     await edit.getByLabel('Menge', { exact: true }).fill('300');
     await expect(edit.getByTestId('quantity-preview')).toContainText('201 kcal');
-    await edit.getByLabel('Mahlzeit').selectOption('lunch');
+    await expect(edit.getByRole('combobox')).toHaveCount(1); // only the unit
     await edit.getByLabel('Uhrzeit').fill('12:15');
     await edit.getByRole('button', { name: 'Speichern' }).click();
     await expect(edit).toBeHidden();
 
-    await expect(page.getByTestId('meal-breakfast-kcal')).toHaveText('0 kcal');
-    await expect(page.getByTestId('meal-lunch-kcal')).toHaveText('201 kcal');
-    await expectDayKcal(page, '201', '1.799');
+    // later time → now after the apple
+    await expect.poll(() => dayEntryNames(page)).toEqual(['Apfel', 'Magerquark']);
+    const row = entryRow(dayList(page), 'Magerquark');
+    await expect(row.getByTestId('day-entry-time')).toHaveText('12:15');
+    await expect(row).toContainText('201 kcal');
+    await expectDayKcal(page, '295', '1.705');
     await expect
       .poll(async () => {
         const e = (await serverEntries(user)).find((x) => x.id === seeded.id)!;
-        return [e.meal, e.grams, e.nutrients.kcal];
+        return [berlinTime(e.logged_at), e.grams, e.nutrients.kcal, 'meal' in e];
       })
-      .toEqual(['lunch', 300, 201]);
+      .toEqual(['12:15', 300, 201, false]);
   });
 
   test('deletes an entry with a 5 second undo', async ({ page }) => {
     const user = await createOnboardedUser();
     const seeded = await seedLogEntry(user, {
       date: today(),
-      meal: 'dinner',
       name: 'Lachs',
       quantity: 150,
       unit: 'g',
@@ -297,66 +326,92 @@ test.describe('logging', () => {
       .toBe(true);
   });
 
-  test('copies a whole day and a single meal to another date', async ({ page }) => {
+  test('copies a whole day, then selected entries, to another date (LOG-6)', async ({ page }) => {
     const user = await createOnboardedUser();
     const yesterday = addDays(today(), -1);
+    const at = (date: string, time: string) => {
+      const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+      const [hh, mm] = time.split(':').map(Number) as [number, number];
+      return new Date(y, m - 1, d, hh, mm).getTime();
+    };
     await seedLogEntry(user, {
       date: yesterday,
-      meal: 'breakfast',
       name: 'Haferflocken',
       quantity: 60,
       grams: 60,
       nutrients: kcalNutrients(223),
+      logged_at: at(yesterday, '07:15'),
     });
     await seedLogEntry(user, {
       date: yesterday,
-      meal: 'lunch',
       name: 'Reis, gekocht',
       quantity: 200,
       grams: 200,
       nutrients: kcalNutrients(260),
-      logged_at: Date.now() - 86_400_000,
+      logged_at: at(yesterday, '12:40'),
+    });
+    await seedLogEntry(user, {
+      date: yesterday,
+      name: 'Joghurt',
+      quantity: 150,
+      grams: 150,
+      nutrients: kcalNutrients(90),
+      logged_at: at(yesterday, '16:00'),
     });
     await openToday(page, user, `/?datum=${yesterday}`);
     await expect(page.getByTestId('today-date')).toHaveText('Gestern');
-    await expectDayKcal(page, '483');
+    await expectDayKcal(page, '573');
 
+    // the whole day
     await page.getByRole('button', { name: 'Tag kopieren' }).click();
     const dialog = page.getByRole('dialog', { name: 'Tag kopieren' });
     await expect(dialog.getByLabel('Zieldatum')).toHaveValue(today());
     await dialog.getByRole('button', { name: 'Kopieren' }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.getByText(/2 Einträge nach .* kopiert/)).toBeVisible();
+    await expect(page.getByText(/3 Einträge nach .* kopiert/)).toBeVisible();
 
     await page.getByRole('button', { name: 'Zu heute' }).click();
     await expect(page.getByTestId('today-date')).toHaveText('Heute');
-    await expect(mealSection(page, 'breakfast').getByText('Haferflocken')).toBeVisible();
-    await expect(mealSection(page, 'lunch').getByText('Reis, gekocht')).toBeVisible();
-    await expectDayKcal(page, '483', '1.517');
+    await expect
+      .poll(() => dayEntryNames(page))
+      .toEqual(['Haferflocken', 'Reis, gekocht', 'Joghurt']);
+    await expect(dayList(page).getByTestId('day-entry-time')).toHaveText([
+      '07:15',
+      '12:40',
+      '16:00',
+    ]);
+    await expectDayKcal(page, '573', '1.427');
 
-    // copy today's lunch into tomorrow's dinner
-    await page.getByRole('button', { name: 'Mittagessen kopieren' }).click();
-    const mealDialog = page.getByRole('dialog', { name: 'Mittagessen kopieren' });
-    await expect(mealDialog.getByLabel('Zieldatum')).toHaveValue(addDays(today(), 1));
-    await mealDialog.getByLabel('In Mahlzeit').selectOption('dinner');
-    await mealDialog.getByRole('button', { name: 'Kopieren' }).click();
+    // only the selected entries, to tomorrow
+    const list = dayList(page);
+    await list.getByRole('button', { name: 'Auswählen' }).click();
+    await list.getByLabel('Reis, gekocht um 12:40 auswählen').check();
+    await list.getByLabel('Joghurt um 16:00 auswählen').check();
+    await expect(list.getByTestId('selection-count')).toHaveText('2 ausgewählt');
+    await list.getByRole('toolbar').getByRole('button', { name: 'Kopieren' }).click();
+    const selection = page.getByRole('dialog', { name: '2 Einträge kopieren' });
+    await expect(selection.getByLabel('Zieldatum')).toHaveValue(addDays(today(), 1));
+    await selection.getByRole('button', { name: 'Kopieren' }).click();
+    await expect(selection).toBeHidden();
     await page.getByRole('button', { name: 'Nächster Tag' }).click();
     await expect(page.getByTestId('today-date')).toHaveText('Morgen');
-    await expect(mealSection(page, 'dinner').getByText('Reis, gekocht')).toBeVisible();
-    await expect(page.getByTestId('meal-lunch-kcal')).toHaveText('0 kcal');
+    await expect.poll(() => dayEntryNames(page)).toEqual(['Reis, gekocht', 'Joghurt']);
+    await expectDayKcal(page, '350');
 
     await expect
       .poll(async () =>
         (await serverEntries(user))
           .filter((e) => e.input_method === 'copy')
-          .map((e) => `${e.date}/${e.meal}/${e.name}`)
+          .map((e) => `${e.date}/${berlinTime(e.logged_at)}/${e.name}`)
           .sort(),
       )
       .toEqual(
         [
-          `${today()}/breakfast/Haferflocken`,
-          `${today()}/lunch/Reis, gekocht`,
-          `${addDays(today(), 1)}/dinner/Reis, gekocht`,
+          `${today()}/07:15/Haferflocken`,
+          `${today()}/12:40/Reis, gekocht`,
+          `${today()}/16:00/Joghurt`,
+          `${addDays(today(), 1)}/12:40/Reis, gekocht`,
+          `${addDays(today(), 1)}/16:00/Joghurt`,
         ].sort(),
       );
   });
@@ -400,7 +455,7 @@ test.describe('logging', () => {
     // log once online so the food is cached locally
     const s = await logMagerquarkViaSearch(page, '100');
     await s.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
-    await expect(page.getByTestId('meal-breakfast-kcal')).toHaveText('67 kcal');
+    await expect(entryRow(dayList(page), 'Magerquark')).toContainText('67 kcal');
 
     await context.setOffline(true);
     try {
@@ -409,33 +464,35 @@ test.describe('logging', () => {
       await expectDayKcal(page, '67', '1.933');
 
       // search finds the cached food offline
-      const offline = await openAddFor(page, 'Mittagessen');
+      const offline = await openAdd(page, '00:01');
       await offline.getByRole('tab', { name: 'Suche' }).click();
       await offline.getByLabel('Lebensmittel suchen').fill('magerq');
       const local = offline.getByRole('region', { name: 'Deine Lebensmittel' });
       await local.getByRole('button', { name: /^Magerquark/ }).click();
       await offline.getByLabel('Menge', { exact: true }).fill('50');
       await offline.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
-      await expect(page.getByTestId('meal-lunch-kcal')).toHaveText('34 kcal');
+      await expectDayKcal(page, '101', '1.899');
 
-      // recent list (one tap) and quick-add offline
-      await openAddFor(page, 'Abendessen');
+      // recent list (one tap) and quick-add offline; "Zuletzt" follows logged_at, so the
+      // re-log repeats the 100 g entry (later in the day than the 00:01 one)
+      await openAdd(page, '23:58');
       await sheet(page)
         .getByRole('button', { name: /^Magerquark erneut eintragen/ })
         .click();
-      await expect(page.getByTestId('meal-dinner-kcal')).toHaveText('34 kcal');
-      await openAddFor(page, 'Snacks');
+      await expectDayKcal(page, '168', '1.832');
+      await openAdd(page);
       await sheet(page).getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
       await sheet(page).getByLabel('Kalorien').fill('150');
       await sheet(page).getByRole('button', { name: 'Eintragen' }).click();
-      await expectDayKcal(page, '285', '1.715');
+      await expectDayKcal(page, '318', '1.682');
 
-      // edit and delete offline
-      await mealSection(page, 'dinner')
-        .getByRole('button', { name: 'Magerquark bearbeiten' })
-        .click();
+      // edit and delete offline: the re-logged entry at 23:58 is the last row
+      const rows = dayList(page).getByTestId('day-entry');
+      await expect(rows).toHaveCount(4);
+      await expect(rows.last()).toContainText('23:58');
+      await rows.last().getByRole('button', { name: 'Magerquark bearbeiten' }).click();
       await page.getByRole('button', { name: 'Eintrag löschen' }).click();
-      await expect(page.getByTestId('meal-dinner-kcal')).toHaveText('0 kcal');
+      await expect(rows).toHaveCount(3);
       await expect(page.getByTestId('sync-status')).toHaveAccessibleName(/Offline/);
 
       // survives an offline reload
@@ -450,11 +507,11 @@ test.describe('logging', () => {
         async () =>
           (await serverEntries(user))
             .filter((e) => !e.deleted)
-            .map((e) => `${e.meal}:${e.nutrients.kcal}`)
+            .map((e) => `${e.name}:${e.nutrients.kcal}`)
             .sort(),
         { timeout: 20_000 },
       )
-      .toEqual(['breakfast:67', 'lunch:34', 'snacks:150']);
+      .toEqual(['Magerquark:34', 'Magerquark:67', 'Schnelleintrag:150']);
   });
 
   test('a second device finds the logged catalog foods offline (ADR-0055)', async ({
@@ -474,14 +531,14 @@ test.describe('logging', () => {
       await openToday(other, user);
       await expectDayKcal(other, '67', '1.933');
       await second.setOffline(true);
-      const offline = await openAddFor(other, 'Mittagessen');
+      const offline = await openAdd(other);
       await offline.getByRole('tab', { name: 'Suche' }).click();
       await offline.getByLabel('Lebensmittel suchen').fill('magerq');
       const local = offline.getByRole('region', { name: 'Deine Lebensmittel' });
       await local.getByRole('button', { name: /^Magerquark/ }).click();
       await offline.getByLabel('Menge', { exact: true }).fill('50');
       await offline.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
-      await expect(other.getByTestId('meal-lunch-kcal')).toHaveText('34 kcal');
+      await expectDayKcal(other, '101', '1.899');
     } finally {
       await second.close();
     }

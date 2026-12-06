@@ -31,7 +31,6 @@ async function logEntry(
 ) {
   await create(user, 'log_entries', {
     date,
-    meal: 'lunch',
     logged_at: Date.parse(`${date}T12:00:00+01:00`),
     food: '',
     recipe: '',

@@ -175,19 +175,22 @@ test.describe('Web Push with a mock push service', () => {
       await publicKey(user),
     );
 
-    // reminders per meal: switch on snacks and change the time → synced reminders record
-    const snacks = page.getByTestId('reminder-snacks');
-    await snacks.getByRole('switch', { name: 'Erinnerung für Snacks' }).check();
-    await snacks.getByLabel('Uhrzeit für Snacks').fill('16:15');
+    // reminders at chosen times: add one, set time and label → synced reminders record
+    await page.getByRole('button', { name: 'Erinnerung hinzufügen' }).click();
+    const reminder = page.getByTestId('reminder');
+    await expect(reminder.getByRole('switch', { name: 'Erinnerung 1 aktiv' })).toBeChecked();
+    await reminder.getByLabel('Uhrzeit für Erinnerung 1').fill('16:15');
+    await reminder.getByLabel('Bezeichnung für Erinnerung 1').fill('Kaffeepause');
+    await reminder.getByLabel('Bezeichnung für Erinnerung 1').blur();
     await expect
       .poll(async () => {
-        const res = await api<ListResult<{ meal: string; local_time: string; enabled: boolean }>>(
-          `/api/collections/reminders/records?filter=${encodeURIComponent('meal = "snacks"')}`,
+        const res = await api<ListResult<{ label: string; local_time: string; enabled: boolean }>>(
+          '/api/collections/reminders/records',
           { token: user.token },
         );
-        return res.body.items.map((r) => `${r.local_time}/${r.enabled}`);
+        return res.body.items.map((r) => `${r.local_time}/${r.label}/${r.enabled}/${'meal' in r}`);
       })
-      .toEqual(['16:15/true']);
+      .toEqual(['16:15/Kaffeepause/true/false']);
 
     // test notification arrives encrypted at the push service
     await page.getByRole('button', { name: 'Testmitteilung senden' }).click();
@@ -205,7 +208,7 @@ test.describe('Web Push with a mock push service', () => {
     await expect.poll(() => subscriptionRow(sub.endpoint)).toBeUndefined();
   });
 
-  test('the cron sends a due meal reminder once and skips meals already logged', async () => {
+  test('the cron sends each due reminder once, titled by its label', async () => {
     const user = await createUser({ name: 'Cron Carla' });
     const sub = fakeSubscription(service);
     await subscribe(user, sub);
@@ -213,7 +216,6 @@ test.describe('Web Push with a mock push service', () => {
     // logged before the reminders exist, so the real per-minute cron cannot race it
     await create(user, 'log_entries', {
       date: now.date,
-      meal: 'dinner',
       logged_at: Date.now(),
       food: '',
       recipe: '',
@@ -235,15 +237,20 @@ test.describe('Web Push with a mock push service', () => {
       input_method: 'search',
     });
 
-    const lunch = await create(user, 'reminders', {
-      meal: 'lunch',
+    const plain = await create(user, 'reminders', {
+      label: '',
       local_time: now.time,
       enabled: true,
     });
-    const dinner = await create(user, 'reminders', {
-      meal: 'dinner',
+    const labelled = await create(user, 'reminders', {
+      label: 'Nach dem Training',
       local_time: now.time,
       enabled: true,
+    });
+    const off = await create(user, 'reminders', {
+      label: 'Aus',
+      local_time: now.time,
+      enabled: false,
     });
     // run the registered cron job (PocketBase's superuser API)
     const run = await api('/api/crons/sumlife_push', {
@@ -252,19 +259,30 @@ test.describe('Web Push with a mock push service', () => {
     });
     expect(run.status).toBe(204);
 
+    // an entry logged earlier no longer suppresses a reminder: reminders are plain times
     await expect
-      .poll(() => payloadsFor(service, sub).filter((p) => p.tag?.startsWith('reminder-')))
+      .poll(() =>
+        payloadsFor(service, sub)
+          .filter((p) => p.tag?.startsWith('reminder-'))
+          .sort((a, b) => a.title.localeCompare(b.title)),
+      )
       .toEqual([
         {
-          title: 'Zeit fürs Mittagessen',
-          body: 'Tippe hier, um dein Mittagessen zu erfassen.',
+          title: 'Nach dem Training',
+          body: 'Tippe hier, um dein Essen zu erfassen.',
           url: '/',
-          tag: 'reminder-lunch',
+          tag: `reminder-${labelled}`,
+        },
+        {
+          title: 'Zeit zum Erfassen',
+          body: 'Tippe hier, um dein Essen zu erfassen.',
+          url: '/',
+          tag: `reminder-${plain}`,
         },
       ]);
 
     // delivery format: aes128gcm, TTL, VAPID JWT for the endpoint origin signed with the key
-    const message = messageFor(service, sub, 'reminder-lunch');
+    const message = messageFor(service, sub, `reminder-${plain}`);
     expect(message.headers['content-encoding']).toBe('aes128gcm');
     expect(Number(message.headers.ttl)).toBeGreaterThan(0);
     const claims = verifyVapid(message, await publicKey(user));
@@ -274,7 +292,7 @@ test.describe('Web Push with a mock push service', () => {
 
     // remembered per local date → a second run in the same minute sends nothing again
     await expect
-      .poll(async () => (await subscriptionRow(sub.endpoint))?.last_sent?.[`reminder:${lunch}`])
+      .poll(async () => (await subscriptionRow(sub.endpoint))?.last_sent?.[`reminder:${plain}`])
       .toBe(now.date);
     const again = await api<RunReport>('/api/sumlife/admin/push/run', {
       token: await superuserToken(),
@@ -283,9 +301,12 @@ test.describe('Web Push with a mock push service', () => {
     expect(again.status).toBe(200);
     const row = (await subscriptionRow(sub.endpoint))!;
     expect(again.body.sent.filter((s) => s.subscription === row.id)).toEqual([]);
-    expect(payloadsFor(service, sub).filter((p) => p.tag === 'reminder-lunch')).toHaveLength(1);
-    expect(payloadsFor(service, sub).some((p) => p.tag === 'reminder-dinner')).toBe(false);
-    expect(row.last_sent?.[`reminder:${dinner}`]).toBeUndefined();
+    expect(payloadsFor(service, sub).filter((p) => p.tag === `reminder-${plain}`)).toHaveLength(1);
+    expect(payloadsFor(service, sub).filter((p) => p.tag === `reminder-${labelled}`)).toHaveLength(
+      1,
+    );
+    expect(payloadsFor(service, sub).some((p) => p.tag === `reminder-${off}`)).toBe(false);
+    expect(row.last_sent?.[`reminder:${off}`]).toBeUndefined();
   });
 
   test('Monday 08:00 sends "Deine Woche" with last week\'s numbers', async () => {
@@ -308,7 +329,6 @@ test.describe('Web Push with a mock push service', () => {
     ] as const) {
       await create(user, 'log_entries', {
         date,
-        meal: 'lunch',
         logged_at: Date.parse(`${date}T12:00:00+01:00`),
         food: '',
         recipe: '',
@@ -377,7 +397,6 @@ test.describe('Web Push with a mock push service', () => {
       sources: null,
       onboarded: true,
       target_weight_kg: 0,
-      water_goal_ml: 0,
       diet_prefs: null,
       training_days: true,
       day_type_overrides: null,
@@ -426,7 +445,6 @@ test.describe('Web Push with a mock push service', () => {
     ] as const) {
       await create(user, 'log_entries', {
         date,
-        meal: 'lunch',
         logged_at: Date.parse(`${date}T12:00:00+01:00`),
         food: '',
         recipe: '',

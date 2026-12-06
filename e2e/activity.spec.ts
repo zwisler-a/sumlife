@@ -52,7 +52,6 @@ async function profileAdjust(user: TestUser): Promise<string> {
 async function seedDay(user: TestUser, date: string) {
   await create(user, 'log_entries', {
     date,
-    meal: 'lunch',
     logged_at: Date.now(),
     food: '',
     recipe: '',
