@@ -130,6 +130,8 @@ async function putProfile(sources: HealthSources | null) {
     sources,
     onboarded: true,
     target_weight_kg: 0,
+    water_goal_ml: 0,
+    diet_prefs: null,
   });
 }
 
