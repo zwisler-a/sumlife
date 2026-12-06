@@ -8,6 +8,8 @@ import RegisterPage from '../features/auth/RegisterPage';
 import OnboardingPage from '../features/onboarding/OnboardingPage';
 import TargetsPage from '../features/settings/TargetsPage';
 import HouseholdPage from '../features/settings/HouseholdPage';
+import AccountPage from '../features/account/AccountPage';
+import MembersPage from '../features/account/MembersPage';
 
 /**
  * Route registry. Additive edits only: append routes, never reorder others.
@@ -22,6 +24,8 @@ export const appRoutes: RouteObject[] = [
   { path: 'einstellungen', element: <SettingsPage /> },
   { path: 'einstellungen/ziele', element: <TargetsPage /> },
   { path: 'einstellungen/haushalt', element: <HouseholdPage /> },
+  { path: 'einstellungen/konto', element: <AccountPage /> },
+  { path: 'einstellungen/haushalt/mitglieder', element: <MembersPage /> },
 ];
 
 /** Pages without navigation. */
@@ -41,4 +45,6 @@ export const paths = {
   onboarding: '/onboarding',
   settingsTargets: '/einstellungen/ziele',
   settingsHousehold: '/einstellungen/haushalt',
+  settingsAccount: '/einstellungen/konto',
+  settingsMembers: '/einstellungen/haushalt/mitglieder',
 } as const;

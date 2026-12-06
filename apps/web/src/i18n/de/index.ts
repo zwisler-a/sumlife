@@ -9,6 +9,7 @@ import { auth } from './auth';
 import { onboarding } from './onboarding';
 import { settings } from './settings';
 import { search } from './search';
+import { account } from './account';
 
 export const de = {
   common,
@@ -21,6 +22,7 @@ export const de = {
   onboarding,
   settings,
   search,
+  account,
 } as const;
 
 export type Messages = typeof de;

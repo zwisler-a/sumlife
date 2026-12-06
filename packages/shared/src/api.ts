@@ -25,6 +25,9 @@ export const apiPaths = {
   share: (token: string) => `/share/${encodeURIComponent(token)}`,
   importRecipeUrl: '/import/recipe-url',
   household: '/household',
+  householdMember: (id: string) => `/household/members/${encodeURIComponent(id)}`,
+  householdMemberResetPassword: (id: string) =>
+    `/household/members/${encodeURIComponent(id)}/reset-password`,
 } as const;
 
 // ---------------------------------------------------------------- ping (T01 example route)
@@ -127,6 +130,18 @@ export const exportFormatSchema = z.enum(['json', 'csv']);
 export type ExportFormat = z.infer<typeof exportFormatSchema>;
 export const accountDeleteRequestSchema = z.object({ password: z.string().min(1) });
 export type AccountDeleteRequest = z.infer<typeof accountDeleteRequestSchema>;
+/** POST /household/members/:id/reset-password — temporary password, shown to the admin once. */
+export const resetPasswordResponseSchema = z.object({ password: z.string().min(8) });
+export type ResetPasswordResponse = z.infer<typeof resetPasswordResponseSchema>;
+/** Top level of the JSON export (GET /export?format=json). */
+export const accountExportSchema = z.object({
+  format: z.literal('sumlife-export'),
+  version: z.number().int().positive(),
+  exported_at: z.string(),
+  user: z.object({ id: z.string(), email: z.string(), name: z.string(), role: z.string() }),
+  collections: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))),
+});
+export type AccountExport = z.infer<typeof accountExportSchema>;
 
 // ---------------------------------------------------------------- push (T13)
 
