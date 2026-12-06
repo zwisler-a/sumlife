@@ -216,11 +216,17 @@ remember that a deleted account stays in older backups until they rotate out.
 `pb_data` with the backup and restarts. All changes since the backup are lost; devices that were
 offline keep unsynced local changes and push them on the next sync.
 
-**By hand (e.g. new server):**
+**By hand (e.g. new server):** run these commands in the directory that holds your
+`docker-compose.yml`. On a new server, run `docker compose up -d` once first, so the container and
+its volume exist. Compose puts the project name (by default the directory name) in front of the
+volume name. In a directory called `deploy`, the volume is `deploy_sumlife-data`, not
+`sumlife_sumlife-data`. So the steps below ask the stopped container where `/pb/pb_data` lives
+instead of guessing the volume name. That also works with a bind mount instead of a named volume.
 
 ```sh
 docker compose stop sumlife
-VOL=$(docker volume inspect -f '{{ .Mountpoint }}' sumlife_sumlife-data)
+# the host path of the container's /pb/pb_data, whatever the compose project or volume is called
+VOL=$(docker inspect -f '{{ range .Mounts }}{{ if eq .Destination "/pb/pb_data" }}{{ .Source }}{{ end }}{{ end }}' "$(docker compose ps -aq sumlife)")
 BACKUP=./pb_backup.zip   # a downloaded backup, or one in the volume: "$VOL/backups/<name>.zip"
 # copy the backup out of the volume first, then clear everything except backups/
 RESTORE=$(mktemp -d)/restore.zip && sudo cp "$BACKUP" "$RESTORE"

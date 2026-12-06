@@ -8,13 +8,29 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+/** True when a Docker daemon answers and the given image is present locally (no pulls in tests). */
+function dockerWithImage(image: string): boolean {
+  try {
+    execFileSync('docker', ['image', 'inspect', image], { stdio: 'ignore', timeout: 10_000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const doc = readFileSync(join(import.meta.dirname, '..', '..', 'docs', 'operations.md'), 'utf8');
 const restore = doc.slice(doc.indexOf('## Restore'), doc.indexOf('## Updating'));
-const block = /\*\*By hand[^\n]*\n+```sh\n([\s\S]*?)```/.exec(restore)?.[1] ?? '';
+const block = /\*\*By hand[\s\S]*?```sh\n([\s\S]*?)```/.exec(restore)?.[1] ?? '';
 
-// docker only answers `volume inspect`; sudo runs the command but skips chown (not root here).
+// docker answers `compose ps -aq sumlife` with a container id and `inspect` of that container
+// with the /pb/pb_data mount source; sudo runs the command but skips chown (not root here).
 const stubs = `
-docker() { if [ "$1" = volume ]; then printf '%s\\n' "$FAKE_VOL"; fi; }
+docker() {
+  case "$*" in
+    'compose ps -aq sumlife') echo cid123 ;;
+    inspect\\ *cid123) case "$*" in *'"/pb/pb_data"'*'.Source'*) printf '%s\\n' "$FAKE_VOL" ;; esac ;;
+  esac
+}
 sudo() { if [ "$1" = chown ]; then return 0; fi; "$@"; }
 `;
 
@@ -91,4 +107,53 @@ describe('manual restore procedure (docs/operations.md)', () => {
     expect(restore).toMatch(/Never wipe the whole volume/);
     expect(restore).toContain('$VOL/backups');
   });
+
+  it('finds the volume by the container mount, not by a project-prefixed volume name', () => {
+    // Compose names the volume <project>_sumlife-data, and the project defaults to the directory
+    // name, so a hard-coded sumlife_sumlife-data only works in a directory called sumlife.
+    expect(block).not.toMatch(/\w_sumlife-data/);
+    expect(block).toContain('docker compose ps -aq sumlife');
+    expect(block).toMatch(/\/pb\/pb_data/);
+  });
+});
+
+// Runs the documented VOL line against real Docker: the example compose file in a directory that
+// is not called "sumlife". Skipped without a Docker daemon or the local alpine image.
+const IMAGE = 'alpine:3.22';
+describe.skipIf(!dockerWithImage(IMAGE))('restore VOL lookup against real docker compose', () => {
+  it('resolves the volume mountpoint in a project directory not named sumlife', () => {
+    const dir = join(mkdtempSync(join(tmpdir(), 'sumlife-vol-')), 'mydeploy');
+    mkdirSync(dir);
+    const example = readFileSync(
+      join(import.meta.dirname, '..', '..', 'docker-compose.example.yml'),
+      'utf8',
+    );
+    writeFileSync(join(dir, 'docker-compose.yml'), example);
+    writeFileSync(
+      join(dir, 'docker-compose.override.yml'),
+      `services:\n  sumlife:\n    image: ${IMAGE}\n    pull_policy: never\n    container_name: sumlife-voltest-${process.pid}\n`,
+    );
+    writeFileSync(join(dir, '.env'), '');
+    const run = (script: string) =>
+      execFileSync('bash', ['-euc', script], { cwd: dir, encoding: 'utf8', timeout: 60_000 });
+    try {
+      run(
+        'docker compose create --quiet-pull sumlife 2>/dev/null || docker compose create sumlife',
+      );
+      const volLine = /^VOL=.*$/m.exec(block)?.[0] ?? '';
+      expect(volLine).not.toBe('');
+      const got = run(`${volLine}\nprintf '%s' "$VOL"`);
+      const want = run(
+        `docker volume inspect -f '{{ .Mountpoint }}' mydeploy_sumlife-data | tr -d '\\n'`,
+      );
+      expect(want).toMatch(/mydeploy_sumlife-data/);
+      expect(got).toBe(want);
+    } finally {
+      try {
+        run('docker compose down -v --remove-orphans >/dev/null 2>&1');
+      } finally {
+        rmSync(join(dir, '..'), { recursive: true, force: true });
+      }
+    }
+  }, 90_000);
 });

@@ -1261,3 +1261,21 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     that the block has no `rm -rf "$VOL"/*` and that the warning is present. Fails against the old
     block.
 - Known gaps: the block is tested on a fake directory, not on a real Docker volume.
+
+## Integrator fix pass — restore volume name (INT-RESTORE-VOLNAME)
+- Status: done
+- Summary:
+  - The "By hand" restore in `docs/operations.md` looked up `sumlife_sumlife-data`. Compose puts
+    the project (directory) name in front of the volume name, so that only worked in a directory
+    called `sumlife`. The block now reads the host path of `/pb/pb_data` from the stopped
+    container (`docker inspect` on `docker compose ps -aq sumlife`). This works for any project
+    name and for bind mounts. The doc explains why and says to run `docker compose up -d` once on
+    a new server. ADR-0061 records why the example compose file does not get `name: sumlife-data`
+    (existing deployments would come up with an empty volume).
+  - Tests: `server/tests/restore-procedure.test.ts` stubs the new lookup and forbids a
+    `<project>_sumlife-data` name in the block. A new test runs the documented `VOL=` line against
+    real Docker: the example compose file in a directory called `mydeploy`, compared with
+    `docker volume inspect mydeploy_sumlife-data`. It is skipped without a Docker daemon or a
+    local `alpine:3.22` image. Four tests fail against the old line.
+- Known gaps: the real-Docker test only checks the volume lookup, not a full restore. If the
+  container does not exist, `VOL` is empty; the doc says to create it first.
