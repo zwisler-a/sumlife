@@ -8,6 +8,7 @@ import { routeTree } from '../../app/router';
 import { pb } from '../../api/pocketbase';
 import * as api from '../../api/sumlife';
 import { resetSession, signInForTest } from '../../test/auth';
+import { sessionManager } from '../../data';
 import { validatePasswordForm } from './accountApi';
 
 function renderAt(path: string) {
@@ -35,6 +36,12 @@ const household = {
   ],
   invites: [],
 };
+
+/** Answers the export request; every other request (auth refresh, sync) fails as offline. */
+async function exportOnlyFetch(input: RequestInfo | URL): Promise<Response> {
+  if (!String(input).includes('/api/sumlife/export')) throw new TypeError('offline');
+  return new Response('{"format":"sumlife-export"}', { status: 200 });
+}
 
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:export');
@@ -93,6 +100,36 @@ describe('Einstellungen → Konto & Daten', () => {
     expect(click).toHaveBeenCalledTimes(1);
     const anchor = click.mock.contexts[0] as HTMLAnchorElement;
     expect(anchor.download).toBe('sumlife-export-2026-12-06.json');
+  });
+
+  it('pushes pending local changes before the server builds the export', async () => {
+    signInForTest();
+    const push = vi.spyOn(sessionManager(), 'pushAndCountDirty').mockResolvedValue(0);
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(exportOnlyFetch);
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    renderAt('/einstellungen/konto');
+    await userEvent.click(await screen.findByRole('button', { name: 'Als JSON exportieren' }));
+    expect(await screen.findByText('Export heruntergeladen.')).toBeInTheDocument();
+    const exportCall = fetchMock.mock.calls.findIndex(([u]) => String(u).includes('/export'));
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push.mock.invocationCallOrder[0]).toBeLessThan(
+      fetchMock.mock.invocationCallOrder[exportCall]!,
+    );
+    expect(screen.queryByTestId('export-missing')).not.toBeInTheDocument();
+  });
+
+  it('says which changes the export lacks when they could not be pushed in time', async () => {
+    signInForTest();
+    vi.spyOn(sessionManager(), 'pushAndCountDirty').mockResolvedValue(2);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(exportOnlyFetch);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    renderAt('/einstellungen/konto');
+    await userEvent.click(await screen.findByRole('button', { name: 'Als JSON exportieren' }));
+    expect(await screen.findByTestId('export-missing')).toHaveTextContent(
+      'Export heruntergeladen, aber 2 Änderungen ließen sich nicht synchronisieren und fehlen darin.',
+    );
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Export heruntergeladen.')).not.toBeInTheDocument();
   });
 
   it('requests the CSV zip and explains a missing connection', async () => {

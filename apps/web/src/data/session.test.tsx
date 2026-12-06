@@ -104,6 +104,37 @@ describe('SessionManager', () => {
     await m.purge();
   });
 
+  it('pushes dirty records before an export and counts only records the server still lacks', async () => {
+    const server = new FakeServer();
+    const remote = new FakeRemote(server, 'sessionuser0008');
+    const m = new SessionManager((userId) => createSession(userId, remote));
+    await m.setUser('sessionuser0008');
+    expect(await m.pushAndCountDirty()).toBe(0); // nothing to push
+    await m.get()!.db.ai_queue.add({
+      id: 'aiqueue00000002',
+      kind: 'text',
+      payload: { text: 'Apfel' },
+      status: 'pending',
+      attempts: 0,
+      created_at: 1,
+      updated_at: 1,
+      next_attempt_at: Date.now() + 86_400_000,
+    });
+    // offline: nothing can be pushed, the export would lack the entry
+    remote.online = false;
+    const entry = await m.get()!.repo('log_entries').put(logEntryInput());
+    expect(await m.dirtyCount()).toBe(1);
+    expect(await m.pushAndCountDirty()).toBe(1);
+    expect(server.data.get('log_entries')?.has(entry.id)).toBeFalsy();
+
+    // online: the entry reaches the server first; the AI queue item is not a record yet
+    remote.online = true;
+    expect(await m.pushAndCountDirty()).toBe(0);
+    expect(server.data.get('log_entries')?.has(entry.id)).toBe(true);
+    await m.purge();
+    expect(await m.pushAndCountDirty()).toBe(0); // nothing open
+  });
+
   it('switching users clears the previous user and keeps the same user open', async () => {
     const m = manager();
     await m.setUser('sessionuser0002');

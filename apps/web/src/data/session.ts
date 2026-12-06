@@ -127,15 +127,37 @@ export class SessionManager {
     return this.transition;
   }
 
+  /** Records with local changes the server does not have yet (dirty rows of all collections). */
+  async dirtyCount(): Promise<number> {
+    const session = this.current;
+    if (!session) return 0;
+    const counts = await Promise.all(
+      SYNCED_COLLECTIONS.map((c) => session.db.records(c).where('dirty').equals(1).count()),
+    );
+    return counts.reduce((sum, n) => sum + n, 0);
+  }
+
   /** Changes that exist only on this device: dirty records plus unfinished AI queue items. */
   async unsyncedCount(): Promise<number> {
     const session = this.current;
     if (!session) return 0;
-    const counts = await Promise.all([
-      ...SYNCED_COLLECTIONS.map((c) => session.db.records(c).where('dirty').equals(1).count()),
+    const [dirty, ai] = await Promise.all([
+      this.dirtyCount(),
       session.db.ai_queue.where('status').anyOf('pending', 'processing', 'error').count(),
     ]);
-    return counts.reduce((sum, n) => sum + n, 0);
+    return dirty + ai;
+  }
+
+  /** Runs a push through the sync engine now, waiting at most `timeoutMs`. */
+  private async pushNow(session: DataSession, timeoutMs: number): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      session.engine.push(),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, timeoutMs);
+      }),
+    ]);
+    clearTimeout(timer);
   }
 
   /**
@@ -147,15 +169,21 @@ export class SessionManager {
     const session = this.current;
     if (!session) return 0;
     if ((await this.unsyncedCount()) === 0) return 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    await Promise.race([
-      session.engine.push(),
-      new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, timeoutMs);
-      }),
-    ]);
-    clearTimeout(timer);
+    await this.pushNow(session, timeoutMs);
     return this.unsyncedCount();
+  }
+
+  /**
+   * Before a server-built export (ADR-0059): pushes dirty records now, waiting at most
+   * `timeoutMs`, and returns how many are still not on the server (offline, failing or slow
+   * push). The export then lacks exactly those records.
+   */
+  async pushAndCountDirty(timeoutMs = 10_000): Promise<number> {
+    const session = this.current;
+    if (!session) return 0;
+    if ((await this.dirtyCount()) === 0) return 0;
+    await this.pushNow(session, timeoutMs);
+    return this.dirtyCount();
   }
 
   private open(userId: string): void {

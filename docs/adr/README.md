@@ -61,3 +61,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0056](0056-document-title-per-route.md) | Set the document title per route ("Fortschritt – Sumlife") from a route handle | Accepted | INT-A11Y-TITLE |
 | [0057](0057-add-sheet-tabs-wrap-manual-activation.md) | Wrap the add sheet tabs instead of scrolling; ARIA tabs keyboard pattern with manual activation | Accepted | INT-ADDSHEET-TABS |
 | [0058](0058-search-budget-on-server-timing.md) | Check the search p95 budget once, on server-side time from a Server-Timing header | Accepted | INT-PERF-FLAKE |
+| [0059](0059-push-before-export.md) | Push pending changes before the server-built export; say what is still missing | Accepted | INT-EXPORT-SYNC |

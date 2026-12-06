@@ -19,13 +19,19 @@ function ExportCard() {
   const { pending } = useSyncStatus();
   const [busy, setBusy] = useState<ExportFormat | null>(null);
   const [error, setError] = useState('');
+  const [missing, setMissing] = useState('');
 
   const run = async (format: ExportFormat) => {
     setBusy(format);
     setError('');
+    setMissing('');
     try {
-      await exportData(format);
-      toast.show({ message: t('account.export.done'), variant: 'success' });
+      const { missing } = await exportData(format);
+      if (missing > 0) {
+        setMissing(t('account.export.doneMissing', { count: missing }));
+      } else {
+        toast.show({ message: t('account.export.done'), variant: 'success' });
+      }
     } catch (err) {
       setError(exportErrorMessage(err));
     } finally {
@@ -59,6 +65,11 @@ function ExportCard() {
           {t('account.export.csv')}
         </Button>
         <p className="text-sm text-muted">{t('account.export.csvHint')}</p>
+        {missing && (
+          <p role="alert" className="text-sm text-warning" data-testid="export-missing">
+            {missing}
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}

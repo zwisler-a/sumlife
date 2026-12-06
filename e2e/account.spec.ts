@@ -234,6 +234,51 @@ test.describe('Datenexport', () => {
     expect(zip.get('weight_entries.csv')).toContain('71.4');
   });
 
+  test('pushes a change still waiting for its upload before the server builds the export', async ({
+    page,
+  }) => {
+    // ADR-0059: the export is generated on the server, so the app pushes pending changes first.
+    const user = await createOnboardedUser({ name: 'Export Emil' });
+    await signIn(page, user);
+    // Hold the weight upload, as on a slow connection, so the change is still pending locally.
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/api/collections/weight_entries/records**', async (route) => {
+      if (route.request().method() === 'POST') await released;
+      await route.continue();
+    });
+
+    await page.goto('/fortschritt/gewicht');
+    await page.getByRole('button', { name: 'Gewicht eintragen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Gewicht eintragen' });
+    await dialog.getByLabel('Gewicht').fill('70,3');
+    await dialog.getByRole('button', { name: 'Speichern' }).click();
+    await expect(page.getByTestId('weight-entry')).toHaveCount(1);
+
+    // client-side navigation keeps the held upload alive
+    await page
+      .getByRole('navigation', { name: 'Hauptnavigation' })
+      .getByRole('link', {
+        name: 'Einstellungen',
+      })
+      .click();
+    await page.getByRole('link', { name: /Konto & Daten/ }).click();
+    await expect(page.getByTestId('export-pending')).toBeVisible();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Als JSON exportieren' }).click();
+    // The upload goes through only after the click; an export that does not wait for it
+    // would already be on its way without the new weight.
+    setTimeout(release, 1500);
+    const download = await downloadPromise;
+    const doc = JSON.parse(readFileSync((await download.path())!, 'utf8')) as ExportDoc;
+    expect(doc.collections.weight_entries!.map((w) => w.weight_kg)).toEqual([70.3]);
+    await expect(page.getByText('Export heruntergeladen.')).toBeVisible();
+    await expect(page.getByTestId('export-pending')).toHaveCount(0);
+  });
+
   test('the export route needs a session and a known format', async () => {
     const user = await createOnboardedUser();
     expect((await api('/api/sumlife/export?format=json')).status).toBe(401);

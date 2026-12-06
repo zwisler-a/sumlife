@@ -5,6 +5,7 @@ import { deleteAccount, downloadExport } from '../../api/sumlife';
 import type { ExportFormat } from '@sumlife/shared';
 import { t, type MessageKey } from '../../i18n';
 import { logout } from '../auth/session';
+import { sessionManager } from '../../data';
 
 /** Offers a Blob as a file download. */
 export function saveBlob(blob: Blob, filename: string): void {
@@ -20,11 +21,22 @@ export function saveBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** Downloads the export and saves it; returns the file name. */
-export async function exportData(format: ExportFormat): Promise<string> {
+export type ExportResult = {
+  filename: string;
+  /** Local changes that were still not on the server when the export was built. */
+  missing: number;
+};
+
+/**
+ * Pushes pending local changes, then downloads the export and saves it (ADR-0059). The export
+ * is built on the server, so a change still waiting for its push would otherwise be left out
+ * silently; `missing` counts the changes that could not be pushed in time.
+ */
+export async function exportData(format: ExportFormat): Promise<ExportResult> {
+  const missing = await sessionManager().pushAndCountDirty();
   const { blob, filename } = await downloadExport(format);
   saveBlob(blob, filename);
-  return filename;
+  return { filename, missing };
 }
 
 function isNetworkError(err: unknown): boolean {

@@ -9,9 +9,10 @@ export const account = {
     json: 'Als JSON exportieren',
     csv: 'Als CSV exportieren (ZIP)',
     csvHint: 'Die ZIP-Datei enthält eine CSV-Datei pro Datenart.',
-    pending:
-      '{count} Änderungen sind noch nicht synchronisiert und fehlen im Export. Warte kurz oder gehe online.',
+    pending: '{count} Änderungen sind noch nicht synchronisiert. Der Export lädt sie zuerst hoch.',
     done: 'Export heruntergeladen.',
+    doneMissing:
+      'Export heruntergeladen, aber {count} Änderungen ließen sich nicht synchronisieren und fehlen darin.',
     offline: 'Für den Export brauchst du eine Internetverbindung.',
     error: 'Export fehlgeschlagen. Bitte versuche es erneut.',
   },

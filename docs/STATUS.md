@@ -1207,3 +1207,19 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     uncommitted work (recipe import).
 - Known gaps: the first/repeat load-time check in `full-performance.spec.ts` (< 3 s / < 1 s) still
   uses wall-clock time and can slow down under heavy external load; it was not part of this finding.
+
+## Integrator fix pass — export misses unsynced data (INT-EXPORT-SYNC)
+- Status: done
+- Fixes:
+  - The export is built on the server, but "Als JSON/CSV exportieren" fetched it without pushing
+    pending local changes. An export right after an edit, or while a push lagged, silently left
+    the change out (verify run 2: Pixel 7 full journey exported `[72.5]` instead of
+    `[72.1, 72.5]`).
+  - `exportData()` now calls `SessionManager.pushAndCountDirty()` first (push via the sync engine,
+    at most 10 s), then downloads. Records still unsynced afterwards are named in a lasting
+    warning in Konto & Daten instead of the success toast. ADR-0059.
+  - Tests: `session.test.tsx` (push before export, offline count, AI queue not counted),
+    `account.test.tsx` (push runs before the export request; warning when records are missing),
+    `e2e/account.spec.ts` (weight upload held until after the export click still lands in the
+    export; fails without the fix). The full-journey test keeps its wait for the server.
+- Known gaps: fully offline the export still fails (it needs the server), as before.
