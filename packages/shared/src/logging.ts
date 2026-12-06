@@ -14,21 +14,7 @@ import {
   sumNutrients,
 } from './nutrition';
 import { availableUnits, findPieceServing, toBaseAmount } from './units';
-
-/** The log-entry fields that describe what was eaten (no sync/system fields). */
-export type LogEntryDraft = {
-  date: string;
-  meal: Meal;
-  logged_at: number;
-  food: string;
-  recipe: string;
-  name: string;
-  quantity: number;
-  unit: Unit;
-  grams: number;
-  nutrients: NutrientSet;
-  input_method: InputMethod;
-};
+import type { LogEntryDraft } from './recipes';
 
 /** Minimal log entry shape used by the aggregation helpers. */
 export type LoggedEntry = LogEntryDraft & {
@@ -230,7 +216,7 @@ export type MacroProgress = {
   ratio: number;
 };
 
-export type DaySummary = {
+export type DayProgress = {
   totals: NutrientSet;
   kcal: MacroProgress;
   protein_g: MacroProgress;
@@ -246,7 +232,7 @@ function progress(eaten: number, target: number): MacroProgress {
 export function daySummary(
   entries: readonly Pick<LoggedEntry, 'nutrients' | 'deleted'>[],
   target: DayTarget | undefined,
-): DaySummary {
+): DayProgress {
   const totals = totalNutrients(entries);
   return {
     totals,

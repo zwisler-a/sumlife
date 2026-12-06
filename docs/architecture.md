@@ -99,6 +99,8 @@ All require auth unless noted. Request/response types live in `packages/shared/s
 | POST `/register` | `{ email, password, name, invite_code? }` (no auth) | auth token; first user becomes admin, later users need a valid invite | T02 |
 | GET `/export` | `format=json\|csv` | file download (all own data) | T10 |
 | POST `/account/delete` | `{ password }` | 204, removes all own records | T10 |
+| DELETE `/household/members/:id` | — (admin, same household) | 204, removes the member and all their records | T10 |
+| POST `/household/members/:id/reset-password` | — (admin, same household) | `{ password }` temporary password, shown once | T10 |
 | POST `/push/subscribe` | PushSubscription + tz | 204 | T13 |
 | POST `/share-links` | `{ from_date, to_date, days_valid }` | `{ url }` | T16 |
 | GET `/share/:token` | — (no auth) | read-only report JSON | T16 |

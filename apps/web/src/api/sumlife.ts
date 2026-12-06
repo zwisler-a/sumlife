@@ -20,6 +20,14 @@ import {
   offSearchQuerySchema,
   type FoodRecord,
 } from '@sumlife/shared';
+import {
+  accountDeleteRequestSchema,
+  exportFormatSchema,
+  resetPasswordResponseSchema,
+  type AccountDeleteRequest,
+  type ExportFormat,
+  type ResetPasswordResponse,
+} from '@sumlife/shared';
 import { ClientResponseError, type SendOptions } from 'pocketbase';
 import type { z } from 'zod';
 import { pb } from './pocketbase';
@@ -97,5 +105,62 @@ export async function searchOffProducts(q: string, signal?: AbortSignal): Promis
     method: 'GET',
     query: { q: query.q },
     signal,
+  });
+}
+
+// ---------------------------------------------------------------- account & members (T10)
+
+export type ExportDownload = { blob: Blob; filename: string };
+
+/** Filename from a Content-Disposition header (falls back to `fallback`). */
+export function filenameFromDisposition(header: string | null, fallback: string): string {
+  const match = header ? /filename="?([^";]+)"?/i.exec(header) : null;
+  return match?.[1] ?? fallback;
+}
+
+/**
+ * GET /api/sumlife/export?format=json|csv — downloads all own data (JSON document or a ZIP with
+ * one CSV per collection). Uses fetch because the SDK only parses JSON responses.
+ */
+export async function downloadExport(format: ExportFormat): Promise<ExportDownload> {
+  const parsed = exportFormatSchema.parse(format);
+  const url = pb.buildURL(`${API_PREFIX}${apiPaths.export}?format=${parsed}`);
+  let res: Response;
+  try {
+    res = await fetch(url, { headers: { Authorization: pb.authStore.token } });
+  } catch (err) {
+    throw new ClientResponseError({ url, status: 0, originalError: err });
+  }
+  if (!res.ok) {
+    let data: Record<string, unknown> = {};
+    try {
+      data = (await res.json()) as Record<string, unknown>;
+    } catch {
+      // not JSON
+    }
+    throw new ClientResponseError({ url, status: res.status, response: data });
+  }
+  const fallback = `sumlife-export.${parsed === 'json' ? 'json' : 'zip'}`;
+  return {
+    blob: await res.blob(),
+    filename: filenameFromDisposition(res.headers.get('Content-Disposition'), fallback),
+  };
+}
+
+/** POST /api/sumlife/account/delete — removes the account and all own data (204). */
+export async function deleteAccount(password: string): Promise<void> {
+  const body: AccountDeleteRequest = accountDeleteRequestSchema.parse({ password });
+  await pb.send(`${API_PREFIX}${apiPaths.accountDelete}`, { method: 'POST', body });
+}
+
+/** DELETE /api/sumlife/household/members/:id — the admin removes a member and their data. */
+export async function removeMember(id: string): Promise<void> {
+  await pb.send(`${API_PREFIX}${apiPaths.householdMember(id)}`, { method: 'DELETE' });
+}
+
+/** POST /api/sumlife/household/members/:id/reset-password — temporary password (shown once). */
+export function resetMemberPassword(id: string): Promise<ResetPasswordResponse> {
+  return sumlifeRequest(apiPaths.householdMemberResetPassword(id), resetPasswordResponseSchema, {
+    method: 'POST',
   });
 }

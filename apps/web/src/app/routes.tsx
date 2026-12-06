@@ -8,6 +8,11 @@ import RegisterPage from '../features/auth/RegisterPage';
 import OnboardingPage from '../features/onboarding/OnboardingPage';
 import TargetsPage from '../features/settings/TargetsPage';
 import HouseholdPage from '../features/settings/HouseholdPage';
+import WeightPage from '../features/weight/WeightPage';
+import RecipeEditorPage from '../features/recipes/RecipeEditorPage';
+import CustomFoodPage from '../features/foods/CustomFoodPage';
+import AccountPage from '../features/account/AccountPage';
+import MembersPage from '../features/account/MembersPage';
 
 /**
  * Route registry. Additive edits only: append routes, never reorder others.
@@ -22,6 +27,13 @@ export const appRoutes: RouteObject[] = [
   { path: 'einstellungen', element: <SettingsPage /> },
   { path: 'einstellungen/ziele', element: <TargetsPage /> },
   { path: 'einstellungen/haushalt', element: <HouseholdPage /> },
+  { path: 'fortschritt/gewicht', element: <WeightPage /> },
+  { path: 'rezepte/neu', element: <RecipeEditorPage /> },
+  { path: 'rezepte/:id', element: <RecipeEditorPage /> },
+  { path: 'lebensmittel/neu', element: <CustomFoodPage /> },
+  { path: 'lebensmittel/:id', element: <CustomFoodPage /> },
+  { path: 'einstellungen/konto', element: <AccountPage /> },
+  { path: 'einstellungen/haushalt/mitglieder', element: <MembersPage /> },
 ];
 
 /** Pages without navigation. */
@@ -41,4 +53,9 @@ export const paths = {
   onboarding: '/onboarding',
   settingsTargets: '/einstellungen/ziele',
   settingsHousehold: '/einstellungen/haushalt',
+  weight: '/fortschritt/gewicht',
+  recipeNew: '/rezepte/neu',
+  customFoodNew: '/lebensmittel/neu',
+  settingsAccount: '/einstellungen/konto',
+  settingsMembers: '/einstellungen/haushalt/mitglieder',
 } as const;

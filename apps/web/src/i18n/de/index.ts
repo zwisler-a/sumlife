@@ -9,6 +9,11 @@ import { auth } from './auth';
 import { onboarding } from './onboarding';
 import { settings } from './settings';
 import { search } from './search';
+import { weight } from './weight';
+import { insights } from './insights';
+import { foods } from './foods';
+import { recipes } from './recipes';
+import { account } from './account';
 import { today } from './today';
 import { logging } from './logging';
 
@@ -23,6 +28,11 @@ export const de = {
   onboarding,
   settings,
   search,
+  weight,
+  insights,
+  foods,
+  recipes,
+  account,
   today,
   logging,
 } as const;

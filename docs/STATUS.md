@@ -266,13 +266,110 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   sheet).
 
 ## T08 — Recipes, saved meals, custom foods
-- Status: todo
+- Status: done
+- Summary:
+  - `packages/shared/src/recipes.ts`: recipe totals/per serving, recipe portion → log entry
+    (`unit: 'serving'`, grams = total ÷ yield × portions, `input_method: 'recipe'`), template items
+    from diary entries and template → log entries (`input_method: 'template'`), custom food draft
+    (empty/from food/from `AiLabelResult`), validation (name, energy, macro sum, "davon" values,
+    barcode, servings) and record fields — 14 unit tests.
+  - Custom foods (`features/foods`): `CustomFoodForm` (per 100 g/ml, kcal or kJ, brand, barcode
+    typed or scanned with T06's scanner, servings), pages `/lebensmittel/neu` and
+    `/lebensmittel/:id` (edit, delete); prefill API `customFoodFormLocation({ label, barcode,
+    returnTo })`; barcodes normalised to GTIN-13.
+  - Recipes (`features/recipes`): Rezepte page with tabs Rezepte · Mahlzeiten · Lebensmittel;
+    editor `/rezepte/neu`, `/rezepte/:id` (ingredient search with own foods first, grams each, yield,
+    live per-serving/total nutrients, edit/delete); "Eintragen" dialog (portions, date, meal, preview,
+    undo toast).
+  - Saved meals: "Mahlzeit aus dem Tagebuch speichern" (date + meal → diary entries → template,
+    default name), one-tap "Eintragen" into today's meal with undo, delete. Exported
+    `SaveMealTemplateButton({ date, meal })` for Heute.
+  - Tests: web unit (actions on fake IndexedDB, search merge, form validation/prefill/submit —
+    16 tests); e2e `recipes.spec.ts` (custom food validate/save/edit, own food first in server and
+    in-app search; create recipe → log 1 portion → day totals = per-serving math locally and on the
+    server; save meal template and re-log; recipe edit/delete; undo of a template log).
+- Notes for later tasks:
+  - T07: mount `SaveMealTemplateButton` in each Heute meal section; reuse `logMealTemplate()`,
+    `logRecipePortion()`, `nowTarget()` from `features/recipes` in the add sheet; unknown barcode →
+    `navigate(...customFoodFormLocation({ barcode, returnTo }))` from `features/foods`.
+  - T11: open the form with `customFoodFormLocation({ label, barcode })`; the page returns to
+    `returnTo` with `{ createdFoodId }` in the location state.
+  - Integrator: after T07 merges, add a Heute UI totals assertion to `e2e/recipes.spec.ts` (the
+    test currently checks the local `log_entries` Heute renders from, and the server).
+- ADRs: 0024 (snapshots, recipe/template logging, Heute
+  integration, prefill API). Merged to main.
+- Known gaps: Heute does not show the save-meal button until T07 mounts it; recipe ingredients are
+  entered in grams/ml only (no servings picker); OFF product search is not offered in the
+  ingredient picker (catalog + own foods only).
 
 ## T09 — Weight & insights
-- Status: todo
+- Status: done
+- Summary:
+  - `packages/shared/src/trends.ts`: time-aware exponential weight smoothing (α 0.1/day),
+    `trendOnDate`, `weeklyTrendDelta`, `loggingStreak`, `topFoods`, `weeklyFocus` (rule-based:
+    no_data, log_more, protein_low, kcal_over, kcal_under, fibre_low, on_track; thresholds in
+    `FOCUS_RULES`), `weeklySummary` (Mon–Sun: avg kcal vs versioned target over logged days, macro
+    energy split vs target, streak, top 5 foods, weight trend delta, focus) — 28 unit tests.
+  - `features/weight`: `/fortschritt/gewicht` with add/edit/delete dialog (weight required, body
+    fat and muscle optional, date/time, no future dates), soft delete with confirmation, range
+    select (30/90/365 days/all), list with source badge (manuell / Health Connect / CSV);
+    `WeightChart` (plain SVG: dots + trend line, text summary as accessible description);
+    `WeightCard` on Fortschritt (latest value, trend, 30-day chart, add button). All via Dexie
+    repositories (offline, synced).
+  - `features/insights`: Fortschritt page with weekly summary (stats, daily kcal bar chart with
+    target markers and text alternative, macro split, top foods, focus), week navigation
+    (prev/next/current, `?woche=YYYY-MM-DD`), `useWeeklySummary()` live from Dexie.
+  - Strings: `i18n/de/weight.ts`, `i18n/de/insights.ts`. Route `fortschritt/gewicht` appended.
+  - Tests: web unit (`weight.test.tsx`, `insights.test.tsx`, fake sync server), e2e
+    `weight.spec.ts` (add weights → trend shown and synced; edit/delete) and `insights.spec.ts`
+    (seeded week → every summary value, week navigation).
+- Notes for later tasks:
+  - T13 (Monday push): `weeklySummary({ date, entries, targets, weights, today })` from
+    `@sumlife/shared` gives all numbers; focus texts are in `i18n/de/insights.ts` (`focus.*`).
+  - T14 / ACC-9: write `weight_entries` with `source: 'health_connect' | 'csv'` and an
+    `external_id`; the log shows the badge automatically.
+  - T12 "Keine Zahlen" mode may want to hide kcal on the Fortschritt page.
+- ADRs: 0023 (weight trend, weekly summary). Merged to main.
+- Known gaps: none known.
 
 ## T10 — Account data & admin
-- Status: todo
+- Status: done
+- Summary:
+  - Server (`pb_hooks/export.pb.js`, `pb_hooks/account.pb.js`, `lib/account.js`):
+    `GET /api/sumlife/export?format=json|csv` — JSON document (`format: 'sumlife-export'`,
+    `version: 1`, user summary, every owned collection) or a ZIP with one CSV per collection
+    (pure-JS stored ZIP writer, RFC 4180 CSV); soft-deleted records, push keys and share tokens
+    left out. `POST /account/delete { password }` — password check, transactional deletion of all
+    owned records (incl. soft-deleted) and the user; admin leaving → longest-standing member
+    becomes admin, empty household deleted. Admin only, same household:
+    `DELETE /household/members/{id}` and `POST /household/members/{id}/reset-password` →
+    `{ password }` (12 chars, shown once, ends the member's sessions). German errors with codes.
+  - Shared: `apiPaths.householdMember*`, `resetPasswordResponseSchema`, `accountExportSchema`.
+  - Web (`features/account`): Einstellungen → **Konto & Daten** (`/einstellungen/konto`): export
+    JSON / CSV-ZIP download (warns about unsynced changes), password change (re-auth after
+    change), account deletion with password dialog → sign-out (local DB removed) → /login.
+    **Mitglieder verwalten** (`/einstellungen/haushalt/mitglieder`, linked from Haushalt for
+    admins): reset password with one-time display + copy, remove member with confirmation.
+  - `docs/operations.md`: first start, superuser, household admin tasks, env vars, backups
+    (PocketBase auto backups, manual/API, volume copy), restore, updating.
+  - Tests: server unit (`server/tests/account.test.ts`: CSV, UTF-8, CRC-32 vs zlib, ZIP reader,
+    export document, temp passwords, deletion/promotion and member checks on a fake app), shared
+    contract tests, web unit (`features/account/account.test.tsx`), e2e `account.spec.ts`
+    (UI export JSON+CSV contains created data and nothing of others; UI delete with wrong/right
+    password and server check of every collection, token revoked, local DB removed; admin
+    promotion; admin reset → member logs in with temp password on a fresh device and changes it;
+    admin removes member with data; authorization 401/403/404/400).
+- Notes for later tasks:
+  - New collections with an `owner` field: add them to `OWNED_COLLECTIONS` in
+    `server/pb_hooks/lib/account.js` and to `OWNED` in `e2e/account.spec.ts`, otherwise export
+    and explicit deletion miss them.
+  - T17: `docs/operations.md` holds the admin/backup part; extend rather than replace.
+- ADRs: `pending-T10-account-export-deletion-members.md` (also adds the two member routes to the
+  architecture route table).
+- Known gaps: export reflects the server state only (unsynced local changes are warned about, not
+  included). Backup/restore steps verified against PocketBase docs, not on the real VPS
+  (`docs/human-verification.md`). No brute-force limit on the delete-password check beyond
+  PocketBase's global rate limiter settings.
 
 ## T11 — AI logging UI
 - Status: todo

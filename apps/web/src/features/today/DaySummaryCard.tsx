@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { DaySummary, MacroProgress } from '@sumlife/shared';
+import type { DayProgress, MacroProgress } from '@sumlife/shared';
 import { Card, cn } from '../../components/ui';
 import { formatNumber, t } from '../../i18n';
 
@@ -12,7 +12,7 @@ export function DaySummaryCard({
   summary,
   hasTarget,
 }: {
-  summary: DaySummary;
+  summary: DayProgress;
   hasTarget: boolean;
 }) {
   const { kcal } = summary;

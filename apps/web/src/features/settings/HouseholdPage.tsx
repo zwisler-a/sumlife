@@ -116,6 +116,14 @@ export default function HouseholdPage() {
             ))}
           </ul>
         )}
+        {isAdmin && (
+          <Link
+            to="/einstellungen/haushalt/mitglieder"
+            className="mt-3 flex min-h-tap items-center text-primary underline"
+          >
+            {t('account.members.link')}
+          </Link>
+        )}
       </Card>
       <Card title={t('settings.household.invite')}>
         <div className="flex flex-col gap-3">
