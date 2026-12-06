@@ -228,7 +228,41 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Status: todo
 
 ## T08 — Recipes, saved meals, custom foods
-- Status: todo
+- Status: done
+- Summary:
+  - `packages/shared/src/recipes.ts`: recipe totals/per serving, recipe portion → log entry
+    (`unit: 'serving'`, grams = total ÷ yield × portions, `input_method: 'recipe'`), template items
+    from diary entries and template → log entries (`input_method: 'template'`), custom food draft
+    (empty/from food/from `AiLabelResult`), validation (name, energy, macro sum, "davon" values,
+    barcode, servings) and record fields — 14 unit tests.
+  - Custom foods (`features/foods`): `CustomFoodForm` (per 100 g/ml, kcal or kJ, brand, barcode
+    typed or scanned with T06's scanner, servings), pages `/lebensmittel/neu` and
+    `/lebensmittel/:id` (edit, delete); prefill API `customFoodFormLocation({ label, barcode,
+    returnTo })`; barcodes normalised to GTIN-13.
+  - Recipes (`features/recipes`): Rezepte page with tabs Rezepte · Mahlzeiten · Lebensmittel;
+    editor `/rezepte/neu`, `/rezepte/:id` (ingredient search with own foods first, grams each, yield,
+    live per-serving/total nutrients, edit/delete); "Eintragen" dialog (portions, date, meal, preview,
+    undo toast).
+  - Saved meals: "Mahlzeit aus dem Tagebuch speichern" (date + meal → diary entries → template,
+    default name), one-tap "Eintragen" into today's meal with undo, delete. Exported
+    `SaveMealTemplateButton({ date, meal })` for Heute.
+  - Tests: web unit (actions on fake IndexedDB, search merge, form validation/prefill/submit —
+    16 tests); e2e `recipes.spec.ts` (custom food validate/save/edit, own food first in server and
+    in-app search; create recipe → log 1 portion → day totals = per-serving math locally and on the
+    server; save meal template and re-log; recipe edit/delete; undo of a template log).
+- Notes for later tasks:
+  - T07: mount `SaveMealTemplateButton` in each Heute meal section; reuse `logMealTemplate()`,
+    `logRecipePortion()`, `nowTarget()` from `features/recipes` in the add sheet; unknown barcode →
+    `navigate(...customFoodFormLocation({ barcode, returnTo }))` from `features/foods`.
+  - T11: open the form with `customFoodFormLocation({ label, barcode })`; the page returns to
+    `returnTo` with `{ createdFoodId }` in the location state.
+  - Integrator: after T07 merges, add a Heute UI totals assertion to `e2e/recipes.spec.ts` (the
+    test currently checks the local `log_entries` Heute renders from, and the server).
+- ADRs: pending-T08-recipes-saved-meals-custom-foods (snapshots, recipe/template logging, Heute
+  integration, prefill API).
+- Known gaps: Heute does not show the save-meal button until T07 mounts it; recipe ingredients are
+  entered in grams/ml only (no servings picker); OFF product search is not offered in the
+  ingredient picker (catalog + own foods only).
 
 ## T09 — Weight & insights
 - Status: todo
