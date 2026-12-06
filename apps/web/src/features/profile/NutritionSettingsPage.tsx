@@ -37,13 +37,24 @@ export default function NutritionSettingsPage() {
   );
 }
 
-function NutritionSettings({ profile }: { profile: ProfileRecord }) {
+function NutritionSettings({ profile: stored }: { profile: ProfileRecord }) {
   const update = useUpdateProfile();
   const toast = useToast();
+  // optimistic view: a change shows at once; any newer stored version (own save or sync) wins
+  const [optimistic, setOptimistic] = useState<{ base: number; patch: ProfilePatch }>({
+    base: stored.modified_at,
+    patch: {},
+  });
+  if (optimistic.base !== stored.modified_at) {
+    setOptimistic({ base: stored.modified_at, patch: {} });
+  }
+  const profile = { ...stored, ...optimistic.patch } as ProfileRecord;
   const save = async (patch: ProfilePatch) => {
+    setOptimistic((o) => ({ ...o, patch: { ...o.patch, ...patch } }));
     try {
       await update(patch);
     } catch {
+      setOptimistic({ base: stored.modified_at, patch: {} });
       toast.show({ message: t('quality.settings.error'), variant: 'error' });
     }
   };
@@ -65,7 +76,7 @@ function NutritionSettings({ profile }: { profile: ProfileRecord }) {
       </Card>
       <Card title={t('quality.settings.waterTitle')}>
         <WaterGoalForm
-          key={profile.water_goal_ml}
+          key={stored.water_goal_ml}
           goal={waterGoalMl(profile)}
           onSave={async (ml) => {
             await save({ water_goal_ml: ml });
