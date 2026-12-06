@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens. Components use the Tailwind utilities generated from @theme below
+ * (bg-surface, text-fg, text-muted, bg-primary, border-border, …). Values are CSS variables
+ * so light/dark switch via prefers-color-scheme without class juggling.
+ */
+:root {
+  color-scheme: light dark;
+  --sl-bg: #f7f8f5;
+  --sl-surface: #ffffff;
+  --sl-surface-2: #eef1ec;
+  --sl-fg: #17201a;
+  --sl-muted: #5b665e;
+  --sl-border: #d7ddd5;
+  --sl-primary: #15803d;
+  --sl-primary-fg: #ffffff;
+  --sl-primary-soft: #dcfce7;
+  --sl-danger: #b91c1c;
+  --sl-danger-fg: #ffffff;
+  --sl-warning: #a16207;
+  --sl-success: #15803d;
+  --sl-focus: #2563eb;
+  --sl-protein: #2563eb;
+  --sl-carbs: #d97706;
+  --sl-fat: #9333ea;
+  --sl-overlay: rgb(10 15 12 / 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sl-bg: #0f1a13;
+    --sl-surface: #16241b;
+    --sl-surface-2: #1e3025;
+    --sl-fg: #e8efe9;
+    --sl-muted: #a3b1a7;
+    --sl-border: #2e4335;
+    --sl-primary: #4ade80;
+    --sl-primary-fg: #052e16;
+    --sl-primary-soft: #14532d;
+    --sl-danger: #f87171;
+    --sl-danger-fg: #2b0a0a;
+    --sl-warning: #facc15;
+    --sl-success: #4ade80;
+    --sl-focus: #93c5fd;
+    --sl-protein: #93c5fd;
+    --sl-carbs: #fbbf24;
+    --sl-fat: #d8b4fe;
+    --sl-overlay: rgb(0 0 0 / 0.6);
+  }
+}
+
+@theme inline {
+  --color-bg: var(--sl-bg);
+  --color-surface: var(--sl-surface);
+  --color-surface-2: var(--sl-surface-2);
+  --color-fg: var(--sl-fg);
+  --color-muted: var(--sl-muted);
+  --color-border: var(--sl-border);
+  --color-primary: var(--sl-primary);
+  --color-primary-fg: var(--sl-primary-fg);
+  --color-primary-soft: var(--sl-primary-soft);
+  --color-danger: var(--sl-danger);
+  --color-danger-fg: var(--sl-danger-fg);
+  --color-warning: var(--sl-warning);
+  --color-success: var(--sl-success);
+  --color-focus: var(--sl-focus);
+  --color-protein: var(--sl-protein);
+  --color-carbs: var(--sl-carbs);
+  --color-fat: var(--sl-fat);
+  --color-overlay: var(--sl-overlay);
+  --radius-card: 1rem;
+  --spacing-tap: 2.75rem; /* 44 px minimum tap target */
+  --container-content: 40rem; /* max content width (~640 px): max-w-content */
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--sl-bg);
+  color: var(--sl-fg);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--sl-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

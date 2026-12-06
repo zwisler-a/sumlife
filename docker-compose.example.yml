@@ -1,0 +1,24 @@
+# Example deployment. Copy to docker-compose.yml, create .env next to it (see .env.example)
+# and run: docker compose up -d
+# Then create the PocketBase superuser once:
+#   docker compose exec sumlife /pb/pocketbase superuser upsert you@example.com 'a-long-password' --dir /pb/pb_data
+services:
+  sumlife:
+    image: ghcr.io/OWNER/sumlife:latest # or build: .
+    container_name: sumlife
+    restart: unless-stopped
+    ports:
+      - '8090:8090' # put HTTPS/VPN in front (ADR-0010)
+    env_file: .env
+    environment:
+      TZ: Europe/Berlin
+    volumes:
+      - sumlife-data:/pb/pb_data
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8090/api/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  sumlife-data:

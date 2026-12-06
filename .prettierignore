@@ -1,0 +1,14 @@
+node_modules
+dist
+dev-dist
+coverage
+pnpm-lock.yaml
+server/bin
+server/pb_data
+server/data/*.json
+test-results
+playwright-report
+android
+docs
+*.md
+.claude

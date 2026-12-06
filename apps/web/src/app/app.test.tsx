@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { AppProviders } from './providers';
+import { routeTree } from './router';
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routeTree, { initialEntries: [path] });
+  render(
+    <AppProviders>
+      <RouterProvider router={router} />
+    </AppProviders>,
+  );
+  return router;
+}
+
+describe('app shell', () => {
+  it('renders the bottom nav with German labels and the + button', () => {
+    renderAt('/');
+    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
+    for (const label of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
+      expect(within(nav).getByRole('link', { name: label })).toBeInTheDocument();
+    }
+    expect(within(nav).getByRole('button', { name: 'Hinzufügen' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Heute' })).toBeInTheDocument();
+    expect(screen.getByTestId('sync-status')).toHaveAccessibleName(/Synchronisierungsstatus/);
+  });
+
+  it('navigates between placeholder pages', async () => {
+    const router = renderAt('/');
+    await userEvent.click(screen.getByRole('link', { name: 'Rezepte' }));
+    expect(router.state.location.pathname).toBe('/rezepte');
+    expect(screen.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['/fortschritt', 'Fortschritt'],
+    ['/einstellungen', 'Einstellungen'],
+    ['/login', 'Anmelden'],
+    ['/registrieren', 'Registrieren'],
+    ['/onboarding', 'Willkommen bei Sumlife'],
+  ])('renders %s', (path, heading) => {
+    renderAt(path);
+    expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+  });
+
+  it('hides the nav on bare pages and shows 404 for unknown paths', () => {
+    renderAt('/login');
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  });
+
+  it('shows a German 404 page', () => {
+    renderAt('/gibt-es-nicht');
+    expect(screen.getByText('Seite nicht gefunden')).toBeInTheDocument();
+  });
+
+  it('opens the add sheet with all input tabs', async () => {
+    renderAt('/');
+    await userEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    const dialog = screen.getByRole('dialog', { name: 'Hinzufügen' });
+    const tabs = within(dialog)
+      .getAllByRole('tab')
+      .map((tab) => tab.textContent);
+    expect(tabs).toEqual(['Zuletzt', 'Suche', 'Barcode', 'Foto', 'Text']);
+    await userEvent.click(within(dialog).getByRole('tab', { name: 'Foto' }));
+    expect(within(dialog).getByRole('tab', { name: 'Foto' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+});
