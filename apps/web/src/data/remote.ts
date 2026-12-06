@@ -51,7 +51,8 @@ export type RealtimeHandlers = {
 export interface SyncRemote {
   /**
    * One page of records sorted by `(updated, id)`. Without `after`: records with
-   * `updated >= cursor` (first page). With `after`: records strictly after that sort position,
+   * `updated >= cursor` (first page; the engine passes the saved cursor minus the overlap window,
+   * ADR-0049). With `after`: records strictly after that sort position,
    * i.e. `updated > after.updated || (updated = after.updated && id > after.id)` (next pages).
    * Keyset instead of offset pages, so a record edited between two page requests moves behind
    * the keyset and is still returned instead of shifting a later row onto an earlier page.

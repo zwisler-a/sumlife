@@ -1,3 +1,4 @@
+import { pullFrom } from '@sumlife/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SumlifeDb, deleteUserDb } from './db';
 import { SyncEngine, fromRemote, toRequestBody } from './engine';
@@ -244,6 +245,40 @@ describe('pull', () => {
     expect(b.remote.calls.filter((c) => c.startsWith('list:log_entries:'))).toHaveLength(3);
   });
 
+  it('re-reads the overlap window: a write committed after its stamp is not skipped (ADR-0049)', async () => {
+    const server = new FakeServer();
+    server.write('log_entries', remoteLogEntry(USER, { name: 'früh' }));
+    const b = device(server, { realtime: false, start: false });
+    await b.engine.syncNow();
+    const cursor = (await b.db.meta.get('cursor:log_entries'))!.value;
+    // A save stamped 2 s before the cursor that only becomes visible now (queued behind a long
+    // write): `updated >= cursor` alone would never return it.
+    const lateStamp = new Date(Date.parse(cursor.replace(' ', 'T')) - 2000)
+      .toISOString()
+      .replace('T', ' ');
+    const late = remoteLogEntry(USER, { name: 'spät', created: lateStamp, updated: lateStamp });
+    server.table('log_entries').set(String(late.id), late as never);
+    b.remote.calls = [];
+    await b.engine.syncNow();
+    expect(b.remote.calls).toContain(`list:log_entries:${pullFrom(cursor)}`);
+    const names = (await b.repo('log_entries').query()).map((r) => r.name).sort();
+    expect(names).toEqual(['früh', 'spät']);
+    // the saved cursor never moves backwards
+    expect((await b.db.meta.get('cursor:log_entries'))?.value).toBe(cursor);
+  });
+
+  it('leaves unchanged rows from the overlap window untouched', async () => {
+    const server = new FakeServer();
+    const kept = server.write('log_entries', remoteLogEntry(USER, { name: 'alt' }));
+    const b = device(server, { realtime: false, start: false });
+    await b.engine.syncNow();
+    const put = vi.spyOn(b.db.records('log_entries'), 'put');
+    await b.engine.syncNow(); // the overlap returns `kept` again
+    expect(b.remote.calls.filter((c) => c.startsWith('list:log_entries:'))).toHaveLength(2);
+    expect(put).not.toHaveBeenCalled();
+    expect((await b.repo('log_entries').get(kept.id))?.name).toBe('alt');
+  });
+
   it('removes clean soft-deleted records older than 30 days locally', async () => {
     const server = new FakeServer();
     const now = 1_765_000_000_000;
@@ -412,7 +447,7 @@ describe('stale cursor (tombstones purged while away, ADR-0047)', () => {
     b.remote.calls = [];
     b.clock.now += 28 * DAY; // quiet collection: cursor is old, but the last pull is recent enough
     await b.engine.syncNow();
-    expect(b.remote.calls).toContain(`list:log_entries:${cursor}`);
+    expect(b.remote.calls).toContain(`list:log_entries:${pullFrom(cursor)}`);
     expect(b.remote.calls).not.toContain('list:log_entries:');
 
     b.clock.now += 31 * DAY;
@@ -422,7 +457,7 @@ describe('stale cursor (tombstones purged while away, ADR-0047)', () => {
     b.remote.calls = [];
     b.clock.now += DAY;
     await b.engine.syncNow();
-    expect(b.remote.calls).toContain(`list:log_entries:${cursor}`); // then incremental again
+    expect(b.remote.calls).toContain(`list:log_entries:${pullFrom(cursor)}`); // then incremental again
   });
 
   it('does a full pull once when a cursor exists without a pull timestamp (older app version)', async () => {

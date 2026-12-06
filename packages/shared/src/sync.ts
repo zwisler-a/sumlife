@@ -94,6 +94,26 @@ export function maxCursor(a: string, b: string): string {
   return a >= b ? a : b;
 }
 
+/**
+ * How far an incremental pull reaches back before the saved cursor (ADR-0049). PocketBase stamps
+ * `updated` when a save starts, not when it commits: a write queued behind another write can
+ * become visible with a timestamp below a cursor another device already saved. Re-reading this
+ * window catches it; rows that did not change are skipped locally by their `updated` value.
+ */
+export const PULL_OVERLAP_MS = 60_000;
+
+/**
+ * Lower bound (`updated >=`) of the first page of a pull: the saved cursor minus
+ * `PULL_OVERLAP_MS`, in PocketBase's timestamp format. '' (full pull) stays ''; a cursor that is
+ * not a parseable timestamp is used unchanged.
+ */
+export function pullFrom(cursor: string, overlapMs: number = PULL_OVERLAP_MS): string {
+  if (!cursor) return '';
+  const ms = Date.parse(cursor.replace(' ', 'T'));
+  if (!Number.isFinite(ms)) return cursor;
+  return new Date(Math.max(0, ms - overlapMs)).toISOString().replace('T', ' ');
+}
+
 /** Soft-deleted records are purged server-side after this many days (purge.pb.js). */
 export const PURGE_AFTER_DAYS = 30;
 

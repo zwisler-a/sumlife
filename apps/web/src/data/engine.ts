@@ -4,6 +4,7 @@ import {
   canMarkPushed,
   isPurgeable,
   maxCursor,
+  pullFrom,
   resolveIncoming,
 } from '@sumlife/shared';
 import { t } from '../i18n';
@@ -467,7 +468,9 @@ export class SyncEngine {
       // one, so records edited between page requests are never skipped.
       let after: PageAfter | undefined;
       for (;;) {
-        const { items, hasMore } = await this.remote.list(collection, cursor, after);
+        // The first page re-reads PULL_OVERLAP_MS before the cursor (ADR-0049): a write that
+        // committed after its `updated` stamp may sit just below the saved cursor.
+        const { items, hasMore } = await this.remote.list(collection, pullFrom(cursor), after);
         await this.applyRemote(collection, items);
         for (const item of items) {
           next = maxCursor(next, item.updated);

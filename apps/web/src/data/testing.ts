@@ -10,6 +10,8 @@ import {
 } from './remote';
 import type { RecordInput, SyncedCollection } from './types';
 
+const FAKE_EPOCH = Date.UTC(2026, 11, 6, 10);
+
 function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
@@ -32,9 +34,10 @@ export class FakeServer {
     return table;
   }
 
+  /** Next server timestamp, PocketBase format, one millisecond after the previous one. */
   stamp(): string {
     this.clock++;
-    return `2026-12-06 10:${String(this.clock).padStart(9, '0')}Z`;
+    return new Date(FAKE_EPOCH + this.clock).toISOString().replace('T', ' ');
   }
 
   get(collection: SyncedCollection, id: string): RemoteRecord | undefined {

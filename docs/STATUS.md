@@ -935,3 +935,23 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     checks now poll for the push.
   - ADR: ADR-0048 (`0048-targets-screen-local-first.md`).
 - Known gaps: onboarding still saves directly to PocketBase (online only).
+
+## Integrator fix pass — pull cursor / commit ordering
+- Status: done
+- Fixes:
+  - PocketBase stamps `updated` when a save starts, not when it commits, so a save queued behind
+    a long write could appear below a cursor another device had already saved and was never
+    pulled. Incremental pulls now start their first page `PULL_OVERLAP_MS` (60 s) before the
+    saved cursor (`pullFrom()` in `packages/shared/src/sync.ts`, used by
+    `apps/web/src/data/engine.ts`); the saved cursor still only moves forward and unchanged rows
+    from the window are skipped by their `updated` value.
+  - `FakeServer.stamp()` (`apps/web/src/data/testing.ts`) now produces real PocketBase-format
+    timestamps (1 ms apart) so the overlap arithmetic runs in tests.
+  - Tests: `packages/shared/src/sync.test.ts` (`pullFrom` format, day rollover, '' and
+    unparseable cursors); `apps/web/src/data/engine.test.ts` (a record stamped 2 s below the
+    cursor that appears later is pulled and the cursor does not regress; re-read unchanged rows
+    cause no local writes; incremental-pull expectation uses the overlapped cursor). Both new
+    engine tests fail with the overlap or the unchanged-row skip removed.
+  - ADR: ADR-0049 (`0049-pull-overlap-window.md`); `docs/architecture.md` Pull line updated.
+- Known gaps: a save that commits more than 60 s after its stamp would still be missed (no hook
+  holds a write that long).

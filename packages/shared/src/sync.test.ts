@@ -5,6 +5,8 @@ import {
   canMarkPushed,
   isPurgeable,
   maxCursor,
+  PULL_OVERLAP_MS,
+  pullFrom,
   newRecordId,
   nextModifiedAt,
   resolveIncoming,
@@ -91,6 +93,24 @@ describe('maxCursor', () => {
     expect(maxCursor('2026-12-06 10:00:00.100Z', '2026-12-06 10:00:00.020Z')).toBe(
       '2026-12-06 10:00:00.100Z',
     );
+  });
+});
+
+describe('pullFrom', () => {
+  it('reaches PULL_OVERLAP_MS back from the cursor in PocketBase format', () => {
+    expect(PULL_OVERLAP_MS).toBe(60_000);
+    expect(pullFrom('2026-12-06 10:00:30.123Z')).toBe('2026-12-06 09:59:30.123Z');
+    expect(pullFrom('2026-12-06 00:00:00.000Z', 1000)).toBe('2026-12-05 23:59:59.000Z');
+  });
+
+  it('keeps a full pull and an unparseable cursor unchanged', () => {
+    expect(pullFrom('')).toBe('');
+    expect(pullFrom('not a date')).toBe('not a date');
+  });
+
+  it('sorts below the cursor as a string, like the server compares it', () => {
+    const cursor = '2026-12-06 10:00:00.000Z';
+    expect(pullFrom(cursor) < cursor).toBe(true);
   });
 });
 
