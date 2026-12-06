@@ -23,6 +23,8 @@ import { useNumbersVisible } from '../numbers/useNumbersVisible';
 import { QualityFeedback } from '../numbers/QualityFeedback';
 import { WaterCard } from '../water/WaterCard';
 import { DayMicros } from '../micros/DayMicros';
+import { useActivityAdjustedTarget } from '../activity/data';
+import { ActivityBonusNote, ActivityCard } from '../activity/ActivityCard';
 
 /** Heute view (NUT-3): date switcher, remaining kcal + macros, four meals with entries. */
 export default function TodayPage() {
@@ -30,7 +32,10 @@ export default function TodayPage() {
   const date = parseDateParam(params.get('datum'));
   const today = toLocalDate();
   const entries = useDayEntries(date);
-  const target = useTargetForDate(date);
+  const baseTarget = useTargetForDate(date);
+  // T15 (INT-4): the target raised by active kcal per profiles.activity_adjust
+  const adjusted = useActivityAdjustedTarget(date, baseTarget);
+  const target = adjusted.target;
   const summary = useMemo(() => daySummary(entries ?? [], target), [entries, target]);
   const groups = useMemo(() => groupByMeal(entries ?? []), [entries]);
   const numbers = useNumbersVisible();
@@ -50,7 +55,15 @@ export default function TodayPage() {
     <div className="flex flex-col gap-4">
       <DateSwitcher date={date} today={today} onChange={goTo} />
       {numbers ? (
-        <DaySummaryCard summary={summary} hasTarget={target !== undefined} />
+        <DaySummaryCard
+          summary={summary}
+          hasTarget={target !== undefined}
+          note={
+            adjusted.bonus > 0 && (
+              <ActivityBonusNote bonus={adjusted.bonus} adjust={adjusted.adjust} />
+            )
+          }
+        />
       ) : (
         <QualityFeedback title={t('quality.dayTitle')} items={quality} testId="day-quality" />
       )}
@@ -68,6 +81,7 @@ export default function TodayPage() {
           />
         ))
       )}
+      <ActivityCard activity={adjusted.activity} numbers={numbers} />
       <WaterCard date={date} />
       {numbers && <DayMicros totals={summary.totals} fibreTarget={target?.fibre_g} />}
       {entries && entries.length > 0 && (

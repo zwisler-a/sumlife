@@ -11,9 +11,12 @@ const fmt1 = (v: number) => formatNumber(v, { maximumFractionDigits: 1 });
 export function DaySummaryCard({
   summary,
   hasTarget,
+  note,
 }: {
   summary: DayProgress;
   hasTarget: boolean;
+  /** Optional line below the ring, e.g. the activity bonus (T15). */
+  note?: ReactNode;
 }) {
   const { kcal } = summary;
   const over = hasTarget && kcal.remaining < 0;
@@ -60,6 +63,7 @@ export function DaySummaryCard({
           <MacroBar label={t('today.macros.fat')} p={summary.fat_g} show={hasTarget} />
         </div>
       </div>
+      {note && <div className="mt-3">{note}</div>}
       {!hasTarget && (
         <p className="mt-3 text-sm text-muted">
           {t('today.noTarget')}{' '}
