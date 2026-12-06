@@ -326,8 +326,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `server/pb_hooks/lib/account.js` and to `OWNED` in `e2e/account.spec.ts`, otherwise export
     and explicit deletion miss them.
   - T17: `docs/operations.md` holds the admin/backup part; extend rather than replace.
-- ADRs: `pending-T10-account-export-deletion-members.md` (also adds the two member routes to the
-  architecture route table).
+- ADRs: 0025 (export formats, account deletion, member management; also adds the two member
+  routes to the architecture route table). Merged to main.
 - Known gaps: export reflects the server state only (unsynced local changes are warned about, not
   included). Backup/restore steps verified against PocketBase docs, not on the real VPS
   (`docs/human-verification.md`). No brute-force limit on the delete-password check beyond

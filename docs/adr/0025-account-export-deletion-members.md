@@ -1,4 +1,4 @@
-# ADR-NNNN: Export as JSON or CSV ZIP, hard account deletion, admin member management without email
+# ADR-0025: Export as JSON or CSV ZIP, hard account deletion, admin member management without email
 
 - Status: Accepted
 - Date: 2026-12-06
