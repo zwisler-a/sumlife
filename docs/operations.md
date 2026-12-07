@@ -19,7 +19,7 @@ address with HTTPS in front of it.
 against the container) builds and pushes `ghcr.io/<owner>/sumlife:latest` (plus a `sha-<short>`
 tag) from the `release` job in `.github/workflows/ci.yml` (ADR-0060). A red run pushes nothing, so
 `:latest` is always the last commit that passed CI. After every push to `main` that passes CI,
-the `deploy` job POSTs to an n8n webhook, which updates the VPS (ADR-0074). Configure it with
+the `deploy` job calls an n8n webhook (GET), which updates the VPS (ADR-0074). Configure it with
 the repository secrets `DEPLOY_WEBHOOK_URL`, `DEPLOY_WEBHOOK_USER` and `DEPLOY_WEBHOOK_PASSWORD`
 (basic auth). Without the URL, the job does nothing. To deploy by hand, use the steps below. To build the image yourself instead:
 `docker build -t sumlife .` (or `pnpm docker:test`, which also smoke-tests it).

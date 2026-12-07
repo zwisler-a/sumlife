@@ -102,7 +102,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Deploy via an n8n webhook (ADR-0074): after the image is on ghcr.io, POST to the webhook with
+  # Deploy via an n8n webhook (ADR-0074): after the image is on ghcr.io, GET the webhook with
   # basic auth; the n8n workflow pulls the image on the VPS and restarts the container.
   # Secrets: DEPLOY_WEBHOOK_URL, DEPLOY_WEBHOOK_USER, DEPLOY_WEBHOOK_PASSWORD. Without the URL the
   # job is a no-op, so forks stay green.
@@ -124,17 +124,14 @@ jobs:
             echo "::notice::DEPLOY_WEBHOOK_URL not set: skipping the deploy."
             exit 0
           fi
-          payload=$(jq -n \
-            --arg image "$IMAGE:latest" \
-            --arg pinned "$IMAGE:sha-${SHA::7}" \
-            --arg sha "$SHA" \
-            --arg run "$RUN_URL" \
-            '{image: $image, pinned_image: $pinned, sha: $sha, run_url: $run}')
-          curl --fail-with-body --silent --show-error \
-            --retry 3 --retry-delay 10 --retry-all-errors --max-time 120 \
+          # The n8n webhook node listens for GET: the build info goes in the query string.
+          curl --fail-with-body --silent --show-error --get \
+            --retry 3 --retry-delay 10 --max-time 120 \
             --user "$WEBHOOK_USER:$WEBHOOK_PASSWORD" \
-            -H 'Content-Type: application/json' \
-            -X POST --data "$payload" \
+            --data-urlencode "image=$IMAGE:latest" \
+            --data-urlencode "pinned_image=$IMAGE:sha-${SHA::7}" \
+            --data-urlencode "sha=$SHA" \
+            --data-urlencode "run_url=$RUN_URL" \
             "$WEBHOOK_URL"
           echo
           echo "Deploy triggered for $IMAGE:sha-${SHA::7}"
