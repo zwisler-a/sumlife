@@ -16,6 +16,7 @@ export const apiPaths = {
   aiPhoto: '/ai/photo',
   aiLabel: '/ai/label',
   aiText: '/ai/text',
+  aiChat: '/ai/chat',
   invites: '/invites',
   register: '/register',
   export: '/export',
@@ -88,6 +89,52 @@ export type AiLabelResult = z.infer<typeof aiLabelResultSchema>;
 
 export const aiTextRequestSchema = z.object({ text: z.string().trim().min(1).max(2000) });
 export type AiTextRequest = z.infer<typeof aiTextRequestSchema>;
+
+// ---------------------------------------------------------------- AI chat (ADR-0076)
+
+export const CHAT_MAX_MESSAGES = 30;
+export const CHAT_MAX_MESSAGE_CHARS = 2000;
+
+export const chatMessageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  text: z.string().trim().min(1).max(CHAT_MAX_MESSAGE_CHARS),
+});
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
+
+export const chatRequestSchema = z.object({
+  messages: z.array(chatMessageSchema).min(1).max(CHAT_MAX_MESSAGES),
+  today: localDateSchema,
+  tz: z.string(),
+});
+export type ChatRequest = z.infer<typeof chatRequestSchema>;
+
+/** Entries the assistant suggests; nothing is saved until the user confirms them. */
+export const chatLogProposalSchema = z.object({
+  type: z.literal('log'),
+  date: localDateSchema,
+  time: z.string().regex(/^\d{2}:\d{2}$/),
+  items: z.array(aiItemSchema).min(1),
+});
+/** A recipe the assistant suggests (ingredient grams for the whole recipe). */
+export const chatRecipeProposalSchema = z.object({
+  type: z.literal('recipe'),
+  name: z.string().min(1),
+  servings: z.number().int().positive(),
+  items: z.array(aiItemSchema).min(1),
+});
+export const chatProposalSchema = z.discriminatedUnion('type', [
+  chatLogProposalSchema,
+  chatRecipeProposalSchema,
+]);
+export type ChatProposal = z.infer<typeof chatProposalSchema>;
+export type ChatLogProposal = z.infer<typeof chatLogProposalSchema>;
+export type ChatRecipeProposal = z.infer<typeof chatRecipeProposalSchema>;
+
+export const chatResponseSchema = z.object({
+  reply: z.string(),
+  proposals: z.array(chatProposalSchema),
+});
+export type ChatResponse = z.infer<typeof chatResponseSchema>;
 
 /** Images sent to /ai/photo and /ai/label are downscaled on the client to this edge length. */
 export const AI_IMAGE_MAX_EDGE_PX = 1600;

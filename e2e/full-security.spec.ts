@@ -366,6 +366,7 @@ const ROUTES: { method: string; path: string; body?: unknown; public?: boolean }
   { method: 'POST', path: '/api/sumlife/ai/photo', body: {} },
   { method: 'POST', path: '/api/sumlife/ai/label', body: {} },
   { method: 'POST', path: '/api/sumlife/ai/text', body: { text: '2 Eier' } },
+  { method: 'POST', path: '/api/sumlife/ai/chat', body: { messages: [] } },
   { method: 'POST', path: '/api/sumlife/invites', body: {} },
   { method: 'GET', path: '/api/sumlife/household' },
   { method: 'GET', path: '/api/sumlife/export?format=json' },

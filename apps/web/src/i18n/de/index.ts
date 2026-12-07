@@ -29,6 +29,7 @@ import { imports } from './imports';
 import { share } from './share';
 import { pwa } from './pwa';
 import { titles } from './titles';
+import { chat } from './chat';
 
 export const de = {
   common,
@@ -61,6 +62,7 @@ export const de = {
   share,
   pwa,
   titles,
+  chat,
 } as const;
 
 export type Messages = typeof de;

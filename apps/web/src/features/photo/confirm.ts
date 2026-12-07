@@ -41,6 +41,38 @@ async function ensureAiFood(
 }
 
 /**
+ * The food each row links to: the matched catalog/own food (catalog foods are cached locally for
+ * offline re-logging) or an own AI food with the row's name and nutrients. Used for diary
+ * entries and for recipes suggested by the assistant (ADR-0076).
+ */
+export async function resolveFoodIds(
+  session: DataSession,
+  items: readonly AiReviewItem[],
+  picked: ReadonlyMap<string, FoodRecord> = new Map(),
+): Promise<string[]> {
+  const own = (await session.repo('foods').byIndex('owner', session.userId)).filter(
+    (f) => f.source === 'ai',
+  );
+  const ids: string[] = [];
+  for (const item of items) {
+    if (item.matched_food_id) {
+      const foodId = item.matched_food_id;
+      const known = picked.get(foodId);
+      if (known) {
+        if (known.owner === '') await session.repo('foods').cache(known);
+      } else {
+        // caches the catalog food for offline re-logging; the relation is valid either way
+        await loadFood(session, foodId);
+      }
+      ids.push(foodId);
+    } else {
+      ids.push((await ensureAiFood(session, item, own)).id);
+    }
+  }
+  return ids;
+}
+
+/**
  * Stores the confirmed rows as log entries; `picked` holds foods the user chose via search
  * (cached if they are catalog foods). Returns the saved entries.
  */
@@ -50,26 +82,8 @@ export async function confirmReview(
   context: ConfirmContext,
   picked: ReadonlyMap<string, FoodRecord> = new Map(),
 ): Promise<LogEntryRecord[]> {
-  const own = (await session.repo('foods').byIndex('owner', session.userId)).filter(
-    (f) => f.source === 'ai',
-  );
-  const drafts = [];
-  for (const item of items) {
-    let foodId: string;
-    if (item.matched_food_id) {
-      foodId = item.matched_food_id;
-      const known = picked.get(foodId);
-      if (known) {
-        if (known.owner === '') await session.repo('foods').cache(known);
-      } else {
-        // caches the catalog food for offline re-logging; the relation is valid either way
-        await loadFood(session, foodId);
-      }
-    } else {
-      foodId = (await ensureAiFood(session, item, own)).id;
-    }
-    drafts.push(buildAiEntry(item, foodId, context));
-  }
+  const ids = await resolveFoodIds(session, items, picked);
+  const drafts = items.map((item, i) => buildAiEntry(item, ids[i]!, context));
   const repo = session.repo('log_entries');
   const saved: LogEntryRecord[] = [];
   for (const draft of drafts) saved.push(await repo.put(draft));

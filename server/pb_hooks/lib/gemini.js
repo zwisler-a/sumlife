@@ -648,6 +648,53 @@ function* geminiSteps(kind, input, options) {
 }
 
 /**
+ * One generateContent call with the transport rules of geminiSteps (retry 429/5xx/network with
+ * backoff; 400/404/413 → rejected, 401/403 → misconfigured), returning the raw JSON. Used by the
+ * chat loop (lib/chat.js), which validates the content itself.
+ * deps: { send (may throw), sleep, retryBaseMs }.
+ */
+function sendGenerate(request, deps) {
+  let attempts = 0;
+  let failures = 0;
+  let detail = '';
+  let lastCode = 'unavailable';
+  for (;;) {
+    attempts += 1;
+    let res = null;
+    try {
+      res = deps.send(request);
+    } catch (err) {
+      detail = 'network: ' + (err && err.message ? err.message : String(err));
+    }
+    const status = res ? res.statusCode : 0;
+    if (status === 200) return { ok: true, json: res.json, attempts: attempts };
+    if (status === 400 || status === 404 || status === 413) {
+      return { ok: false, error: aiError('rejected'), attempts: attempts, detail: httpDetail(res) };
+    }
+    if (status === 401 || status === 403) {
+      return {
+        ok: false,
+        error: aiError('misconfigured'),
+        attempts: attempts,
+        detail: httpDetail(res),
+      };
+    }
+    if (res) detail = httpDetail(res);
+    lastCode = status === 429 ? 'rate_limited' : 'unavailable';
+    failures += 1;
+    if (failures >= MAX_ATTEMPTS) break;
+    deps.sleep(
+      retryDelayMs(
+        failures,
+        res ? headerValue(res.headers, 'Retry-After') : undefined,
+        deps.retryBaseMs,
+      ),
+    );
+  }
+  return { ok: false, error: aiError(lastCode), attempts: attempts, detail: detail };
+}
+
+/**
  * Runs one AI request synchronously.
  * deps.send(httpRequest) → { statusCode, json, headers } (may throw on network error/timeout),
  * deps.sleep(ms), plus the geminiSteps options.
@@ -1308,6 +1355,9 @@ module.exports = {
   retryDelayMs,
   geminiSteps,
   runGemini,
+  sendGenerate,
+  httpDetail,
+  nutrientsSchemaFor: nutrientsSchema,
   rateLimitStep,
   sniffImageMime,
   base64Encode,

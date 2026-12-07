@@ -135,6 +135,7 @@ const APP_PAGE_TITLES: Record<string, string> = {
   '/einstellungen/trainingstage': 'Trainings- & Ruhetage',
   '/einstellungen/health-connect': 'Health Connect',
   '/einstellungen/teilen': 'Bericht teilen',
+  '/assistent': 'Assistent',
   '/gibt-es-nicht': 'Seite nicht gefunden',
 };
 const APP_PAGES = Object.keys(APP_PAGE_TITLES);

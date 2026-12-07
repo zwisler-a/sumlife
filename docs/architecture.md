@@ -93,6 +93,7 @@ All require auth unless noted. Request/response types live in `packages/shared/s
 | POST `/ai/photo` | multipart `image` | `AiFoodsResult` | T05 |
 | POST `/ai/label` | multipart `image` | `AiLabelResult` | T05 |
 | POST `/ai/text` | `{ text }` | `AiFoodsResult` | T05 |
+| POST `/ai/chat` | `{ messages: {role,text}[] (≤30), today, tz }` | `{ reply, proposals: (log \| recipe)[] }`; Gemini function calling over the user's own data, proposals are never written by the server (ADR-0076) | POST-BUILD |
 | POST `/invites` | — (admin) | `{ code, url, expires_at }` | T02 |
 | POST `/register` | `{ email, password, name, invite_code? }` (no auth) | auth token; first user becomes admin, later users need a valid invite | T02 |
 | PocketBase POST `/api/collections/users/auth-with-oauth2` | `{ provider: "google", …, createData: { invite_code?, name? } }` | only when `GOOGLE_CLIENT_ID/SECRET` are set; new accounts follow the `/register` rules (ADR-0036) | INT-ACC1 |

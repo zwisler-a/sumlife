@@ -27,4 +27,5 @@ export const titles = {
   onboarding: 'Einrichtung',
   shareReport: 'Ernährungsbericht',
   notFound: 'Seite nicht gefunden',
+  chat: 'Assistent',
 } as const;

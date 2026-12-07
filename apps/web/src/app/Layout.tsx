@@ -1,4 +1,5 @@
-import { Outlet } from 'react-router';
+import { NavLink, Outlet } from 'react-router';
+import { cn } from '../components/ui';
 import { t } from '../i18n';
 import { BottomNav } from './BottomNav';
 import { SyncStatusIndicator } from './SyncStatusIndicator';
@@ -28,6 +29,21 @@ export function AppLayout() {
         >
           <span className="text-lg font-bold text-primary">{t('common.appName')}</span>
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+            <NavLink
+              to="/assistent"
+              data-testid="chat-link"
+              className={({ isActive }) =>
+                cn(
+                  'flex min-h-tap items-center gap-1.5 rounded-full px-3 text-sm font-medium',
+                  isActive
+                    ? 'bg-primary text-primary-fg'
+                    : 'bg-primary-soft text-fg hover:bg-surface-2',
+                )
+              }
+            >
+              <span aria-hidden="true">💬</span>
+              {t('chat.headerLink')}
+            </NavLink>
             <AiDoneBadge />
             <SyncStatusIndicator
               status={{

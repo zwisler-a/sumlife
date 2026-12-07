@@ -22,6 +22,7 @@ import WeightImportPage from '../features/import/WeightImportPage';
 import RecipeImportPage from '../features/import/RecipeImportPage';
 import ShareLinksPage from '../features/share/ShareLinksPage';
 import ShareReportPage from '../features/share/ShareReportPage';
+import ChatPage from '../features/chat/ChatPage';
 import type { RouteHandle } from './DocumentTitle';
 import type { Messages } from '../i18n/de';
 
@@ -78,6 +79,7 @@ export const appRoutes: RouteObject[] = [
   },
   { path: 'rezepte/import', element: <RecipeImportPage />, handle: title('recipeImport') },
   { path: 'einstellungen/teilen', element: <ShareLinksPage />, handle: title('share') },
+  { path: 'assistent', element: <ChatPage />, handle: title('chat') },
 ];
 
 /** Pages without navigation. */
@@ -91,6 +93,7 @@ export const bareRoutes: RouteObject[] = [
 
 export const paths = {
   today: '/',
+  chat: '/assistent',
   recipes: '/rezepte',
   progress: '/fortschritt',
   settings: '/einstellungen',

@@ -79,3 +79,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0073](0073-ui-refresh-text-first-tips-light-theme.md) | Text/Foto first in the add sheet, tips with numbers, colour-coded Tagesbilanz with active kcal, light theme by default | Accepted | POST-BUILD |
 | [0074](0074-deploy-via-n8n-webhook.md) | Deploy by calling an n8n webhook (GET, basic auth, secrets) after the image is pushed | Accepted | POST-BUILD |
 | [0075](0075-group-entries-per-logging-action.md) | Group entries on Heute per logging action (same time + photo/text/voice/template/copy), collapsible | Accepted | POST-BUILD |
+| [0076](0076-chat-assistant.md) | Chat assistant: Gemini function calling over read-only tools, proposals saved by the client after confirmation, history only in sessionStorage | Accepted | POST-BUILD |

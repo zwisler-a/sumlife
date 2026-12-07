@@ -32,6 +32,10 @@ import {
   aiLabelResultSchema,
   aiFoodsResultSchema,
   aiTextRequestSchema,
+  chatRequestSchema,
+  chatResponseSchema,
+  type ChatRequest,
+  type ChatResponse,
   type AiLabelResult,
   type AiFoodsResult,
   type AiTextRequest,
@@ -227,6 +231,17 @@ export function analyzeLabelPhoto(image: Blob, signal?: AbortSignal): Promise<Ai
 export function analyzeFoodText(text: string, signal?: AbortSignal): Promise<AiFoodsResult> {
   const body: AiTextRequest = aiTextRequestSchema.parse({ text });
   return sumlifeRequest(apiPaths.aiText, aiFoodsResultSchema, {
+    method: 'POST',
+    body,
+    requestKey: null,
+    signal,
+  });
+}
+
+/** POST /api/sumlife/ai/chat — one assistant turn for the conversation so far (ADR-0076). */
+export function sendChat(request: ChatRequest, signal?: AbortSignal): Promise<ChatResponse> {
+  const body = chatRequestSchema.parse(request);
+  return sumlifeRequest(apiPaths.aiChat, chatResponseSchema, {
     method: 'POST',
     body,
     requestKey: null,
