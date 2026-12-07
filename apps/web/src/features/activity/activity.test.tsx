@@ -285,23 +285,16 @@ describe('Fortschritt: activity per day next to intake', () => {
     const cells = (row: HTMLElement) =>
       [...row.querySelectorAll('th, td')].map((c) => c.textContent);
     await waitFor(() =>
-      expect(cells(rows[0]!)).toEqual([
-        'Mo',
-        '1.900 kcal',
-        '500 kcal',
-        '2.500 kcal',
-        '10.000',
-        '2×',
-      ]),
+      expect(cells(rows[0]!)).toEqual(['Mo', '1.900', '500', '2.500', '10.000', '2×']),
     );
     expect(
       within(card)
         .getAllByRole('columnheader')
         .map((h) => h.textContent),
-    ).toEqual(['Tag', 'Gegessen', 'Aktiv', 'Gesamt', 'Schritte', 'Training']);
-    expect(cells(rows[1]!)).toEqual(['Di', '2.100 kcal', '–', '–', '–', '–']);
-    expect(cells(rows[2]!)).toEqual(['Mi', '–', '300 kcal', '2.235 kcal', '6.000', '–']);
-    expect(cells(rows[3]!)).toEqual(['Do', '–', '200 kcal', '–', '4.000', '–']);
+    ).toEqual(['Tag', 'Gegessenkcal', 'Aktivkcal', 'Gesamtkcal', 'Schritte', 'Training']);
+    expect(cells(rows[1]!)).toEqual(['Di', '2.100', '–', '–', '–', '–']);
+    expect(cells(rows[2]!)).toEqual(['Mi', '–', '300', '2.235', '6.000', '–']);
+    expect(cells(rows[3]!)).toEqual(['Do', '–', '200', '–', '4.000', '–']);
     expect(within(card).getByTestId('activity-week-avg')).toHaveTextContent(
       'Ø 6.667 Schritte und 333 kcal aktiv · Daten an 3 von 7 Tagen',
     );

@@ -10,7 +10,16 @@ const MAX_MESSAGE_CHARS = 2000;
 const MAX_TOOL_ROUNDS = 5;
 const MAX_RANGE_DAYS = 92;
 const MAX_WEIGHT_DAYS = 366;
-const MAX_PROPOSALS = 3;
+const MAX_PROPOSALS = 5;
+/**
+ * Total time for one chat answer (all tool rounds and retries). Proxies and the app give up
+ * around 60–100 s; a late answer is worse than a short one (ADR-0077).
+ */
+const CHAT_BUDGET_MS = 70000;
+/** Per-call HTTP timeout inside the budget. */
+const CHAT_CALL_TIMEOUT_SECONDS = 40;
+/** Below this remaining time the model must answer without further tool calls. */
+const FINAL_ROUND_MS = 25000;
 const DAY_MS = 86400000;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -124,6 +133,16 @@ function buildSystemPrompt(context) {
     'Bewertungen: Vergleiche mit den Zielen der Person (get_profile), nenne Durchschnitte und ' +
       'Auffälligkeiten und gib ein bis drei konkrete, alltagstaugliche Tipps.',
     'Training: Nutze get_activity für Schritte, aktive Kalorien und Trainingseinheiten.',
+    'Gewicht: Nennt die Person ihr Gewicht („ich wiege heute 81,5“), rufe propose_weight auf.',
+    'Gespeicherte Rezepte: Hat die Person eine Portion eines gespeicherten Rezepts gegessen, ' +
+      'hol die id mit list_recipes und rufe propose_recipe_portion auf.',
+    'Korrekturen: Will die Person Einträge löschen oder eine Menge ändern, hol die ids mit ' +
+      'get_day und rufe propose_delete_entries bzw. propose_update_entries auf.',
+    'Arbeite zügig: Rufe alle Werkzeuge, die du brauchst, möglichst gleichzeitig in einem ' +
+      'Schritt auf. Frag nur nach, wenn eine Angabe wirklich fehlt.',
+    'Einstellungen (Ziele, Erinnerungen, Konto) änderst du nicht selbst. Sag, wo sie in der App ' +
+      'zu finden sind (Einstellungen → Ziele usw.). Trainings trägst du nicht ein; sie kommen aus ' +
+      'Health Connect.',
     'Du stellst keine Diagnosen. Bei Beschwerden, Essstörungen oder Krankheiten empfiehl ' +
       'ärztlichen Rat oder eine Ernährungsfachkraft.',
     'Formatierung: einfache Absätze, Listen mit „- “, **fett** nur sparsam. Keine Tabellen, ' +
@@ -259,6 +278,73 @@ function toolDeclarations() {
         required: ['name', 'servings', 'items'],
       },
     },
+    {
+      name: 'propose_weight',
+      description: 'Schlägt eine Gewichtsmessung zum Eintragen vor. Speichert NICHT.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          weight_kg: { type: 'NUMBER', description: 'Gewicht in kg' },
+          date: dateParam('Tag der Messung, Standard heute'),
+          time: { type: 'STRING', description: 'Uhrzeit HH:MM, Standard jetzt' },
+        },
+        required: ['weight_kg'],
+      },
+    },
+    {
+      name: 'propose_recipe_portion',
+      description:
+        'Schlägt vor, Portionen eines gespeicherten Rezepts einzutragen (id aus list_recipes). ' +
+        'Speichert NICHT.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          recipe_id: { type: 'STRING', description: 'id des Rezepts aus list_recipes' },
+          servings: { type: 'NUMBER', description: 'Anzahl Portionen, z. B. 1 oder 0.5' },
+          date: dateParam('Tag der Mahlzeit, Standard heute'),
+          time: { type: 'STRING', description: 'Uhrzeit HH:MM, Standard jetzt' },
+        },
+        required: ['recipe_id', 'servings'],
+      },
+    },
+    {
+      name: 'propose_delete_entries',
+      description:
+        'Schlägt vor, Einträge eines Tages zu löschen (ids aus get_day). Löscht NICHT: die ' +
+        'Person bestätigt selbst.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          date: dateParam('Tag der Einträge'),
+          entry_ids: { type: 'ARRAY', items: { type: 'STRING' }, description: 'ids aus get_day' },
+        },
+        required: ['date', 'entry_ids'],
+      },
+    },
+    {
+      name: 'propose_update_entries',
+      description:
+        'Schlägt neue Mengen für Einträge eines Tages vor (ids aus get_day); die Nährwerte ' +
+        'werden anteilig angepasst. Ändert NICHT: die Person bestätigt selbst.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          date: dateParam('Tag der Einträge'),
+          changes: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                entry_id: { type: 'STRING' },
+                grams: { type: 'NUMBER', description: 'Neue Menge in g bzw. ml' },
+              },
+              required: ['entry_id', 'grams'],
+            },
+          },
+        },
+        required: ['date', 'changes'],
+      },
+    },
   ];
 }
 
@@ -392,6 +478,7 @@ const TOOLS = {
       .map((e) => {
         const n = e.nutrients || {};
         return {
+          id: String(e.id),
           time: ctx.localTime(num(e.logged_at)),
           name: String(e.name || ''),
           grams: round1(num(e.grams)),
@@ -530,6 +617,7 @@ const TOOLS = {
       recipes: ctx.load.recipes().map((r) => {
         const n = r.nutrients_per_serving || {};
         return {
+          id: String(r.id),
           name: String(r.name || ''),
           servings: num(r.yield_servings),
           ingredients: (r.items || []).map((i) => String(i.name || '')).slice(0, 20),
@@ -562,10 +650,9 @@ const TOOLS = {
       return { error: 'Keine gültigen Lebensmittel: ' + (checked.error || 'Liste leer') };
     }
     const items = ctx.matchItems(checked.value.items);
-    let date = args && isDate(args.date) ? args.date : ctx.today;
-    // only nearby days: a typo must not put entries years away
-    if (Math.abs(daysBetween(ctx.today, date)) > 31) date = ctx.today;
-    const time = args && TIME_RE.test(String(args.time || '')) ? args.time : ctx.time;
+    const when = proposalWhen(args, ctx);
+    const date = when.date;
+    const time = when.time;
     ctx.proposals.push({ type: 'log', date: date, time: time, items: items });
     const kcal = items.reduce((s, i) => s + (num(i.nutrients_per_100.kcal) * i.grams) / 100, 0);
     return {
@@ -601,6 +688,106 @@ const TOOLS = {
   },
 };
 
+/** Date and time args of a proposal: nearby days only, a typo must not land years away. */
+function proposalWhen(args, ctx) {
+  let date = args && isDate(args.date) ? args.date : ctx.today;
+  if (Math.abs(daysBetween(ctx.today, date)) > 31) date = ctx.today;
+  const time = args && TIME_RE.test(String(args.time || '')) ? args.time : ctx.time;
+  return { date: date, time: time };
+}
+
+/** The day's (not deleted) entries with the given ids, in the given order. */
+function entriesByIds(ctx, date, ids) {
+  const byId = {};
+  for (const e of ctx.load.entries(date, date)) if (!e.deleted) byId[String(e.id)] = e;
+  const out = [];
+  for (const id of Array.isArray(ids) ? ids : []) {
+    const e = byId[String(id)];
+    if (e && out.indexOf(e) < 0) out.push(e);
+  }
+  return out;
+}
+
+function entrySummary(e, ctx) {
+  return {
+    id: String(e.id),
+    name: String(e.name || ''),
+    time: ctx.localTime(num(e.logged_at)),
+    grams: round1(num(e.grams)),
+    kcal: Math.round(num((e.nutrients || {}).kcal)),
+  };
+}
+
+const PREVIEW_STATUS = 'Vorschau angezeigt, noch NICHT gespeichert. Die Person bestätigt selbst.';
+
+TOOLS.propose_weight = function (args, ctx) {
+  if (ctx.proposals.length >= MAX_PROPOSALS) return { error: 'Zu viele Vorschläge auf einmal.' };
+  const kg = round1(num(Number(args.weight_kg)));
+  if (!(kg >= 20 && kg <= 400)) return { error: 'Gewicht muss zwischen 20 und 400 kg liegen' };
+  const when = proposalWhen(args, ctx);
+  ctx.proposals.push({ type: 'weight', date: when.date, time: when.time, weight_kg: kg });
+  return { status: PREVIEW_STATUS, date: when.date, time: when.time, weight_kg: kg };
+};
+
+TOOLS.propose_recipe_portion = function (args, ctx) {
+  if (ctx.proposals.length >= MAX_PROPOSALS) return { error: 'Zu viele Vorschläge auf einmal.' };
+  const id = String(args.recipe_id || '');
+  const recipe = ctx.load.recipes().filter((r) => String(r.id) === id)[0];
+  if (!recipe) return { error: 'Rezept nicht gefunden. Nutze eine id aus list_recipes.' };
+  const servings = Math.round(num(Number(args.servings)) * 100) / 100;
+  if (!(servings > 0 && servings <= 20))
+    return { error: 'Portionen müssen zwischen 0 und 20 liegen' };
+  const when = proposalWhen(args, ctx);
+  const kcal = Math.round(num((recipe.nutrients_per_serving || {}).kcal) * servings);
+  ctx.proposals.push({
+    type: 'recipe_portion',
+    date: when.date,
+    time: when.time,
+    recipe_id: id,
+    recipe_name: String(recipe.name || ''),
+    servings: servings,
+    kcal: kcal,
+  });
+  return { status: PREVIEW_STATUS, recipe: recipe.name, servings: servings, kcal: kcal };
+};
+
+TOOLS.propose_delete_entries = function (args, ctx) {
+  if (ctx.proposals.length >= MAX_PROPOSALS) return { error: 'Zu viele Vorschläge auf einmal.' };
+  if (!isDate(args.date)) return { error: 'Datum fehlt (JJJJ-MM-TT)' };
+  const entries = entriesByIds(ctx, args.date, args.entry_ids).slice(0, 30);
+  if (entries.length === 0) return { error: 'Keine passenden Einträge. Hol die ids mit get_day.' };
+  const list = entries.map((e) => entrySummary(e, ctx));
+  ctx.proposals.push({ type: 'delete', date: args.date, entries: list });
+  return { status: PREVIEW_STATUS, entries: list.map((e) => e.name) };
+};
+
+TOOLS.propose_update_entries = function (args, ctx) {
+  if (ctx.proposals.length >= MAX_PROPOSALS) return { error: 'Zu viele Vorschläge auf einmal.' };
+  if (!isDate(args.date)) return { error: 'Datum fehlt (JJJJ-MM-TT)' };
+  const wanted = {};
+  for (const c of Array.isArray(args.changes) ? args.changes : []) {
+    const grams = round1(num(Number(c && c.grams)));
+    if (c && grams > 0 && grams <= 5000) wanted[String(c.entry_id)] = grams;
+  }
+  const entries = entriesByIds(ctx, args.date, Object.keys(wanted)).filter((e) => num(e.grams) > 0);
+  if (entries.length === 0) {
+    return { error: 'Keine passenden Einträge oder Mengen. Hol die ids mit get_day.' };
+  }
+  const changes = entries.map((e) => {
+    const before = entrySummary(e, ctx);
+    const grams = wanted[before.id];
+    return Object.assign(before, {
+      new_grams: grams,
+      new_kcal: Math.round((before.kcal * grams) / num(e.grams)),
+    });
+  });
+  ctx.proposals.push({ type: 'update', date: args.date, changes: changes });
+  return {
+    status: PREVIEW_STATUS,
+    changes: changes.map((c) => ({ name: c.name, grams: c.new_grams, kcal: c.new_kcal })),
+  };
+};
+
 /** Runs one tool call; errors become a tool result the model can react to. */
 function executeTool(name, args, ctx) {
   const tool = Object.prototype.hasOwnProperty.call(TOOLS, name) ? TOOLS[name] : null;
@@ -614,13 +801,16 @@ function executeTool(name, args, ctx) {
 
 // ---------------------------------------------------------------- Gemini loop
 
-function buildChatRequestBody(contents, context) {
+const FALLBACK_REPLY = 'Ich habe dir unten einen Vorschlag vorbereitet. Prüfe ihn und bestätige.';
+
+function buildChatRequestBody(contents, context, mode) {
   const gemini = lib('gemini.js');
   return {
     systemInstruction: { parts: [{ text: buildSystemPrompt(context) }] },
     contents: contents,
     tools: [{ functionDeclarations: toolDeclarations() }],
-    toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+    // NONE on the last round: the model must answer with what it has
+    toolConfig: { functionCallingConfig: { mode: mode || 'AUTO' } },
     generationConfig: {
       maxOutputTokens: 8192,
       thinkingConfig: { thinkingLevel: context.thinkingLevel || gemini.DEFAULT_THINKING_LEVEL },
@@ -656,17 +846,33 @@ function runChat(input, deps, ctx) {
   const model = deps.model || gemini.DEFAULT_MODEL;
   const base = (deps.apiBase || gemini.DEFAULT_API_BASE).replace(/\/$/, '');
   let attempts = 0;
+  const now = deps.now || Date.now;
+  const deadline = now() + (deps.budgetMs || CHAT_BUDGET_MS);
+  const sendDeps = Object.assign({}, deps, { now: now, deadline: deadline });
+  /** Proposals already made survive a late failure: the user still gets them to confirm. */
+  const partial = (failed) =>
+    ctx.proposals.length > 0
+      ? {
+          ok: true,
+          reply: FALLBACK_REPLY,
+          proposals: ctx.proposals,
+          attempts: attempts,
+          rounds: -1,
+          detail: failed.detail,
+        }
+      : { ok: false, error: failed.error, detail: failed.detail, attempts: attempts };
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+    const final = round === MAX_TOOL_ROUNDS || deadline - now() < FINAL_ROUND_MS;
     const request = {
       url: base + '/models/' + encodeURIComponent(model) + ':generateContent',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': deps.apiKey || '' },
-      body: JSON.stringify(buildChatRequestBody(contents, input)),
-      timeout: gemini.TIMEOUT_SECONDS,
+      body: JSON.stringify(buildChatRequestBody(contents, input, final ? 'NONE' : 'AUTO')),
+      timeout: CHAT_CALL_TIMEOUT_SECONDS,
     };
-    const sent = gemini.sendGenerate(request, deps);
+    const sent = gemini.sendGenerate(request, sendDeps);
     attempts += sent.attempts;
-    if (!sent.ok) return { ok: false, error: sent.error, detail: sent.detail, attempts: attempts };
+    if (!sent.ok) return partial(sent);
     const json = sent.json || {};
     if (json.promptFeedback && json.promptFeedback.blockReason) {
       return { ok: false, error: gemini.aiError('blocked'), detail: 'blocked', attempts: attempts };
@@ -692,20 +898,20 @@ function runChat(input, deps, ctx) {
         attempts: attempts,
       };
     }
-    const calls = content.parts.filter((p) => p && p.functionCall);
-    if (calls.length === 0 || round === MAX_TOOL_ROUNDS) {
+    const calls = final ? [] : content.parts.filter((p) => p && p.functionCall);
+    if (calls.length === 0) {
       const text = candidateText(content);
       if (!text && ctx.proposals.length === 0) {
         return {
           ok: false,
           error: gemini.aiError('invalid_output'),
-          detail: calls.length ? 'too many tool rounds' : 'empty answer',
+          detail: final ? 'no answer in the final round' : 'empty answer',
           attempts: attempts,
         };
       }
       return {
         ok: true,
-        reply: text || 'Ich habe dir unten einen Vorschlag vorbereitet. Prüfe ihn und bestätige.',
+        reply: text || FALLBACK_REPLY,
         proposals: ctx.proposals,
         attempts: attempts,
         rounds: round,
@@ -845,6 +1051,14 @@ function fmt(n) {
 function mockAnswer(name, result) {
   if (result && result.error) return 'Das hat leider nicht geklappt: ' + result.error;
   switch (name) {
+    case 'propose_weight':
+      return 'Ich habe ' + fmt(result.weight_kg) + ' kg vorbereitet. Bestätige unten.';
+    case 'propose_recipe_portion':
+      return 'Ich habe ' + result.recipe + ' vorbereitet. Bestätige unten.';
+    case 'propose_delete_entries':
+      return 'Soll ich ' + result.entries.join(', ') + ' löschen? Bestätige unten.';
+    case 'propose_update_entries':
+      return 'Ich habe die neue Menge vorbereitet. Bestätige unten.';
     case 'propose_log_entries':
       return (
         'Ich habe ' +
@@ -908,9 +1122,46 @@ function createChatMockSend(today, scenario) {
     const body = JSON.parse(request.body);
     const last = body.contents[body.contents.length - 1];
     const response = last.parts[0] && last.parts[0].functionResponse;
-    if (response) return mockText(mockAnswer(response.name, response.response.result));
-    const text = String((last.parts[0] && last.parts[0].text) || '').toLowerCase();
+    // the user's question of this turn (the last content with text)
+    let asked = '';
+    for (let i = body.contents.length - 1; i >= 0 && !asked; i--) {
+      const part = body.contents[i].parts[0];
+      if (body.contents[i].role === 'user' && part && typeof part.text === 'string') {
+        asked = part.text.toLowerCase();
+      }
+    }
+    if (response) {
+      const result = response.response.result;
+      // two-step flows: read first, then propose
+      if (response.name === 'get_day' && /lösch|korrigier|waren nur/.test(asked)) {
+        const entry = result.entries[result.entries.length - 1];
+        if (entry && /lösch/.test(asked)) {
+          return mockCall('propose_delete_entries', { date: result.date, entry_ids: [entry.id] });
+        }
+        if (entry) {
+          const grams = /(\d+)\s*g/.exec(asked);
+          return mockCall('propose_update_entries', {
+            date: result.date,
+            changes: [{ entry_id: entry.id, grams: grams ? Number(grams[1]) : entry.grams / 2 }],
+          });
+        }
+      }
+      if (response.name === 'list_recipes' && result.recipes.length > 0) {
+        return mockCall('propose_recipe_portion', {
+          recipe_id: result.recipes[0].id,
+          servings: 1,
+        });
+      }
+      return mockText(mockAnswer(response.name, result));
+    }
+    const text = asked;
     const week = { from_date: addDays(today, -6), to_date: today };
+    const kg = /(\d{2,3}(?:[.,]\d)?)\s*kg/.exec(text);
+    if (/wiege/.test(text) && kg) {
+      return mockCall('propose_weight', { weight_kg: Number(kg[1].replace(',', '.')) });
+    }
+    if (/lösch|korrigier|waren nur/.test(text)) return mockCall('get_day', { date: today });
+    if (/portion/.test(text)) return mockCall('list_recipes', {});
     if (/rezept|kochen/.test(text)) return mockCall('propose_recipe', MOCK_RECIPE);
     if (/gegessen|hatte|eintragen|trag /.test(text)) {
       const time = /(\d{1,2}):(\d{2})/.exec(text);
@@ -1091,6 +1342,10 @@ function handleChatRequest(e) {
       result.rounds,
       'proposals',
       result.proposals.length,
+      'attempts',
+      result.attempts,
+      'detail',
+      result.detail || '',
     );
   return e.json(200, { reply: result.reply, proposals: result.proposals });
 }
@@ -1100,6 +1355,8 @@ module.exports = {
   MAX_MESSAGE_CHARS,
   MAX_TOOL_ROUNDS,
   MAX_RANGE_DAYS,
+  CHAT_BUDGET_MS,
+  FINAL_ROUND_MS,
   ERRORS,
   validateChatRequest,
   buildSystemPrompt,

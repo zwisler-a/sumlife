@@ -100,3 +100,33 @@ test('shows a retry when the assistant is unavailable', async ({ page }) => {
   await page.getByRole('button', { name: 'Erneut senden' }).click();
   await expect(answers(page).last()).toContainText('noch nichts eingetragen');
 });
+
+test('enters a weight and deletes an entry after confirmation', async ({ page }) => {
+  const user = await createOnboardedUser();
+  await signIn(page, user);
+  await page.goto('/');
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  await seedLogEntry(user, { date: today, name: 'Kuchen', nutrients: kcalNutrients(400) });
+  await openChat(page, user);
+
+  await ask(page, 'Ich wiege heute 81,4 kg');
+  const weight = page.getByTestId('chat-weight-proposal');
+  await expect(weight).toContainText('81,4 kg');
+  await weight.getByRole('button', { name: 'Eintragen' }).click();
+  await expect(weight).toContainText('Gewicht gespeichert.');
+
+  await ask(page, 'Lösch bitte den Kuchen von heute');
+  const del = page.getByTestId('chat-delete-proposal');
+  await expect(del).toContainText('Kuchen');
+  await del.getByRole('button', { name: 'Löschen' }).click();
+  await expect(del).toContainText('1 Eintrag gelöscht.');
+  await expect
+    .poll(async () => (await serverEntries(user)).map((e) => [e.name, e.deleted]))
+    .toEqual([['Kuchen', true]]);
+
+  await weight.getByRole('link', { name: 'Gewicht ansehen' }).click();
+  await expect(page.getByText('81,4 kg').first()).toBeVisible();
+});

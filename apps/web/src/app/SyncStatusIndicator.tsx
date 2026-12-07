@@ -48,18 +48,28 @@ export function SyncStatusIndicator({ status }: { status?: SyncStatusView }) {
       : view.pending > 0
         ? 'bg-warning'
         : 'bg-success';
+  // all good: only a small dot (details on hover and for screen readers); text when it matters
+  const quiet = !view.error && view.online && view.pending === 0;
   return (
     <p
       role="status"
       className="flex min-w-0 items-center gap-2 text-sm text-muted"
       aria-label={`${t('sync.label')}: ${label}${view.error && view.message ? ` – ${view.message}` : ''}`}
-      title={view.error ? view.message : undefined}
+      title={view.error ? view.message : label}
       data-testid="sync-status"
+      data-state={
+        view.error ? 'error' : !view.online ? 'offline' : view.pending > 0 ? 'pending' : 'synced'
+      }
     >
-      <span aria-hidden="true" className={cn('size-2.5 shrink-0 rounded-full', color)} />
-      <span aria-hidden="true" className="min-w-0 break-words">
-        {label}
-      </span>
+      <span
+        aria-hidden="true"
+        className={cn('shrink-0 rounded-full', quiet ? 'size-2 opacity-70' : 'size-2.5', color)}
+      />
+      {!quiet && (
+        <span aria-hidden="true" className="min-w-0 break-words">
+          {label}
+        </span>
+      )}
     </p>
   );
 }

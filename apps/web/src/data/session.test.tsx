@@ -202,4 +202,15 @@ describe('SyncStatusIndicator', () => {
       `Synchronisierungsstatus: ${label}`,
     );
   });
+
+  it('shows only a dot while everything is synced, the text otherwise', async () => {
+    const { rerender } = render(
+      <SyncStatusIndicator status={{ online: true, pending: 0, error: false }} />,
+    );
+    const status = screen.getByTestId('sync-status');
+    expect(status.textContent).toBe('');
+    expect(status).toHaveAttribute('title', 'Synchronisiert');
+    rerender(<SyncStatusIndicator status={{ online: false, pending: 0, error: false }} />);
+    expect(screen.getByTestId('sync-status').textContent).toBe('Offline');
+  });
 });

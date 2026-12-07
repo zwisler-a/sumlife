@@ -14,10 +14,13 @@ export const today = {
   stats: {
     target: 'Ziel',
     active: 'Aktiv verbrannt',
+    activeLine: 'aktiv verbrannt',
   },
   tipsTitle: 'Tipps für deinen Tag',
   eatenOfTarget: '{eaten} von {target} kcal gegessen',
   eatenNoTarget: '{eaten} kcal gegessen',
+  eatenOfTargetRest: 'von {target} kcal gegessen',
+  eatenNoTargetRest: 'kcal gegessen',
   noTarget: 'Für diesen Tag ist noch kein Ziel festgelegt.',
   setTarget: 'Ziel festlegen',
   macroProgress: '{eaten} / {target} g',

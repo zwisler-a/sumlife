@@ -9,18 +9,21 @@ type Json = Record<string, unknown>;
 type Req = { url: string; body: string; headers: Record<string, string> };
 type Res = { statusCode: number; headers: Record<string, string[]>; json: unknown };
 type Proposal = {
-  type: 'log' | 'recipe';
+  type: 'log' | 'recipe' | 'weight' | 'recipe_portion' | 'delete' | 'update';
   date?: string;
   time?: string;
   name?: string;
   servings?: number;
   items: { name_de: string; grams: number; matched_food_id?: string }[];
+  [key: string]: unknown;
 };
 type ChatResult =
   | { ok: true; reply: string; proposals: Proposal[]; attempts: number; rounds: number }
   | { ok: false; error: { code: string; status: number }; detail: string; attempts: number };
 type ChatLib = {
   MAX_TOOL_ROUNDS: number;
+  CHAT_BUDGET_MS: number;
+  FINAL_ROUND_MS: number;
   validateChatRequest(body: unknown): { ok: true; value: Json } | { ok: false; code: string };
   buildSystemPrompt(c: { today: string; time?: string; noNumbers?: boolean }): string;
   toolDeclarations(): { name: string }[];
@@ -28,7 +31,12 @@ type ChatLib = {
   executeTool(name: string, args: Json, ctx: Ctx): Json;
   runChat(
     input: { messages: { role: string; text: string }[]; today: string; time: string },
-    deps: { send: (r: Req) => Res; sleep: (ms: number) => void; retryBaseMs?: number },
+    deps: {
+      send: (r: Req) => Res;
+      sleep: (ms: number) => void;
+      retryBaseMs?: number;
+      now?: () => number;
+    },
     ctx: Ctx,
   ): ChatResult;
   createChatMockSend(today: string, scenario?: string | null): (r: Req) => Res;
@@ -52,6 +60,7 @@ type Ctx = ReturnType<typeof makeCtx>;
 function makeCtx(data: Partial<Record<string, Json[]>> = {}) {
   const entries = data.entries ?? [
     {
+      id: 'e-muesli',
       date: '2026-12-06',
       logged_at: at('2026-12-06', '08:00'),
       name: 'Müsli',
@@ -59,6 +68,7 @@ function makeCtx(data: Partial<Record<string, Json[]>> = {}) {
       nutrients: n(300, 10),
     },
     {
+      id: 'e-pasta',
       date: '2026-12-06',
       logged_at: at('2026-12-06', '19:00'),
       name: 'Pasta',
@@ -66,6 +76,7 @@ function makeCtx(data: Partial<Record<string, Json[]>> = {}) {
       nutrients: n(700, 25),
     },
     {
+      id: 'e-quark',
       date: '2026-12-07',
       logged_at: at('2026-12-07', '07:30'),
       name: 'Quark',
@@ -73,6 +84,7 @@ function makeCtx(data: Partial<Record<string, Json[]>> = {}) {
       nutrients: n(170, 30),
     },
     {
+      id: 'e-alt',
       date: '2026-12-07',
       logged_at: at('2026-12-07', '09:00'),
       name: 'Alt',
@@ -124,6 +136,7 @@ function makeCtx(data: Partial<Record<string, Json[]>> = {}) {
   ];
   const recipes = data.recipes ?? [
     {
+      id: 'r-chili',
       name: 'Chili',
       yield_servings: 4,
       items: [{ name: 'Bohnen' }],
@@ -257,6 +270,10 @@ describe('prompt and tools', () => {
       'search_foods',
       'propose_log_entries',
       'propose_recipe',
+      'propose_weight',
+      'propose_recipe_portion',
+      'propose_delete_entries',
+      'propose_update_entries',
     ]);
   });
 
@@ -408,6 +425,107 @@ describe('tools over the user data', () => {
   });
 });
 
+describe('proposal tools for weight, recipe portions and corrections', () => {
+  it('propose_weight checks the value and the date', () => {
+    const ctx = makeCtx();
+    expect(chat.executeTool('propose_weight', { weight_kg: 5 }, ctx)).toHaveProperty('error');
+    expect(
+      chat.executeTool('propose_weight', { weight_kg: '81.46', date: '2020-01-01' }, ctx),
+    ).toMatchObject({ weight_kg: 81.5, date: TODAY, time: '12:34' });
+    expect(ctx.proposals).toEqual([
+      { type: 'weight', date: TODAY, time: '12:34', weight_kg: 81.5 },
+    ]);
+  });
+
+  it('propose_recipe_portion needs a known recipe id and computes kcal', () => {
+    const ctx = makeCtx();
+    expect(
+      chat.executeTool('propose_recipe_portion', { recipe_id: 'x', servings: 1 }, ctx),
+    ).toHaveProperty('error');
+    expect(
+      chat.executeTool('propose_recipe_portion', { recipe_id: 'r-chili', servings: 0 }, ctx),
+    ).toHaveProperty('error');
+    expect(
+      chat.executeTool(
+        'propose_recipe_portion',
+        { recipe_id: 'r-chili', servings: 1.5, time: '19:30' },
+        ctx,
+      ),
+    ).toMatchObject({ recipe: 'Chili', kcal: 780 });
+    expect(ctx.proposals[0]).toEqual({
+      type: 'recipe_portion',
+      date: TODAY,
+      time: '19:30',
+      recipe_id: 'r-chili',
+      recipe_name: 'Chili',
+      servings: 1.5,
+      kcal: 780,
+    });
+  });
+
+  it('get_day and list_recipes expose the ids the proposals need', () => {
+    const day = chat.executeTool('get_day', { date: '2026-12-06' }, makeCtx()) as {
+      entries: Json[];
+    };
+    expect(day.entries.map((e) => e.id)).toEqual(['e-muesli', 'e-pasta']);
+    const recipes = chat.executeTool('list_recipes', {}, makeCtx()) as { recipes: Json[] };
+    expect(recipes.recipes[0]!.id).toBe('r-chili');
+  });
+
+  it('propose_delete_entries only takes live entries of that day', () => {
+    const ctx = makeCtx();
+    expect(
+      chat.executeTool(
+        'propose_delete_entries',
+        { date: TODAY, entry_ids: ['e-alt', 'e-pasta'] },
+        ctx,
+      ),
+    ).toHaveProperty('error');
+    expect(
+      chat.executeTool(
+        'propose_delete_entries',
+        { date: '2026-12-06', entry_ids: ['e-pasta', 'e-pasta', 'nope'] },
+        ctx,
+      ),
+    ).toMatchObject({ entries: ['Pasta'] });
+    expect(ctx.proposals[0]).toEqual({
+      type: 'delete',
+      date: '2026-12-06',
+      entries: [{ id: 'e-pasta', name: 'Pasta', time: '19:00', grams: 250, kcal: 700 }],
+    });
+  });
+
+  it('propose_update_entries scales kcal to the new amount', () => {
+    const ctx = makeCtx();
+    expect(
+      chat.executeTool(
+        'propose_update_entries',
+        { date: '2026-12-06', changes: [{ entry_id: 'e-pasta', grams: -5 }] },
+        ctx,
+      ),
+    ).toHaveProperty('error');
+    expect(
+      chat.executeTool(
+        'propose_update_entries',
+        { date: '2026-12-06', changes: [{ entry_id: 'e-pasta', grams: 125 }] },
+        ctx,
+      ),
+    ).toMatchObject({ changes: [{ name: 'Pasta', grams: 125, kcal: 350 }] });
+    expect(ctx.proposals[0]).toMatchObject({
+      type: 'update',
+      date: '2026-12-06',
+      changes: [{ id: 'e-pasta', grams: 250, kcal: 700, new_grams: 125, new_kcal: 350 }],
+    });
+  });
+
+  it('limits the number of proposals per answer', () => {
+    const ctx = makeCtx();
+    for (let i = 0; i < 5; i++) chat.executeTool('propose_weight', { weight_kg: 80 + i }, ctx);
+    expect(chat.executeTool('propose_weight', { weight_kg: 90 }, ctx)).toHaveProperty('error');
+    expect(ctx.proposals).toHaveLength(5);
+  });
+});
+
 describe('runChat (function calling)', () => {
   it('runs a tool, sends its result back with the model turn and returns the answer', () => {
     const t = scripted([
@@ -484,15 +602,97 @@ describe('runChat (function calling)', () => {
     expect(first.contents.map((c) => c.role)).toEqual(['user', 'model', 'user']);
   });
 
-  it('stops after the maximum number of tool rounds', () => {
+  it('forces an answer without tools in the last round', () => {
     const t = scripted([call('get_profile', {})]);
     const r = chat.runChat(input('Endlos'), t.deps, makeCtx());
+    // a model that still only calls tools has no answer at the end
     expect(r).toMatchObject({
       ok: false,
       error: { code: 'invalid_output' },
-      detail: 'too many tool rounds',
+      detail: 'no answer in the final round',
     });
     expect(t.requests).toHaveLength(chat.MAX_TOOL_ROUNDS + 1);
+    const modes = (t.bodies() as { toolConfig: { functionCallingConfig: { mode: string } } }[]).map(
+      (b) => b.toolConfig.functionCallingConfig.mode,
+    );
+    expect(modes.slice(0, -1).every((m) => m === 'AUTO')).toBe(true);
+    expect(modes.at(-1)).toBe('NONE');
+
+    const answers = scripted([call('get_profile', {}), call('get_profile', {}), text('Fertig.')]);
+    expect(chat.runChat(input('x'), answers.deps, makeCtx())).toMatchObject({
+      ok: true,
+      reply: 'Fertig.',
+    });
+  });
+
+  it('keeps within the time budget: short timeouts, no late retries, a final answer', () => {
+    let clock = 0;
+    const sent: Req[] = [];
+    const replies = [call('get_profile', {}), text('Kurz und knapp.')];
+    const deps = {
+      now: () => clock,
+      sleep: (ms: number) => {
+        clock += ms;
+      },
+      retryBaseMs: 1000,
+      send: (r: Req) => {
+        sent.push(r);
+        clock += 30_000; // a slow model
+        return replies.shift()!;
+      },
+    };
+    const r = chat.runChat(input('Wie war meine Woche?'), deps, makeCtx());
+    expect(r).toMatchObject({ ok: true, reply: 'Kurz und knapp.' });
+    const timeouts = sent.map((q) => (q as Req & { timeout: number }).timeout);
+    expect(timeouts[0]).toBeLessThanOrEqual(40);
+    expect(timeouts[1]).toBeLessThanOrEqual((chat.CHAT_BUDGET_MS - 30_000) / 1000);
+    // 40 s left: tools are still allowed
+    const mode = (q: Req) =>
+      (JSON.parse(q.body) as { toolConfig: { functionCallingConfig: { mode: string } } }).toolConfig
+        .functionCallingConfig.mode;
+    expect(sent.map(mode)).toEqual(['AUTO', 'AUTO']);
+
+    // a very slow first call leaves less than FINAL_ROUND_MS: the next one must answer
+    clock = 0;
+    sent.length = 0;
+    replies.push(call('get_profile', {}), text('Antwort.'));
+    deps.send = (q: Req) => {
+      sent.push(q);
+      clock += chat.CHAT_BUDGET_MS - chat.FINAL_ROUND_MS + 1000;
+      return replies.shift()!;
+    };
+    expect(chat.runChat(input('x'), deps, makeCtx())).toMatchObject({ ok: true });
+    expect(sent.map(mode)).toEqual(['AUTO', 'NONE']);
+
+    // timeouts eat the budget: no new attempt once it is spent
+    clock = 0;
+    let calls = 0;
+    const slow = {
+      now: () => clock,
+      sleep: (ms: number) => {
+        clock += ms;
+      },
+      retryBaseMs: 1000,
+      send: (q: Req & { timeout: number }) => {
+        calls += 1;
+        clock += q.timeout * 1000;
+        throw new Error('context deadline exceeded');
+      },
+    };
+    const failed = chat.runChat(input('x'), slow as never, makeCtx());
+    expect(failed).toMatchObject({ ok: false, error: { code: 'unavailable' } });
+    expect(clock).toBeLessThanOrEqual(chat.CHAT_BUDGET_MS);
+    expect(calls).toBe(2);
+  });
+
+  it('returns proposals already made when a later call fails', () => {
+    const t = scripted([
+      call('propose_weight', { weight_kg: 80.2 }),
+      { statusCode: 503, headers: {}, json: {} },
+    ]);
+    const r = chat.runChat(input('Ich wiege 80,2'), t.deps, makeCtx());
+    expect(r).toMatchObject({ ok: true, proposals: [{ type: 'weight', weight_kg: 80.2 }] });
+    expect(r.ok && r.reply).toMatch(/Vorschlag/);
   });
 
   it('maps HTTP errors like the other AI routes', () => {
@@ -553,6 +753,25 @@ describe('mock transport (GEMINI_MOCK)', () => {
       servings: 2,
     });
     expect(recipe.ok && recipe.reply).toMatch(/Rezept unten/);
+  });
+
+  it('proposes a weight, a recipe portion, a deletion and a correction', () => {
+    expect(run('Ich wiege heute 81,4 kg')).toMatchObject({
+      ok: true,
+      proposals: [{ type: 'weight', weight_kg: 81.4 }],
+    });
+    expect(run('Ich hatte eine Portion von meinem Chili')).toMatchObject({
+      ok: true,
+      proposals: [{ type: 'recipe_portion', recipe_id: 'r-chili', servings: 1 }],
+    });
+    expect(run('Lösch bitte den Quark von heute')).toMatchObject({
+      ok: true,
+      proposals: [{ type: 'delete', entries: [{ id: 'e-quark' }] }],
+    });
+    expect(run('Korrigier den Quark, das waren nur 125 g')).toMatchObject({
+      ok: true,
+      proposals: [{ type: 'update', changes: [{ id: 'e-quark', new_grams: 125 }] }],
+    });
   });
 
   it('simulates errors via the scenario header', () => {

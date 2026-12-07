@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { ACTIVITY_ADJUST_FACTORS, workoutMinutes, type ActivityAdjust } from '@sumlife/shared';
-import { Card } from '../../components/ui';
+import { Card, cn } from '../../components/ui';
 import { formatNumber, t } from '../../i18n';
 import { workoutTypeKey, type DayActivityData } from './data';
 
@@ -19,6 +19,31 @@ export function ActivityBonusNote({ bonus, adjust }: { bonus: number; adjust: Ac
         {t('activity.bonusHint', { pct: ACTIVITY_ADJUST_FACTORS[adjust] * 100 })}
       </span>
     </p>
+  );
+}
+
+/** One figure: the value large, its unit small below (e.g. "6.000" / "Schritte"). */
+function Tile({
+  label,
+  value,
+  unit,
+  testId,
+  tone,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+  testId: string;
+  tone?: 'activity';
+}) {
+  return (
+    <div className={cn('min-w-0 rounded-xl px-3 py-2', tone ? 'bg-activity-soft' : 'bg-surface-2')}>
+      <dt className="sr-only">{label}</dt>
+      <dd data-testid={testId} className="break-words">
+        <span className="text-lg font-semibold tabular-nums">{value}</span>{' '}
+        <span className="block text-xs text-muted">{unit}</span>
+      </dd>
+    </div>
   );
 }
 
@@ -50,28 +75,29 @@ export function ActivityCard({
     >
       <div className="flex flex-col gap-3">
         {day && (
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl bg-surface-2 p-3">
-              <dt className="sr-only">{t('activity.week.steps')}</dt>
-              <dd className="text-lg font-semibold" data-testid="activity-steps">
-                {t('activity.stepsValue', { steps: fmt0(day.steps) })}
-              </dd>
-            </div>
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2">
+            <Tile
+              label={t('activity.week.steps')}
+              value={fmt0(day.steps)}
+              unit={t('activity.stepsUnit')}
+              testId="activity-steps"
+            />
             {numbers && (
-              <div className="rounded-xl bg-surface-2 p-3">
-                <dt className="sr-only">{t('activity.week.active')}</dt>
-                <dd className="text-lg font-semibold" data-testid="activity-active-kcal">
-                  {t('activity.activeKcalValue', { kcal: fmt0(day.active_kcal) })}
-                </dd>
-              </div>
+              <Tile
+                label={t('activity.week.active')}
+                value={fmt0(day.active_kcal)}
+                unit={t('activity.activeUnit')}
+                testId="activity-active-kcal"
+                tone="activity"
+              />
             )}
             {numbers && day.total_kcal > 0 && (
-              <div className="rounded-xl bg-surface-2 p-3">
-                <dt className="sr-only">{t('activity.week.total')}</dt>
-                <dd className="text-lg font-semibold" data-testid="activity-total-kcal">
-                  {t('activity.totalKcalValue', { kcal: fmt0(day.total_kcal) })}
-                </dd>
-              </div>
+              <Tile
+                label={t('activity.week.total')}
+                value={fmt0(day.total_kcal)}
+                unit={t('activity.totalUnit')}
+                testId="activity-total-kcal"
+              />
             )}
           </dl>
         )}

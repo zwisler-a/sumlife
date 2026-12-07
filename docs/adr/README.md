@@ -80,3 +80,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0074](0074-deploy-via-n8n-webhook.md) | Deploy by calling an n8n webhook (GET, basic auth, secrets) after the image is pushed | Accepted | POST-BUILD |
 | [0075](0075-group-entries-per-logging-action.md) | Group entries on Heute per logging action (same time + photo/text/voice/template/copy), collapsible | Accepted | POST-BUILD |
 | [0076](0076-chat-assistant.md) | Chat assistant: Gemini function calling over read-only tools, proposals saved by the client after confirmation, history only in sessionStorage | Accepted | POST-BUILD |
+| [0077](0077-chat-time-budget-more-actions-quieter-ui.md) | Chat: 70 s time budget, forced final answer, weight/recipe-portion/delete/update proposals; quieter sync dot and calmer Heute/Fortschritt layout | Accepted | POST-BUILD |

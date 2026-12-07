@@ -227,7 +227,8 @@ function EntryList({
       actions={
         <div className="flex flex-wrap items-center gap-1">
           {numbers && groups.length > 0 && (
-            <span className="text-sm text-muted" data-testid="day-entries-count">
+            // the count is extra information: only where there is room for it
+            <span className="hidden text-sm text-muted sm:inline" data-testid="day-entries-count">
               {groups.length === 1
                 ? t('today.entriesCountOne')
                 : t('today.entriesCount', { count: groups.length })}
@@ -380,7 +381,7 @@ function EntryRow({
           // the label covers the row, so tapping anywhere toggles the checkbox
           <label
             htmlFor={`select-${entry.id}`}
-            className="stretched block max-w-full cursor-pointer truncate"
+            className="stretched block max-w-full cursor-pointer break-words line-clamp-2"
           >
             {entry.name}
           </label>
@@ -389,7 +390,7 @@ function EntryRow({
             type="button"
             onClick={() => onEdit(entry)}
             aria-label={t('today.editEntry', { name: entry.name })}
-            className="stretched block max-w-full truncate rounded-lg text-left"
+            className="stretched block max-w-full break-words line-clamp-2 rounded-lg text-left"
           >
             {entry.name}
           </button>
@@ -401,8 +402,14 @@ function EntryRow({
         )}
       </span>
       {numbers && (
-        <span className="shrink-0 text-sm text-muted">{formatKcal(entry.nutrients.kcal)}</span>
+        <span
+          className={cn('shrink-0 text-sm tabular-nums', nested ? 'text-muted' : 'font-medium')}
+        >
+          {formatKcal(entry.nutrients.kcal)}
+        </span>
       )}
+      {/* lines up with the expand arrow of group rows */}
+      <span aria-hidden="true" className="w-3 shrink-0" />
     </li>
   );
 }
@@ -466,15 +473,9 @@ function GroupRow({
             aria-expanded={expanded}
             aria-controls={panelId}
             onClick={() => setExpanded((v) => !v)}
-            className="stretched flex max-w-full items-center gap-1 rounded-lg text-left"
+            className="stretched block max-w-full rounded-lg text-left"
           >
-            <span className="min-w-0 truncate">{names}</span>
-            <span
-              aria-hidden="true"
-              className={cn('shrink-0 text-muted transition-transform', expanded && 'rotate-90')}
-            >
-              ›
-            </span>
+            <span className="line-clamp-2 break-words">{names}</span>
           </button>
           <span className="block text-sm text-muted">
             {t('today.group.summary', {
@@ -484,10 +485,19 @@ function GroupRow({
           </span>
         </span>
         {numbers && (
-          <span className="shrink-0 text-sm font-medium" data-testid="day-group-kcal">
+          <span className="shrink-0 text-sm font-medium tabular-nums" data-testid="day-group-kcal">
             {formatKcal(group.totals.kcal)}
           </span>
         )}
+        <span
+          aria-hidden="true"
+          className={cn(
+            'w-3 shrink-0 text-center text-lg leading-none text-muted transition-transform',
+            expanded && 'rotate-90',
+          )}
+        >
+          ›
+        </span>
       </div>
       {expanded && (
         <ul id={panelId} className="ml-4 border-l-2 border-border pl-1">

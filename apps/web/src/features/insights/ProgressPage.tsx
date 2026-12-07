@@ -50,9 +50,9 @@ function Stat({
 }) {
   return (
     <div className="flex flex-col gap-0.5 rounded-xl bg-surface-2 p-3" data-testid={testId}>
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="text-lg font-semibold">{value}</dd>
-      {hint && <dd className="text-sm text-muted">{hint}</dd>}
+      <dt className="text-xs font-medium tracking-wide text-muted uppercase">{label}</dt>
+      <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+      {hint && <dd className="text-xs text-muted">{hint}</dd>}
     </div>
   );
 }
@@ -123,7 +123,8 @@ function WeeklySummaryView({ summary, numbers }: { summary: WeeklySummary; numbe
   const focus = summary.focus;
   return (
     <div className="flex flex-col gap-4">
-      <dl className="grid grid-cols-2 gap-3">
+      {/* an odd last tile spans the row instead of leaving a gap */}
+      <dl className="grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2">
         {numbers && (
           <Stat
             testId="summary-kcal"

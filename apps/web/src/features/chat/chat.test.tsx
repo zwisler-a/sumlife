@@ -3,7 +3,12 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ClientResponseError } from 'pocketbase';
-import { emptyNutrients, type ChatRequest, type ChatResponse } from '@sumlife/shared';
+import {
+  chatResponseSchema,
+  emptyNutrients,
+  type ChatRequest,
+  type ChatResponse,
+} from '@sumlife/shared';
 import type * as ApiModule from '../../api/sumlife';
 import {
   AiQueueProcessor,
@@ -32,7 +37,9 @@ vi.mock('../profile/useProfile', async (importOriginal) => {
   const actual: Record<string, unknown> = await importOriginal();
   return { ...actual, useProfile: () => profileState.current };
 });
-const sendChat = vi.hoisted(() => vi.fn<(r: ChatRequest) => Promise<ChatResponse>>());
+const sendChat = vi.hoisted(() =>
+  vi.fn<(r: ChatRequest, signal?: AbortSignal) => Promise<ChatResponse>>(),
+);
 vi.mock('../../api/sumlife', async (importOriginal) => {
   const mod = await importOriginal<typeof ApiModule>();
   return { ...mod, sendChat };
@@ -41,6 +48,10 @@ vi.mock('../../api/sumlife', async (importOriginal) => {
 // imported after the mocks
 const { default: ChatPage, MessageText } = await import('./ChatPage');
 const { loadChat, requestMessages } = await import('./useChat');
+const { saveWeightProposal, logRecipePortionProposal, deleteEntriesProposal, applyUpdateProposal } =
+  await import('./actions');
+const { saveRecipe } = await import('../recipes/actions');
+const { logEntryInput } = await import('../../data/testing');
 
 const per100 = (kcal: number, protein = 0) => ({ ...emptyNutrients(), kcal, protein_g: protein });
 
@@ -269,5 +280,148 @@ describe('ChatPage', () => {
     await ask('Suppe');
     const card = await screen.findByTestId('chat-recipe-proposal');
     expect(card.textContent).not.toContain('kcal');
+  });
+});
+
+describe('applying the new proposals', () => {
+  it('saves a weight as a manual measurement', async () => {
+    const saved = await saveWeightProposal(session.repo, {
+      type: 'weight',
+      date: '2026-12-07',
+      time: '07:30',
+      weight_kg: 80.5,
+    });
+    expect(saved).toMatchObject({ weight_kg: 80.5, source: 'manual', body_fat_pct: 0 });
+    expect(saved.measured_at).toBe(new Date(2026, 11, 7, 7, 30).getTime());
+  });
+
+  it('logs servings of a saved recipe and fails for a missing one', async () => {
+    const recipe = await saveRecipe(session.repo, {
+      name: 'Chili',
+      yield_servings: 4,
+      items: [{ food_id: 'b', name: 'Bohnen', grams: 800, nutrients_per_100: per100(100, 7) }],
+    });
+    const proposal = {
+      type: 'recipe_portion' as const,
+      date: '2026-12-07',
+      time: '19:00',
+      recipe_id: recipe.id,
+      recipe_name: 'Chili',
+      servings: 1.5,
+      kcal: 300,
+    };
+    const entry = await logRecipePortionProposal(session.repo, proposal);
+    expect(entry).toMatchObject({ recipe: recipe.id, quantity: 1.5, date: '2026-12-07' });
+    expect(entry.nutrients.kcal).toBeCloseTo(300, 6);
+    await expect(
+      logRecipePortionProposal(session.repo, { ...proposal, recipe_id: 'gibtesnicht0000' }),
+    ).rejects.toThrow('recipe not found');
+  });
+
+  it('deletes and scales only entries that still exist', async () => {
+    const pasta = await session.repo('log_entries').put(
+      logEntryInput({
+        name: 'Pasta',
+        grams: 250,
+        quantity: 250,
+        unit: 'g',
+        nutrients: { ...per100(280, 10), kcal: 700 },
+      }),
+    );
+    const bread = await session.repo('log_entries').put(
+      logEntryInput({
+        name: 'Brot',
+        grams: 90,
+        quantity: 2,
+        unit: 'piece',
+        nutrients: per100(230),
+      }),
+    );
+    const ref = (e: typeof pasta) => ({
+      id: e.id,
+      name: e.name,
+      time: '12:00',
+      grams: e.grams,
+      kcal: e.nutrients.kcal,
+    });
+
+    expect(
+      await applyUpdateProposal(session.repo, {
+        type: 'update',
+        date: pasta.date,
+        changes: [
+          { ...ref(pasta), new_grams: 125, new_kcal: 350 },
+          { ...ref(bread), new_grams: 45, new_kcal: 115 },
+          { ...ref(pasta), id: 'gibtesnicht0000', new_grams: 1, new_kcal: 1 },
+        ],
+      }),
+    ).toBe(2);
+    const p2 = (await session.repo('log_entries').get(pasta.id))!;
+    expect(p2).toMatchObject({ grams: 125, quantity: 125 });
+    expect(p2.nutrients.kcal).toBeCloseTo(350, 6);
+    const b2 = (await session.repo('log_entries').get(bread.id))!;
+    expect(b2).toMatchObject({ grams: 45, quantity: 1, unit: 'piece' });
+    expect(b2.nutrients.kcal).toBeCloseTo(115, 6);
+
+    const del = { type: 'delete' as const, date: pasta.date, entries: [ref(pasta)] };
+    expect(await deleteEntriesProposal(session.repo, del)).toBe(1);
+    expect(await session.repo('log_entries').get(pasta.id)).toBeUndefined();
+    expect(await deleteEntriesProposal(session.repo, del)).toBe(0);
+  });
+
+  it('shows a delete card and deletes after confirmation', async () => {
+    const entry = await session
+      .repo('log_entries')
+      .put(logEntryInput({ name: 'Kuchen', nutrients: per100(400) }));
+    sendChat.mockResolvedValueOnce({
+      reply: 'Soll ich den Kuchen löschen?',
+      proposals: [
+        {
+          type: 'delete',
+          date: entry.date,
+          entries: [{ id: entry.id, name: 'Kuchen', time: '15:00', grams: 100, kcal: 400 }],
+        },
+      ],
+    });
+    renderChat();
+    const user = await ask('Lösch den Kuchen');
+    const card = await screen.findByTestId('chat-delete-proposal');
+    expect(card.textContent).toContain('15:00 Kuchen');
+    expect(await session.repo('log_entries').get(entry.id)).toBeDefined();
+    await user.click(within(card).getByRole('button', { name: 'Löschen' }));
+    await within(card).findByText('1 Eintrag gelöscht.');
+    expect(await session.repo('log_entries').get(entry.id)).toBeUndefined();
+  });
+
+  it('drops proposal types this app version does not know', async () => {
+    const parsed = chatResponseSchema.parse({
+      reply: 'x',
+      proposals: [
+        { type: 'future_thing' },
+        { type: 'weight', date: '2026-12-07', time: '07:00', weight_kg: 80 },
+      ],
+    });
+    expect(parsed.proposals.map((p) => p.type)).toEqual(['weight']);
+  });
+});
+
+describe('chat timeout', () => {
+  it('gives up after the client timeout with a hint and a retry', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      sendChat.mockImplementationOnce(
+        (_r, signal?: AbortSignal) =>
+          new Promise((_, reject) =>
+            signal?.addEventListener('abort', () => reject(new DOMException('x', 'AbortError'))),
+          ),
+      );
+      renderChat();
+      await ask('Hallo');
+      await vi.advanceTimersByTimeAsync(86_000);
+      expect(await screen.findByText(/zu lange gedauert/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Erneut senden' })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

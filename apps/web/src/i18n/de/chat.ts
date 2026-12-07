@@ -3,7 +3,7 @@ export const chat = {
   title: 'Assistent',
   headerLink: 'Assistent',
   intro:
-    'Frag mich nach deiner Ernährung, deinem Training oder deinem Gewicht – oder beschreib, was du gegessen hast oder kochen möchtest.',
+    'Frag mich nach deiner Ernährung, deinem Training oder deinem Gewicht. Ich kann auch Mahlzeiten, Rezept-Portionen und dein Gewicht eintragen, Einträge korrigieren oder löschen und Rezepte anlegen – immer erst nach deiner Bestätigung.',
   examplesLabel: 'Beispiele',
   examples: {
     week: 'Wie habe ich mich diese Woche ernährt?',
@@ -21,6 +21,7 @@ export const chat = {
   offline: 'Der Assistent braucht eine Internetverbindung.',
   tooLong: 'Die Nachricht ist zu lang (höchstens {max} Zeichen).',
   retry: 'Erneut senden',
+  timeout: 'Das hat zu lange gedauert. Versuch es noch einmal oder stell eine kürzere Frage.',
   privacy:
     'Der Chat wird nur auf diesem Gerät gespeichert, bis du ihn schließt. Für die Antworten werden deine Nachrichten und die nötigen Daten an Google Gemini gesendet.',
   proposal: {
@@ -40,5 +41,25 @@ export const chat = {
     recipeSaved: 'Rezept „{name}“ gespeichert.',
     openRecipe: 'Rezept öffnen',
     saveError: 'Speichern fehlgeschlagen. Bitte versuche es erneut.',
+    confirm: 'Eintragen',
+    when: '{date} um {time}',
+    weightTitle: 'Gewicht eintragen',
+    weightValue: '{kg} kg',
+    weightSaved: 'Gewicht gespeichert.',
+    openWeight: 'Gewicht ansehen',
+    portionTitle: 'Rezept eintragen',
+    portionLine: '{servings} × {name}',
+    portionSaved: 'Eingetragen.',
+    recipeMissing: 'Das Rezept gibt es nicht mehr.',
+    deleteTitle: 'Einträge löschen',
+    deleteConfirm: 'Löschen',
+    deleted: '{count} Einträge gelöscht.',
+    deletedOne: '1 Eintrag gelöscht.',
+    updateTitle: 'Mengen ändern',
+    updateLine: '{name}: {from} g → {to} g',
+    updateConfirm: 'Ändern',
+    updated: 'Geändert.',
+    nothingLeft: 'Die Einträge gibt es nicht mehr.',
+    entryLine: '{time} {name}',
   },
 } as const;

@@ -122,17 +122,76 @@ export const chatRecipeProposalSchema = z.object({
   servings: z.number().int().positive(),
   items: z.array(aiItemSchema).min(1),
 });
+const chatTimeSchema = z.string().regex(/^\d{2}:\d{2}$/);
+/** A weight measurement the assistant suggests (ADR-0077). */
+export const chatWeightProposalSchema = z.object({
+  type: z.literal('weight'),
+  date: localDateSchema,
+  time: chatTimeSchema,
+  weight_kg: z.number().positive(),
+});
+/** Servings of a saved recipe to log. */
+export const chatRecipePortionProposalSchema = z.object({
+  type: z.literal('recipe_portion'),
+  date: localDateSchema,
+  time: chatTimeSchema,
+  recipe_id: z.string().min(1),
+  recipe_name: z.string(),
+  servings: z.number().positive(),
+  kcal: z.number().nonnegative(),
+});
+const chatEntryRefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  time: z.string(),
+  grams: z.number().nonnegative(),
+  kcal: z.number().nonnegative(),
+});
+export type ChatEntryRef = z.infer<typeof chatEntryRefSchema>;
+/** Entries the assistant suggests to delete. */
+export const chatDeleteProposalSchema = z.object({
+  type: z.literal('delete'),
+  date: localDateSchema,
+  entries: z.array(chatEntryRefSchema).min(1),
+});
+/** New amounts for entries; nutrients scale with the amount. */
+export const chatUpdateProposalSchema = z.object({
+  type: z.literal('update'),
+  date: localDateSchema,
+  changes: z
+    .array(
+      chatEntryRefSchema.extend({
+        new_grams: z.number().positive(),
+        new_kcal: z.number().nonnegative(),
+      }),
+    )
+    .min(1),
+});
 export const chatProposalSchema = z.discriminatedUnion('type', [
   chatLogProposalSchema,
   chatRecipeProposalSchema,
+  chatWeightProposalSchema,
+  chatRecipePortionProposalSchema,
+  chatDeleteProposalSchema,
+  chatUpdateProposalSchema,
 ]);
 export type ChatProposal = z.infer<typeof chatProposalSchema>;
 export type ChatLogProposal = z.infer<typeof chatLogProposalSchema>;
 export type ChatRecipeProposal = z.infer<typeof chatRecipeProposalSchema>;
+export type ChatWeightProposal = z.infer<typeof chatWeightProposalSchema>;
+export type ChatRecipePortionProposal = z.infer<typeof chatRecipePortionProposalSchema>;
+export type ChatDeleteProposal = z.infer<typeof chatDeleteProposalSchema>;
+export type ChatUpdateProposal = z.infer<typeof chatUpdateProposalSchema>;
 
 export const chatResponseSchema = z.object({
   reply: z.string(),
-  proposals: z.array(chatProposalSchema),
+  // proposals this app version does not know (newer server) are dropped, not fatal
+  proposals: z.array(z.unknown()).transform((items) =>
+    items.flatMap((item) => {
+      const parsed = chatProposalSchema.safeParse(item);
+      return parsed.success ? [parsed.data] : [];
+    }),
+  ),
 });
 export type ChatResponse = z.infer<typeof chatResponseSchema>;
 

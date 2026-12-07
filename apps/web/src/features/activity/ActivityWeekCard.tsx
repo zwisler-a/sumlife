@@ -6,6 +6,8 @@ import { weekdayShort } from '../insights/KcalWeekChart';
 import { useActivityRange } from './data';
 
 const fmt0 = (v: number) => formatNumber(Math.round(v));
+const HEAD = 'py-1 pl-2 text-right align-bottom text-xs font-medium whitespace-nowrap';
+const CELL = 'py-2 pl-2 text-right tabular-nums whitespace-nowrap';
 
 /**
  * Fortschritt (INT-3): steps, active kcal, total kcal and workouts per day next to the kcal
@@ -33,6 +35,8 @@ export function ActivityWeekCard({
     ? withDay.reduce((s, d) => s + d.active_kcal, 0) / withDay.length
     : 0;
   const none = t('activity.week.none');
+  // total kcal only when a source reports it (ADR-0035); otherwise the column is all "–"
+  const showTotal = numbers && activity.some((d) => d.total_kcal > 0);
 
   return (
     <Card title={t('activity.week.title')} data-testid="activity-week">
@@ -42,28 +46,31 @@ export function ActivityWeekCard({
             <caption className="sr-only">{t('activity.week.caption')}</caption>
             <thead>
               <tr className="text-left text-muted">
-                <th scope="col" className="py-1 font-medium">
+                <th scope="col" className="py-1 pr-1 align-bottom text-xs font-medium">
                   {t('activity.week.day')}
                 </th>
                 {numbers && (
-                  <th scope="col" className="py-1 text-right font-medium">
+                  <th scope="col" className={HEAD}>
                     {t('activity.week.eaten')}
+                    <span className="block text-xs font-normal">{t('activity.week.kcalUnit')}</span>
                   </th>
                 )}
                 {numbers && (
-                  <th scope="col" className="py-1 text-right font-medium">
+                  <th scope="col" className={HEAD}>
                     {t('activity.week.active')}
+                    <span className="block text-xs font-normal">{t('activity.week.kcalUnit')}</span>
                   </th>
                 )}
-                {numbers && (
-                  <th scope="col" className="py-1 text-right font-medium">
+                {showTotal && (
+                  <th scope="col" className={HEAD}>
                     {t('activity.week.total')}
+                    <span className="block text-xs font-normal">{t('activity.week.kcalUnit')}</span>
                   </th>
                 )}
-                <th scope="col" className="py-1 text-right font-medium">
+                <th scope="col" className={HEAD}>
                   {t('activity.week.steps')}
                 </th>
-                <th scope="col" className="py-1 text-right font-medium">
+                <th scope="col" className={HEAD}>
                   {t('activity.week.workouts')}
                 </th>
               </tr>
@@ -73,34 +80,28 @@ export function ActivityWeekCard({
                 const eaten = intake.get(d.date);
                 return (
                   <tr key={d.date} data-testid="activity-week-row" data-date={d.date}>
-                    <th scope="row" className="py-1.5 text-left font-medium">
+                    <th scope="row" className="py-2 pr-1 text-left font-medium">
                       {weekdayShort(d.date)}
                     </th>
                     {numbers && (
-                      <td className="py-1.5 text-right" data-testid="activity-week-eaten">
-                        {eaten?.logged
-                          ? t('activity.week.kcal', { kcal: fmt0(eaten.nutrients.kcal) })
-                          : none}
+                      <td className={CELL} data-testid="activity-week-eaten">
+                        {eaten?.logged ? fmt0(eaten.nutrients.kcal) : none}
                       </td>
                     )}
                     {numbers && (
-                      <td className="py-1.5 text-right" data-testid="activity-week-active">
-                        {d.active_kcal > 0
-                          ? t('activity.week.kcal', { kcal: fmt0(d.active_kcal) })
-                          : none}
+                      <td className={CELL} data-testid="activity-week-active">
+                        {d.active_kcal > 0 ? fmt0(d.active_kcal) : none}
                       </td>
                     )}
-                    {numbers && (
-                      <td className="py-1.5 text-right" data-testid="activity-week-total">
-                        {d.total_kcal > 0
-                          ? t('activity.week.kcal', { kcal: fmt0(d.total_kcal) })
-                          : none}
+                    {showTotal && (
+                      <td className={CELL} data-testid="activity-week-total">
+                        {d.total_kcal > 0 ? fmt0(d.total_kcal) : none}
                       </td>
                     )}
-                    <td className="py-1.5 text-right" data-testid="activity-week-steps">
+                    <td className={CELL} data-testid="activity-week-steps">
                       {d.steps > 0 ? fmt0(d.steps) : none}
                     </td>
-                    <td className="py-1.5 text-right" data-testid="activity-week-workouts">
+                    <td className={CELL} data-testid="activity-week-workouts">
                       {d.workouts > 0
                         ? t('activity.week.workoutCount', { count: d.workouts })
                         : none}

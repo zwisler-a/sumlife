@@ -7,14 +7,21 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { CHAT_MAX_MESSAGE_CHARS } from '@sumlife/shared';
+import { CHAT_MAX_MESSAGE_CHARS, type ChatProposal } from '@sumlife/shared';
 import { Button, Spinner, cn } from '../../components/ui';
 import { useOnlineStatus } from '../../app/SyncStatusIndicator';
 import { t } from '../../i18n';
 import { useSessionUser } from '../auth/session';
 import { VoiceButton, appendTranscript } from '../voice';
-import { LogProposalCard, RecipeProposalCard } from './ProposalCards';
-import { useChat, type ChatEntry } from './useChat';
+import {
+  DeleteProposalCard,
+  LogProposalCard,
+  RecipePortionProposalCard,
+  RecipeProposalCard,
+  UpdateProposalCard,
+  WeightProposalCard,
+} from './ProposalCards';
+import { useChat, type ChatEntry, type ProposalState } from './useChat';
 
 const EXAMPLES = ['week', 'training', 'log', 'recipe'] as const;
 
@@ -69,6 +76,34 @@ export function MessageText({ text }: { text: string }) {
   flushParagraph();
   flushList();
   return <div className="flex flex-col gap-2">{blocks}</div>;
+}
+
+function ProposalCard({
+  proposal,
+  state,
+  keyPrefix,
+  onChange,
+}: {
+  proposal: ChatProposal;
+  state: ProposalState;
+  keyPrefix: string;
+  onChange: (state: ProposalState) => void;
+}) {
+  const props = { state, onChange };
+  switch (proposal.type) {
+    case 'log':
+      return <LogProposalCard proposal={proposal} keyPrefix={keyPrefix} {...props} />;
+    case 'recipe':
+      return <RecipeProposalCard proposal={proposal} keyPrefix={keyPrefix} {...props} />;
+    case 'weight':
+      return <WeightProposalCard proposal={proposal} {...props} />;
+    case 'recipe_portion':
+      return <RecipePortionProposalCard proposal={proposal} {...props} />;
+    case 'delete':
+      return <DeleteProposalCard proposal={proposal} {...props} />;
+    case 'update':
+      return <UpdateProposalCard proposal={proposal} {...props} />;
+  }
 }
 
 function Bubble({ entry, children }: { entry: ChatEntry; children?: ReactNode }) {
@@ -179,21 +214,12 @@ export default function ChatPage() {
               const keyPrefix = `${entry.id}-${i}`;
               return (
                 <div key={keyPrefix} className="w-full">
-                  {p.proposal.type === 'log' ? (
-                    <LogProposalCard
-                      proposal={p.proposal}
-                      state={p.state}
-                      keyPrefix={keyPrefix}
-                      onChange={onChange}
-                    />
-                  ) : (
-                    <RecipeProposalCard
-                      proposal={p.proposal}
-                      state={p.state}
-                      keyPrefix={keyPrefix}
-                      onChange={onChange}
-                    />
-                  )}
+                  <ProposalCard
+                    proposal={p.proposal}
+                    state={p.state}
+                    keyPrefix={keyPrefix}
+                    onChange={onChange}
+                  />
                 </div>
               );
             })}

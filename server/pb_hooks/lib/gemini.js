@@ -41,6 +41,8 @@ const DEFAULT_THINKING_LEVEL = 'low';
 const TIMEOUT_SECONDS = 60;
 /** Transport attempts for 429 / 5xx / network errors (1 try + 2 retries). */
 const MAX_ATTEMPTS = 3;
+/** sendGenerate with a deadline: no attempt with less time than this. */
+const MIN_ATTEMPT_SECONDS = 8;
 /** Extra attempts when the model answers with JSON that fails validation. */
 const MAX_INVALID_OUTPUT_RETRIES = 1;
 const DEFAULT_RETRY_BASE_MS = 1000;
@@ -658,11 +660,24 @@ function sendGenerate(request, deps) {
   let failures = 0;
   let detail = '';
   let lastCode = 'unavailable';
+  const now = deps.now || Date.now;
   for (;;) {
+    let attempt = request;
+    if (deps.deadline) {
+      // a total time budget (chat): shorten the HTTP timeout, never start a hopeless attempt
+      const remaining = Math.floor((deps.deadline - now()) / 1000);
+      if (remaining < MIN_ATTEMPT_SECONDS) {
+        if (!detail) detail = 'deadline';
+        break;
+      }
+      attempt = Object.assign({}, request, {
+        timeout: Math.min(Number(request.timeout) || TIMEOUT_SECONDS, remaining),
+      });
+    }
     attempts += 1;
     let res = null;
     try {
-      res = deps.send(request);
+      res = deps.send(attempt);
     } catch (err) {
       detail = 'network: ' + (err && err.message ? err.message : String(err));
     }
@@ -683,13 +698,13 @@ function sendGenerate(request, deps) {
     lastCode = status === 429 ? 'rate_limited' : 'unavailable';
     failures += 1;
     if (failures >= MAX_ATTEMPTS) break;
-    deps.sleep(
-      retryDelayMs(
-        failures,
-        res ? headerValue(res.headers, 'Retry-After') : undefined,
-        deps.retryBaseMs,
-      ),
+    const delay = retryDelayMs(
+      failures,
+      res ? headerValue(res.headers, 'Retry-After') : undefined,
+      deps.retryBaseMs,
     );
+    if (deps.deadline && now() + delay + MIN_ATTEMPT_SECONDS * 1000 > deps.deadline) break;
+    deps.sleep(delay);
   }
   return { ok: false, error: aiError(lastCode), attempts: attempts, detail: detail };
 }

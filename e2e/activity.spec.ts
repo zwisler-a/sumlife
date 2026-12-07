@@ -172,9 +172,9 @@ test.describe('Activity integration (INT-3, INT-4)', () => {
     await expect(card).toBeVisible();
     await expect(card.getByTestId('activity-week-row')).toHaveCount(7);
     const row = card.locator(`[data-testid="activity-week-row"][data-date="${today}"]`);
-    await expect(row.getByTestId('activity-week-eaten')).toHaveText('1.500 kcal');
-    await expect(row.getByTestId('activity-week-active')).toHaveText('640 kcal');
-    await expect(row.getByTestId('activity-week-total')).toHaveText('2.600 kcal');
+    await expect(row.getByTestId('activity-week-eaten')).toHaveText('1.500');
+    await expect(row.getByTestId('activity-week-active')).toHaveText('640');
+    await expect(row.getByTestId('activity-week-total')).toHaveText('2.600');
     await expect(row.getByTestId('activity-week-steps')).toHaveText('11.234');
     await expect(row.getByTestId('activity-week-workouts')).toHaveText('1×');
   });

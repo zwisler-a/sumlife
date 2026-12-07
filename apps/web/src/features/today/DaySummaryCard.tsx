@@ -97,39 +97,36 @@ export function DaySummaryCard({
             </>
           )}
         </Ring>
-        <div className="flex min-w-0 grow basis-40 flex-col gap-3">
+        <div className="flex min-w-0 grow basis-44 flex-col gap-3">
           <p className="text-sm text-muted" data-testid="kcal-eaten">
+            <span className="text-xl font-bold text-fg tabular-nums">{fmt0(kcal.eaten)}</span>{' '}
             {hasTarget
-              ? t('today.eatenOfTarget', { eaten: fmt0(kcal.eaten), target: fmt0(kcal.target) })
-              : t('today.eatenNoTarget', { eaten: fmt0(kcal.eaten) })}
+              ? t('today.eatenOfTargetRest', { target: fmt0(kcal.target) })
+              : t('today.eatenNoTargetRest')}
           </p>
-          {(hasTarget || activeKcal > 0) && (
-            <dl className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2">
-              {hasTarget && <Stat label={t('today.stats.target')} value={fmt0(kcal.target)} />}
-              {activeKcal > 0 && (
-                <Stat
-                  label={t('today.stats.active')}
-                  value={fmt0(activeKcal)}
-                  icon="🔥"
-                  tone="activity"
-                  testId="summary-active-kcal"
-                />
-              )}
-            </dl>
-          )}
+          <div className="flex flex-col gap-2.5">
+            {MACROS.map((m) => (
+              <MacroBar
+                key={m.key}
+                macro={m.key}
+                label={t(`today.macros.${m.key}`)}
+                p={summary[m.field]}
+                show={hasTarget}
+              />
+            ))}
+          </div>
         </div>
       </div>
-      <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-3">
-        {MACROS.map((m) => (
-          <MacroBar
-            key={m.key}
-            macro={m.key}
-            label={t(`today.macros.${m.key}`)}
-            p={summary[m.field]}
-            show={hasTarget}
-          />
-        ))}
-      </div>
+      {activeKcal > 0 && (
+        <p
+          className="mt-4 flex flex-wrap items-center gap-x-2 rounded-xl bg-activity-soft px-3 py-2 text-sm"
+          data-testid="summary-active-kcal"
+        >
+          <span aria-hidden="true">🔥</span>
+          <span className="font-semibold tabular-nums">{fmt0(activeKcal)} kcal</span>
+          <span>{t('today.stats.activeLine')}</span>
+        </p>
+      )}
       {note && <div className="mt-3">{note}</div>}
       {!hasTarget && (
         <p className="mt-3 text-sm text-muted">
@@ -140,36 +137,6 @@ export function DaySummaryCard({
         </p>
       )}
     </Card>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  icon,
-  tone,
-  testId,
-}: {
-  label: string;
-  value: string;
-  icon?: string;
-  tone?: 'activity';
-  testId?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        'rounded-xl px-3 py-2',
-        tone === 'activity' ? 'bg-activity-soft' : 'bg-surface-2',
-      )}
-      data-testid={testId}
-    >
-      <dt className={cn('text-xs', tone === 'activity' ? 'text-fg' : 'text-muted')}>
-        {icon && <span className="mr-1">{icon}</span>}
-        {label}
-      </dt>
-      <dd className="font-semibold tabular-nums">{value} kcal</dd>
-    </div>
   );
 }
 
@@ -248,7 +215,7 @@ function MacroBar({
   const width = show ? Math.min(100, p.ratio * 100) : 0;
   return (
     <div className="min-w-0">
-      <div className="flex flex-col text-xs">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
         <span className="flex min-w-0 items-center gap-1.5 font-medium">
           <span className={cn('inline-block size-2.5 shrink-0 rounded-full', BG[macro])} />
           {label}
@@ -259,7 +226,7 @@ function MacroBar({
             : t('today.macroEaten', { eaten: fmt1(p.eaten) })}
         </span>
       </div>
-      <div className="mt-1 h-2 overflow-hidden rounded-full bg-surface-2">
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
         <div
           className={cn('h-full rounded-full', p.remaining < 0 && show ? 'bg-danger' : BG[macro])}
           style={{ width: `${width}%` }}

@@ -7,6 +7,7 @@ import {
 } from '@sumlife/shared';
 import { sendChat } from '../../api/sumlife';
 import { describeAiError } from '../photo/queue';
+import { t } from '../../i18n';
 
 /** What happened to a proposal in this chat (shown on its card). */
 export type ProposalState =
@@ -26,6 +27,7 @@ export type ChatEntry = {
 };
 
 const STORAGE_PREFIX = 'sumlife.chat.';
+export const CHAT_CLIENT_TIMEOUT_MS = 85_000;
 
 /**
  * The conversation is kept per user in sessionStorage only (ADR-0076): it survives navigation
@@ -86,6 +88,12 @@ export function useChat(userId: string | null) {
     setBusy(true);
     const controller = new AbortController();
     abort.current = controller;
+    // the server answers within ~70 s (ADR-0077); never leave the chat spinning
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, CHAT_CLIENT_TIMEOUT_MS);
     try {
       const response = await sendChat(
         { messages: requestMessages(history), today: toLocalDate(), tz: browserTimeZone() },
@@ -104,12 +112,11 @@ export function useChat(userId: string | null) {
         },
       ]);
     } catch (error) {
-      if (controller.signal.aborted) return;
-      setEntries([
-        ...history,
-        { id: newId(), role: 'assistant', text: describeAiError(error).message, error: true },
-      ]);
+      if (controller.signal.aborted && !timedOut) return;
+      const text = timedOut ? t('chat.timeout') : describeAiError(error).message;
+      setEntries([...history, { id: newId(), role: 'assistant', text, error: true }]);
     } finally {
+      clearTimeout(timer);
       if (abort.current === controller) abort.current = null;
       setBusy(false);
     }

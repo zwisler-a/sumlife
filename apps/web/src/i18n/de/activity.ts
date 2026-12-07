@@ -1,6 +1,9 @@
 export const activity = {
   cardTitle: 'Aktivität',
   stepsValue: '{steps} Schritte',
+  stepsUnit: 'Schritte',
+  activeUnit: 'kcal aktiv',
+  totalUnit: 'kcal gesamt',
   activeKcalValue: '{kcal} kcal aktiv',
   totalKcalValue: '{kcal} kcal gesamt',
   noWorkouts: 'Kein Training',
@@ -38,6 +41,7 @@ export const activity = {
     empty: 'Für diese Woche sind keine Aktivitätsdaten vorhanden.',
     none: '–',
     kcal: '{kcal} kcal',
+    kcalUnit: 'kcal',
     workoutCount: '{count}×',
     avg: 'Ø {steps} Schritte und {kcal} kcal aktiv · Daten an {days} von 7 Tagen',
     avgNoNumbers: 'Ø {steps} Schritte · Daten an {days} von 7 Tagen',
