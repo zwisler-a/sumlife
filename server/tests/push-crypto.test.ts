@@ -92,6 +92,15 @@ describe('P-256', () => {
     }
   });
 
+  it('accepts private keys with dropped leading zero bytes (as node encodes them)', () => {
+    const full = new Array<number>(32).fill(0);
+    full[31] = 7;
+    const short = full.slice(1);
+    expect(b64u(pc.publicKeyFromPrivate(short))).toBe(b64u(pc.publicKeyFromPrivate(full)));
+    expect(() => pc.publicKeyFromPrivate([])).toThrow();
+    expect(() => pc.publicKeyFromPrivate(new Array<number>(33).fill(1))).toThrow();
+  });
+
   it('rejects public keys that are not on the curve', () => {
     const a = crypto.createECDH('prime256v1');
     a.generateKeys();

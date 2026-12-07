@@ -87,8 +87,11 @@ describe('release gating (ADR-0060)', () => {
     expect(ci.jobs.release!.permissions?.packages).toBe('write');
   });
 
-  it('deploy waits for the release', () => {
+  it('deploy waits for the release and keeps the webhook in secrets (ADR-0074)', () => {
     expect(needs(ci.jobs.deploy!)).toContain('release');
-    expect(String(ci.jobs.deploy!.if)).toBe('false');
+    const raw = readFileSync(join(dir, 'ci.yml'), 'utf8');
+    expect(raw).toContain('${{ secrets.DEPLOY_WEBHOOK_URL }}');
+    expect(raw).toContain('${{ secrets.DEPLOY_WEBHOOK_PASSWORD }}');
+    expect(raw).not.toMatch(/https:\/\/[^\s'"]*\/webhook\//);
   });
 });

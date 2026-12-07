@@ -417,7 +417,9 @@ function encodePoint(pt) {
 }
 
 function privateScalar(bytes) {
-  if (bytes.length !== 32) throw new Error('invalid P-256 private key');
+  // Encoders such as Node's ECDH#getPrivateKey drop leading zero bytes (1 key in 256 is 31 bytes
+  // long); the scalar is the same, so accept 1–32 bytes.
+  if (bytes.length === 0 || bytes.length > 32) throw new Error('invalid P-256 private key');
   const d = bytesToBigInt(bytes);
   if (d <= 0n || d >= N) throw new Error('invalid P-256 private key');
   return d;
