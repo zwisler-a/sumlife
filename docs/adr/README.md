@@ -77,3 +77,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0071](0071-gemini-default-model-3-6-flash.md) | Default to gemini-3.6-flash (2.5-flash retired) and log Google's error message | Accepted | POST-BUILD |
 | [0072](0072-gemini-thinking-level-low.md) | Send thinkingLevel low, 60 s timeout, 8192 output tokens for Gemini 3.x | Accepted | POST-BUILD |
 | [0073](0073-ui-refresh-text-first-tips-light-theme.md) | Text/Foto first in the add sheet, tips with numbers, colour-coded Tagesbilanz with active kcal, light theme by default | Accepted | POST-BUILD |
+| [0074](0074-deploy-via-n8n-webhook.md) | Deploy by POSTing to an n8n webhook (basic auth, secrets) after the image is pushed | Accepted | POST-BUILD |

@@ -18,8 +18,10 @@ address with HTTPS in front of it.
 **Image:** every push to `main` whose CI run passes (lint, typecheck, unit tests and the e2e suite
 against the container) builds and pushes `ghcr.io/<owner>/sumlife:latest` (plus a `sha-<short>`
 tag) from the `release` job in `.github/workflows/ci.yml` (ADR-0060). A red run pushes nothing, so
-`:latest` is always the last commit that passed CI. The automatic deploy job is present but
-disabled (`if: false`, ADR-0012) — deploy by hand as below. To build the image yourself instead:
+`:latest` is always the last commit that passed CI. After every push to `main` that passes CI,
+the `deploy` job POSTs to an n8n webhook, which updates the VPS (ADR-0074). Configure it with
+the repository secrets `DEPLOY_WEBHOOK_URL`, `DEPLOY_WEBHOOK_USER` and `DEPLOY_WEBHOOK_PASSWORD`
+(basic auth). Without the URL, the job does nothing. To deploy by hand, use the steps below. To build the image yourself instead:
 `docker build -t sumlife .` (or `pnpm docker:test`, which also smoke-tests it).
 
 **Reverse proxy:** PocketBase listens on port 8090 inside the container. Terminate HTTPS in front
