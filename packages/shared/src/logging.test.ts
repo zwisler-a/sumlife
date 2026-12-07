@@ -10,6 +10,7 @@ import {
   foodDisplayName,
   foodFromEntry,
   frequentFoods,
+  groupEntries,
   chronologicalEntries,
   moveToDate,
   nutrientsForQuantity,
@@ -293,5 +294,59 @@ describe('dates, times and copying', () => {
       ['Nudeln', '13:00'],
     ]);
     expect(copies.map((c) => c.name)).not.toContain(bread.name);
+  });
+});
+
+describe('groupEntries (ADR-0075)', () => {
+  const n = (kcal: number) => ({
+    kcal,
+    kj: 0,
+    protein_g: 1,
+    carbs_g: 0,
+    fat_g: 0,
+    sugar_g: 0,
+    sat_fat_g: 0,
+    fibre_g: 0,
+    salt_g: 0,
+  });
+  const e = (id: string, logged_at: number, input_method: string, kcal = 100, deleted = false) => ({
+    id,
+    logged_at,
+    input_method: input_method as 'search',
+    nutrients: n(kcal),
+    deleted,
+  });
+
+  it('groups one AI/template/copy action, keeps single-item methods apart', () => {
+    const groups = groupEntries([
+      e('b', 1000, 'text', 200),
+      e('a', 1000, 'text', 100),
+      e('s1', 1000, 'search'),
+      e('s2', 1000, 'search'),
+      e('t1', 2000, 'template', 50),
+      e('t2', 2000, 'template', 70),
+      e('p1', 2000, 'photo', 10),
+    ]);
+    expect(groups.map((g) => g.entries.map((x) => x.id))).toEqual([
+      ['b', 'a'],
+      ['s1'],
+      ['s2'],
+      ['t1', 't2'],
+      ['p1'],
+    ]);
+    expect(groups[0]!.totals.kcal).toBe(300);
+    expect(groups[0]!.totals.protein_g).toBe(2);
+    expect(groups[3]!.totals.kcal).toBe(120);
+    expect(groups[0]!.key).toBe('b');
+  });
+
+  it('splits by time, skips deleted entries, sorts by time', () => {
+    const groups = groupEntries([
+      e('late', 5000, 'photo'),
+      e('x', 1000, 'photo'),
+      e('gone', 1000, 'photo', 100, true),
+      e('y', 1060, 'photo'),
+    ]);
+    expect(groups.map((g) => g.entries.map((x) => x.id))).toEqual([['x'], ['y'], ['late']]);
   });
 });

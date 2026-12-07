@@ -107,3 +107,15 @@ export function entryRow(scope: Page | Locator, name: string) {
     .getByRole('listitem')
     .filter({ has: page.getByRole('button', { name: `${name} bearbeiten` }) });
 }
+
+/**
+ * Expands every collapsed entry group on Heute (entries of one photo/text/Vorlage form one row,
+ * ADR-0075), so the single entries and their edit buttons are visible.
+ */
+export async function expandGroups(page: Page): Promise<void> {
+  const toggles = page
+    .getByTestId('day-entries')
+    .getByTestId('day-group')
+    .locator('button[aria-expanded="false"]');
+  while ((await toggles.count()) > 0) await toggles.first().click();
+}

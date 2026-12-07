@@ -8,7 +8,7 @@ import {
   type ListResult,
   type TestUser,
 } from './fixtures';
-import { dayList, expectDayKcal, serverEntries } from './fixtures/logging';
+import { dayList, expandGroups, expectDayKcal, serverEntries } from './fixtures/logging';
 
 // T11 AI logging UI (Gemini mocked: GEMINI_MOCK=1 in the e2e PocketBase). The mock picks photo
 // fixtures by image fingerprint, so tests pin one via X-Sumlife-Mock-Fixture.
@@ -167,11 +167,16 @@ test.describe('AI logging', () => {
     await expect(page.getByText('4 Einträge gespeichert')).toBeVisible();
 
     const list = dayList(page);
+    // one photo = one group row at the review's time (ADR-0075)
+    const group = list.getByTestId('day-group');
+    await expect(group).toHaveAttribute('data-count', '4');
+    await expect(group).toContainText('Foto · 4 Zutaten');
+    await expect(list.getByTestId('day-entry-time')).toHaveText(['12:20']);
+    await expandGroups(page);
     for (const name of ['Hähnchenbrust, gebraten', 'Reis, gekocht', 'Rapsöl', 'Magerquark']) {
       await expect(list.getByRole('button', { name: `${name} bearbeiten` })).toBeVisible();
     }
     await expect(list.getByRole('button', { name: /Brokkoli/ })).toHaveCount(0);
-    await expect(list.getByTestId('day-entry-time')).toHaveText(Array(4).fill('12:20'));
     await expectDayKcal(page, total);
 
     // synced: entries with input_method photo; matched foods linked, the renamed oil as AI food
@@ -216,9 +221,11 @@ test.describe('AI logging', () => {
     await expect(s).toBeHidden();
 
     const list = dayList(page);
+    await expect(list.getByTestId('day-group')).toContainText('Text · 2 Zutaten');
+    await expect(list.getByTestId('day-entry-time')).toHaveText(['08:10']);
+    await expandGroups(page);
     await expect(list.getByRole('button', { name: 'Ei, gekocht bearbeiten' })).toBeVisible();
     await expect(list.getByRole('button', { name: 'Roggenbrot bearbeiten' })).toBeVisible();
-    await expect(list.getByTestId('day-entry-time')).toHaveText(['08:10', '08:10']);
     await expectDayKcal(page, '297', '1.703');
     await expect
       .poll(async () => (await serverEntries(user)).map((e) => [e.name, e.input_method]))
@@ -292,6 +299,7 @@ test.describe('AI logging', () => {
     await s.getByRole('button', { name: '5 Lebensmittel eintragen' }).click();
     await expect(s).toBeHidden();
     await expect(page.getByTestId('ai-done-badge')).toHaveCount(0);
+    await expandGroups(page);
     await expect(
       dayList(page).getByRole('button', { name: 'Roggenbrot bearbeiten' }),
     ).toBeVisible();

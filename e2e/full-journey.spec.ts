@@ -13,7 +13,7 @@ import {
   type ListResult,
 } from './fixtures';
 import { fakeCameraArgs, writeBarcodeVideo } from './fixtures/barcode';
-import { serverEntries, type ServerEntry } from './fixtures/logging';
+import { expandGroups, serverEntries, type ServerEntry } from './fixtures/logging';
 
 // the fake camera shows the seeded "Vollmilch Schokolade" barcode
 const CODE = '4000417025005';
@@ -202,13 +202,21 @@ async function journey(page: Page, label: string) {
   await s.getByLabel('Uhrzeit').fill('00:01');
   await s.getByRole('button', { name: '4 Lebensmittel eintragen' }).click();
   await expect(s).toBeHidden();
+  // the photo's 4 entries form one group row at 00:01 (ADR-0075)
+  const photoGroup = page.getByTestId('day-entries').getByTestId('day-group');
+  await expect(photoGroup).toHaveAttribute('data-count', '4');
+  await expect(photoGroup).toContainText('00:01');
+  await expect(dayRows(page)).toHaveCount(4);
+  await expandGroups(page);
   await expect(dayRows(page)).toHaveCount(8);
-  await expect(dayRows(page).filter({ hasText: '00:01' })).toHaveCount(4);
 
-  // ---- Vorlage: select the photo entries on Heute and save them as a template
+  // ---- Vorlage: select the photo group on Heute and save it as a template
   const list = page.getByTestId('day-entries');
   await list.getByRole('button', { name: 'Auswählen' }).click();
-  for (const box of await list.getByLabel(/ um 00:01 auswählen$/).all()) await box.check();
+  await list
+    .getByLabel(/ um 00:01 auswählen$/)
+    .first()
+    .check();
   await expect(list.getByTestId('selection-count')).toHaveText('4 ausgewählt');
   await list.getByRole('button', { name: 'Als Vorlage speichern' }).click();
   const save = page.getByRole('dialog', { name: 'Als Vorlage speichern' });

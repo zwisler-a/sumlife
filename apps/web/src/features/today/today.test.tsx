@@ -225,3 +225,67 @@ describe('Heute: save selected entries as a Vorlage (DB-5)', () => {
     expect(await within(dialog).findByText('Bitte gib einen Namen ein.')).toBeInTheDocument();
   });
 });
+
+describe('Heute: entries grouped per logging action (ADR-0075)', () => {
+  async function seedGroups() {
+    const session = sessionManager().get()!;
+    const today = toLocalDate();
+    const at = combineDateTime(today, '12:30');
+    for (const [name, kcal] of [
+      ['Reis', 350],
+      ['Hähnchen', 250],
+      ['Brokkoli', 40],
+    ] as const) {
+      await session.repo('log_entries').put(
+        logEntryInput({
+          date: today,
+          logged_at: at,
+          name,
+          input_method: 'photo',
+          nutrients: { ...emptyNutrients(), kcal },
+        }),
+      );
+    }
+    // a search entry in the same minute stays its own row
+    await session
+      .repo('log_entries')
+      .put(logEntryInput({ date: today, logged_at: at, name: 'Wasser', input_method: 'search' }));
+    return { session, today };
+  }
+
+  it('shows one row per photo with names, count and total kcal; expands to the items', async () => {
+    await seedGroups();
+    const user = userEvent.setup();
+    renderToday();
+    const list = await screen.findByTestId('day-entries');
+    const group = await within(list).findByTestId('day-group');
+    expect(group).toHaveAttribute('data-count', '3');
+    expect(group).toHaveTextContent('Reis, Hähnchen, Brokkoli');
+    expect(group).toHaveTextContent('Foto · 3 Zutaten');
+    expect(within(group).getByTestId('day-group-kcal')).toHaveTextContent('640 kcal');
+    // collapsed: the items are not listed; the separate search entry is
+    expect(within(group).queryByRole('button', { name: 'Reis bearbeiten' })).toBeNull();
+    expect(within(list).getByRole('button', { name: 'Wasser bearbeiten' })).toBeInTheDocument();
+    expect(screen.getByTestId('day-entries-count')).toHaveTextContent('2 Einträge');
+
+    const toggle = within(group).getByRole('button', { name: /Reis, Hähnchen, Brokkoli/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(group).getAllByTestId('day-entry')).toHaveLength(3);
+    expect(within(group).getByRole('button', { name: 'Reis bearbeiten' })).toBeInTheDocument();
+  });
+
+  it('selecting the group selects all its entries', async () => {
+    await seedGroups();
+    const user = userEvent.setup();
+    renderToday();
+    const list = await screen.findByTestId('day-entries');
+    await within(list).findByTestId('day-group');
+    await user.click(within(list).getByRole('button', { name: 'Auswählen' }));
+    await user.click(within(list).getByLabelText('Reis, Hähnchen, Brokkoli um 12:30 auswählen'));
+    expect(screen.getByTestId('selection-count')).toHaveTextContent('3 ausgewählt');
+    await user.click(within(list).getByLabelText('Reis, Hähnchen, Brokkoli um 12:30 auswählen'));
+    expect(screen.getByTestId('selection-count')).toHaveTextContent('0 ausgewählt');
+  });
+});

@@ -6,9 +6,11 @@ import {
   dayQuality,
   daySummary,
   formatDateLongDe,
+  groupEntries,
   isLocalDate,
   timeOfDay,
   toLocalDate,
+  type EntryGroup,
   type LogEntryRecord,
 } from '@sumlife/shared';
 import { Button, Card, Spinner, cn } from '../../components/ui';
@@ -199,11 +201,17 @@ function EntryList({
   const selected = entries.filter((e) => selectedIds.has(e.id));
   const allSelected = entries.length > 0 && selected.length === entries.length;
 
-  const toggle = (id: string) =>
+  // one row per logging action (ADR-0075)
+  const groups = useMemo(() => groupEntries(entries), [entries]);
+  /** Toggles entries; several ids (a group) are all selected unless all already are. */
+  const toggle = (ids: readonly string[]) =>
     setSelectedIds((current) => {
       const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      const allOn = ids.every((id) => next.has(id));
+      for (const id of ids) {
+        if (allOn) next.delete(id);
+        else next.add(id);
+      }
       return next;
     });
   const stopSelecting = () => {
@@ -218,11 +226,11 @@ function EntryList({
       title={t('today.entriesTitle')}
       actions={
         <div className="flex flex-wrap items-center gap-1">
-          {numbers && entries.length > 0 && (
+          {numbers && groups.length > 0 && (
             <span className="text-sm text-muted" data-testid="day-entries-count">
-              {entries.length === 1
+              {groups.length === 1
                 ? t('today.entriesCountOne')
-                : t('today.entriesCount', { count: entries.length })}
+                : t('today.entriesCount', { count: groups.length })}
             </span>
           )}
           {entries.length > 0 && (
@@ -251,68 +259,29 @@ function EntryList({
         <p className="text-sm text-muted">{t('today.empty')}</p>
       ) : (
         <ul className="-mx-2 divide-y divide-border">
-          {entries.map((entry) => {
-            const time = timeOfDay(entry.logged_at);
-            const checked = selectedIds.has(entry.id);
-            return (
-              <li
-                key={entry.id}
-                data-testid="day-entry"
-                className={cn(
-                  'relative flex min-h-tap items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-surface-2',
-                  checked && 'bg-primary-soft',
-                )}
-              >
-                {selecting && (
-                  <input
-                    id={`select-${entry.id}`}
-                    type="checkbox"
-                    className="relative z-10 size-5 shrink-0 accent-primary"
-                    checked={checked}
-                    onChange={() => toggle(entry.id)}
-                    aria-label={t('today.select.entry', { name: entry.name, time })}
-                  />
-                )}
-                <time
-                  dateTime={time}
-                  className="w-12 shrink-0 text-sm tabular-nums text-muted"
-                  data-testid="day-entry-time"
-                >
-                  {time}
-                </time>
-                <span className="min-w-0 flex-1">
-                  {selecting ? (
-                    // the label covers the row, so tapping anywhere toggles the checkbox
-                    <label
-                      htmlFor={`select-${entry.id}`}
-                      className="stretched block max-w-full cursor-pointer truncate"
-                    >
-                      {entry.name}
-                    </label>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onEdit(entry)}
-                      aria-label={t('today.editEntry', { name: entry.name })}
-                      className="stretched block max-w-full truncate rounded-lg text-left"
-                    >
-                      {entry.name}
-                    </button>
-                  )}
-                  {entry.input_method !== 'quick_add' && (
-                    <span className="block text-sm text-muted">
-                      {formatAmount(entry.quantity, entry.unit)}
-                    </span>
-                  )}
-                </span>
-                {numbers && (
-                  <span className="shrink-0 text-sm text-muted">
-                    {formatKcal(entry.nutrients.kcal)}
-                  </span>
-                )}
-              </li>
-            );
-          })}
+          {groups.map((group) =>
+            group.entries.length === 1 ? (
+              <EntryRow
+                key={group.key}
+                entry={group.entries[0]!}
+                numbers={numbers}
+                selecting={selecting}
+                checked={selectedIds.has(group.key)}
+                onToggle={() => toggle([group.key])}
+                onEdit={onEdit}
+              />
+            ) : (
+              <GroupRow
+                key={group.key}
+                group={group}
+                numbers={numbers}
+                selecting={selecting}
+                selectedIds={selectedIds}
+                onToggle={toggle}
+                onEdit={onEdit}
+              />
+            ),
+          )}
         </ul>
       )}
       {selecting && entries.length > 0 && (
@@ -355,5 +324,187 @@ function EntryList({
         </div>
       )}
     </Card>
+  );
+}
+
+/** One entry: time, name (opens the edit sheet), amount and kcal. Nested rows omit the time. */
+function EntryRow({
+  entry,
+  numbers,
+  selecting,
+  checked,
+  onToggle,
+  onEdit,
+  nested = false,
+}: {
+  entry: LogEntryRecord;
+  numbers: boolean;
+  selecting: boolean;
+  checked: boolean;
+  onToggle: () => void;
+  onEdit: (entry: LogEntryRecord) => void;
+  nested?: boolean;
+}) {
+  const time = timeOfDay(entry.logged_at);
+  return (
+    <li
+      data-testid="day-entry"
+      className={cn(
+        'relative flex min-h-tap items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-surface-2',
+        checked && 'bg-primary-soft',
+      )}
+    >
+      {selecting && (
+        <input
+          id={`select-${entry.id}`}
+          type="checkbox"
+          className="relative z-10 size-5 shrink-0 accent-primary"
+          checked={checked}
+          onChange={onToggle}
+          aria-label={t('today.select.entry', { name: entry.name, time })}
+        />
+      )}
+      {nested ? (
+        <span className="w-12 shrink-0" aria-hidden="true" />
+      ) : (
+        <time
+          dateTime={time}
+          className="w-12 shrink-0 text-sm tabular-nums text-muted"
+          data-testid="day-entry-time"
+        >
+          {time}
+        </time>
+      )}
+      <span className="min-w-0 flex-1">
+        {selecting ? (
+          // the label covers the row, so tapping anywhere toggles the checkbox
+          <label
+            htmlFor={`select-${entry.id}`}
+            className="stretched block max-w-full cursor-pointer truncate"
+          >
+            {entry.name}
+          </label>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onEdit(entry)}
+            aria-label={t('today.editEntry', { name: entry.name })}
+            className="stretched block max-w-full truncate rounded-lg text-left"
+          >
+            {entry.name}
+          </button>
+        )}
+        {entry.input_method !== 'quick_add' && (
+          <span className="block text-sm text-muted">
+            {formatAmount(entry.quantity, entry.unit)}
+          </span>
+        )}
+      </span>
+      {numbers && (
+        <span className="shrink-0 text-sm text-muted">{formatKcal(entry.nutrients.kcal)}</span>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Several entries from one logging action (a photo, a text, a Vorlage, a copy): one row with
+ * the names, the count and the total kcal; tapping it shows the single entries (ADR-0075).
+ */
+function GroupRow({
+  group,
+  numbers,
+  selecting,
+  selectedIds,
+  onToggle,
+  onEdit,
+}: {
+  group: EntryGroup<LogEntryRecord>;
+  numbers: boolean;
+  selecting: boolean;
+  selectedIds: ReadonlySet<string>;
+  onToggle: (ids: readonly string[]) => void;
+  onEdit: (entry: LogEntryRecord) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const time = timeOfDay(group.logged_at);
+  const ids = group.entries.map((e) => e.id);
+  const selectedCount = ids.filter((id) => selectedIds.has(id)).length;
+  const all = selectedCount === ids.length;
+  const names = group.entries.map((e) => e.name).join(', ');
+  const panelId = `group-${group.key}`;
+  return (
+    <li data-testid="day-group" data-count={group.entries.length}>
+      <div
+        className={cn(
+          'relative flex min-h-tap items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-surface-2',
+          all && 'bg-primary-soft',
+        )}
+      >
+        {selecting && (
+          <input
+            type="checkbox"
+            className="relative z-10 size-5 shrink-0 accent-primary"
+            checked={all}
+            ref={(el) => {
+              if (el) el.indeterminate = selectedCount > 0 && !all;
+            }}
+            onChange={() => onToggle(ids)}
+            aria-label={t('today.select.entry', { name: names, time })}
+          />
+        )}
+        <time
+          dateTime={time}
+          className="w-12 shrink-0 text-sm tabular-nums text-muted"
+          data-testid="day-entry-time"
+        >
+          {time}
+        </time>
+        <span className="min-w-0 flex-1">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={panelId}
+            onClick={() => setExpanded((v) => !v)}
+            className="stretched flex max-w-full items-center gap-1 rounded-lg text-left"
+          >
+            <span className="min-w-0 truncate">{names}</span>
+            <span
+              aria-hidden="true"
+              className={cn('shrink-0 text-muted transition-transform', expanded && 'rotate-90')}
+            >
+              ›
+            </span>
+          </button>
+          <span className="block text-sm text-muted">
+            {t('today.group.summary', {
+              method: t(`today.group.methods.${group.input_method}`),
+              count: group.entries.length,
+            })}
+          </span>
+        </span>
+        {numbers && (
+          <span className="shrink-0 text-sm font-medium" data-testid="day-group-kcal">
+            {formatKcal(group.totals.kcal)}
+          </span>
+        )}
+      </div>
+      {expanded && (
+        <ul id={panelId} className="ml-4 border-l-2 border-border pl-1">
+          {group.entries.map((entry) => (
+            <EntryRow
+              key={entry.id}
+              entry={entry}
+              numbers={numbers}
+              selecting={selecting}
+              checked={selectedIds.has(entry.id)}
+              onToggle={() => onToggle([entry.id])}
+              onEdit={onEdit}
+              nested
+            />
+          ))}
+        </ul>
+      )}
+    </li>
   );
 }

@@ -199,6 +199,61 @@ export function chronologicalEntries<
   );
 }
 
+/**
+ * Input methods that log several entries in one action (AI review, Vorlage, copy). Their entries
+ * share `logged_at` and form one group on Heute (ADR-0075). Single-item methods never group.
+ */
+export const GROUPED_INPUT_METHODS: readonly InputMethod[] = [
+  'photo',
+  'text',
+  'voice',
+  'template',
+  'copy',
+];
+
+export type EntryGroup<T> = {
+  /** Stable key: the first entry's id. */
+  key: string;
+  logged_at: number;
+  input_method: InputMethod;
+  entries: T[];
+  totals: NutrientSet;
+};
+
+/**
+ * The day's entries as groups, in time order: entries from one logging action (same `logged_at`
+ * and the same multi-item input method) form one group, every other entry its own group.
+ */
+export function groupEntries<
+  T extends Pick<LoggedEntry, 'logged_at' | 'deleted' | 'input_method' | 'nutrients'> & {
+    id: string;
+    modified_at?: number;
+  },
+>(entries: readonly T[]): EntryGroup<T>[] {
+  const groups: EntryGroup<T>[] = [];
+  const open = new Map<string, EntryGroup<T>>();
+  for (const entry of chronologicalEntries(entries)) {
+    const groupable = GROUPED_INPUT_METHODS.includes(entry.input_method);
+    const id = `${entry.logged_at}|${entry.input_method}`;
+    const existing = groupable ? open.get(id) : undefined;
+    if (existing) {
+      existing.entries.push(entry);
+      continue;
+    }
+    const group: EntryGroup<T> = {
+      key: entry.id,
+      logged_at: entry.logged_at,
+      input_method: entry.input_method,
+      entries: [entry],
+      totals: entry.nutrients,
+    };
+    groups.push(group);
+    if (groupable) open.set(id, group);
+  }
+  for (const g of groups) if (g.entries.length > 1) g.totals = totalNutrients(g.entries);
+  return groups;
+}
+
 export type DayTarget = {
   kcal: number;
   protein_g: number;

@@ -39,6 +39,20 @@ export const today = {
   entryKcal: '{kcal} kcal',
   entryTime: 'um {time}',
   editEntry: '{name} bearbeiten',
+  group: {
+    summary: '{method} · {count} Zutaten',
+    methods: {
+      photo: 'Foto',
+      text: 'Text',
+      voice: 'Sprache',
+      template: 'Vorlage',
+      copy: 'Kopiert',
+      search: 'Suche',
+      barcode: 'Barcode',
+      quick_add: 'Schnell',
+      recipe: 'Rezept',
+    },
+  },
   copyDay: 'Tag kopieren',
   select: {
     start: 'Auswählen',

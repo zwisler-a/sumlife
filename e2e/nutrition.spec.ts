@@ -9,7 +9,7 @@ import {
   type ListResult,
   type TestUser,
 } from './fixtures';
-import { seedLogEntry } from './fixtures/logging';
+import { expandGroups, seedLogEntry } from './fixtures/logging';
 
 // T12 nutrition extras: flag conflicts (NUT-7), "Keine Zahlen" (NUT-8),
 // micronutrients (NUT-6). The browser runs in Europe/Berlin.
@@ -170,6 +170,7 @@ test.describe('Keine Zahlen (NUT-8)', () => {
 
     await sheet.getByRole('button', { name: '2 Lebensmittel eintragen' }).click();
     await expect(sheet).toBeHidden();
+    await expandGroups(page);
     await expect(page.getByRole('button', { name: 'Ei, gekocht bearbeiten' })).toBeVisible();
     await expect(page.locator('body')).not.toContainText('kcal');
   });

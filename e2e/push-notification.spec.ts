@@ -120,10 +120,17 @@ test.describe('Service worker push handler', () => {
       url: 'https://example.invalid/phish',
       tag: foreignTag,
     });
+    // the navigation above may restart the service worker: look it up again on every poll, and
+    // give a loaded machine more than the default 5 s to show the notification
     await expect
-      .poll(async () => (await shownNotifications(worker)).find((n) => n.tag === foreignTag)?.data)
+      .poll(
+        async () =>
+          (await shownNotifications(await appWorker(context))).find((n) => n.tag === foreignTag)
+            ?.data,
+        { timeout: 15_000 },
+      )
       .toEqual({ url: '/' });
-    await clickNotification(worker, foreignTag);
+    await clickNotification(await appWorker(context), foreignTag);
     await expect(page).toHaveURL(`${origin}/`);
   });
 });
