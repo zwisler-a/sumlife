@@ -1,5 +1,7 @@
 // T17: accessibility. axe-core (WCAG 2.0/2.1/2.2 A + AA rules) on every page, every add-sheet
 // tab and the main dialogs, in light and dark mode: no serious or critical violations.
+// The pages are checked in parallel groups, each with its own seeded user, so no single test
+// dominates the run.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { toLocalDate } from '@sumlife/shared';
@@ -20,8 +22,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /** Runs axe and fails with a readable list of serious/critical violations. */
 async function expectAccessible(page: Page, label: string) {
-  // let entry animations finish so colours are final
-  await page.waitForTimeout(250);
+  await animationsDone(page);
   const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   const blocking = results.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
@@ -33,6 +34,18 @@ async function expectAccessible(page: Page, label: string) {
           .join(' | ')}`,
     );
   expect.soft(blocking, label).toEqual([]);
+}
+
+/** Waits for finite CSS animations/transitions (sheet slide-in, fades) so colours are final. */
+async function animationsDone(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
 }
 
 /** Seeds one record of everything so list pages render their full content. */
@@ -130,30 +143,41 @@ test.beforeAll(async () => {
   await seedFoods();
 });
 
+/** Pages per parallel group: each group signs in its own seeded user. */
+const PAGE_GROUPS = 4;
+
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`accessibility (${scheme})`, () => {
     test.use({ colorScheme: scheme });
-
-    test('every app page', async ({ page }) => {
-      test.setTimeout(120_000);
-      const user = await createOnboardedUser({ name: 'Barrierefrei Bea', role: 'admin' });
-      await assignHousehold(user);
-      const { foodId, recipeId } = await seedContent(user);
-      await signIn(page, user);
-      await page.goto('/');
-      await waitForSyncReady(page, user.id);
-      const titles: Record<string, string> = {
-        ...APP_PAGE_TITLES,
-        [`/rezepte/${recipeId}`]: 'Rezept bearbeiten',
-        [`/lebensmittel/${foodId}`]: 'Lebensmittel bearbeiten',
-      };
-      for (const [path, title] of Object.entries(titles)) {
-        await page.goto(path);
-        await expect(page.getByRole('heading', { level: 1 }).first(), path).toBeVisible();
-        await expect(page, path).toHaveTitle(`${title} – Sumlife`);
-        await expectAccessible(page, path);
-      }
+    // the app defaults to light and ignores the OS scheme unless set to "system" (ADR-0073)
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript((theme) => localStorage.setItem('sumlife.theme', theme), scheme);
     });
+
+    for (let group = 0; group < PAGE_GROUPS; group++) {
+      test(`app pages ${group + 1}/${PAGE_GROUPS}`, async ({ page }) => {
+        test.setTimeout(90_000);
+        const user = await createOnboardedUser({ name: 'Barrierefrei Bea', role: 'admin' });
+        await assignHousehold(user);
+        const { foodId, recipeId } = await seedContent(user);
+        await signIn(page, user);
+        await page.goto('/');
+        await waitForSyncReady(page, user.id);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+        const titles: Record<string, string> = {
+          ...APP_PAGE_TITLES,
+          [`/rezepte/${recipeId}`]: 'Rezept bearbeiten',
+          [`/lebensmittel/${foodId}`]: 'Lebensmittel bearbeiten',
+        };
+        const pages = Object.entries(titles).filter((_, i) => i % PAGE_GROUPS === group);
+        for (const [path, title] of pages) {
+          await page.goto(path);
+          await expect(page.getByRole('heading', { level: 1 }).first(), path).toBeVisible();
+          await expect(page, path).toHaveTitle(`${title} – Sumlife`);
+          await expectAccessible(page, path);
+        }
+      });
+    }
 
     test('add sheet tabs and dialogs', async ({ page }) => {
       test.setTimeout(90_000);
@@ -195,8 +219,8 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectAccessible(page, 'weight dialog');
     });
 
-    test('pages without a session: login, register, onboarding, share report', async ({ page }) => {
-      test.setTimeout(90_000);
+    test('login and register (no session)', async ({ page }) => {
+      test.setTimeout(60_000);
       await page.goto('/login');
       await expect(page).toHaveTitle('Anmelden – Sumlife');
       await page.getByRole('button', { name: 'Anmelden' }).click(); // with validation errors
@@ -204,8 +228,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.goto('/registrieren?code=ABCDE23456');
       await expect(page).toHaveTitle('Registrieren – Sumlife');
       await expectAccessible(page, 'register');
+    });
 
-      // public share report
+    test('public share report', async ({ page }) => {
       const owner = await createOnboardedUser({ name: 'Teilende Tina' });
       await seedContent(owner);
       const link = await api<{ token: string }>('/api/sumlife/share-links', {
@@ -222,8 +247,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page).toHaveTitle('Ernährungsbericht – Sumlife');
       await expectAccessible(page, 'share report');
+    });
 
-      // every onboarding step
+    test('every onboarding step', async ({ page }) => {
       const fresh = await createUser();
       await signIn(page, fresh, { onboarded: false });
       await page.goto('/');
