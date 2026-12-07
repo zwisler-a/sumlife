@@ -51,4 +51,10 @@ export const settings = {
     adminOnly: 'Nur Administratoren können Mitglieder einladen.',
     loadError: 'Haushalt konnte nicht geladen werden.',
   },
+  theme: {
+    title: 'Darstellung',
+    light: 'Hell',
+    dark: 'Dunkel',
+    system: 'Wie System',
+  },
 } as const;

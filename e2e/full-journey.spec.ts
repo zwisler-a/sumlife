@@ -156,12 +156,14 @@ async function journey(page: Page, label: string) {
 
   // ---- recent list (one tap)
   s = await openAdd(page);
+  await s.getByRole('tab', { name: 'Zuletzt' }).click();
   await s.getByRole('button', { name: /^Magerquark erneut eintragen/ }).click();
   await expect(s).toBeHidden();
   await expect(dayRows(page)).toHaveCount(2);
 
   // ---- quick add
   s = await openAdd(page);
+  await s.getByRole('tab', { name: 'Zuletzt' }).click();
   await s.getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
   await s.getByLabel('Bezeichnung').fill('Kuchen beim Bäcker');
   await s.getByLabel('Kalorien').fill('300');

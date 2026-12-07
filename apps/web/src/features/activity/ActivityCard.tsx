@@ -11,7 +11,10 @@ export function ActivityBonusNote({ bonus, adjust }: { bonus: number; adjust: Ac
   if (bonus <= 0) return null;
   return (
     <p className="text-sm" data-testid="activity-bonus">
-      <span className="font-medium text-primary">{t('activity.bonus', { kcal: fmt0(bonus) })}</span>{' '}
+      <span className="font-medium text-activity">
+        <span aria-hidden="true">🔥 </span>
+        {t('activity.bonus', { kcal: fmt0(bonus) })}
+      </span>{' '}
       <span className="text-muted">
         {t('activity.bonusHint', { pct: ACTIVITY_ADJUST_FACTORS[adjust] * 100 })}
       </span>

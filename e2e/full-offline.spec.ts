@@ -133,6 +133,7 @@ test.describe('offline suite', () => {
         .getByRole('button', { name: 'Eintragen', exact: true })
         .click();
       const sheet = page.getByRole('dialog', { name: 'Hinzufügen' });
+      await sheet.getByRole('tab', { name: 'Zuletzt' }).click();
       await sheet.getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
       await sheet.getByLabel('Kalorien').fill('450');
       await sheet.getByRole('button', { name: 'Eintragen' }).click();

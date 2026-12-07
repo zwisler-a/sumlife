@@ -117,6 +117,9 @@ describe('Keine Zahlen', () => {
     expect(document.body.textContent).toMatch(/kcal/);
     expect(screen.getByTestId('day-micros')).toHaveTextContent('Ballaststoffe');
     expect(screen.getByTestId('day-micros')).toHaveTextContent('Vitamin C');
+    // tips are shown next to the numbers too (ADR-0073)
+    const tips = screen.getByTestId('day-tips');
+    expect(within(tips).getByTestId('quality-fibre')).toHaveAttribute('data-level', 'good');
   });
 
   it('Heute hides every kcal/macro number and shows quality feedback', async () => {
@@ -127,6 +130,7 @@ describe('Keine Zahlen', () => {
     const quality = await screen.findByTestId('day-quality');
     expect(screen.queryByTestId('day-summary')).toBeNull();
     expect(screen.queryByTestId('day-micros')).toBeNull();
+    expect(screen.queryByTestId('day-tips')).toBeNull();
     expect(document.body.textContent).not.toMatch(/kcal/);
     expect(within(quality).getByTestId('quality-fibre')).toHaveAttribute('data-level', 'good');
     expect(within(quality).getByTestId('quality-veg')).toHaveAttribute('data-level', 'ok');

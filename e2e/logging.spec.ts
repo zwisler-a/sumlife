@@ -137,8 +137,11 @@ test.describe('logging', () => {
       .click();
     taps++;
     const s = sheet(page);
-    await expect(s.getByRole('tab', { name: 'Zuletzt' })).toHaveAttribute('aria-selected', 'true');
-    // tap 2: the recent food (last quantity: 2 Stück)
+    // the sheet opens on Text (ADR-0073); tap 2: the Zuletzt tab
+    await expect(s.getByRole('tab', { name: 'Text' })).toHaveAttribute('aria-selected', 'true');
+    await s.getByRole('tab', { name: 'Zuletzt' }).click();
+    taps++;
+    // tap 3: the recent food (last quantity: 2 Stück)
     await s.getByRole('button', { name: 'Apfel erneut eintragen, 2 Stück' }).click();
     taps++;
     expect(taps).toBeLessThanOrEqual(3);
@@ -165,6 +168,7 @@ test.describe('logging', () => {
     await openToday(page, user);
     // the time chosen above the tabs carries over to the quantity screen
     const s = await openAdd(page, '19:20');
+    await s.getByRole('tab', { name: 'Zuletzt' }).click();
     await s.getByRole('button', { name: 'Menge für Apfel anpassen' }).click();
     await expect(s.getByLabel('Einheit')).toHaveValue('piece');
     await expect(s.getByLabel('Uhrzeit')).toHaveValue('19:20');
@@ -223,6 +227,7 @@ test.describe('logging', () => {
     const user = await createOnboardedUser();
     await openToday(page, user);
     const s = await openAdd(page);
+    await s.getByRole('tab', { name: 'Zuletzt' }).click();
     await s.getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
     await s.getByRole('button', { name: 'Eintragen' }).click();
     await expect(s.getByText('Bitte gib die Kalorien ein.')).toBeVisible();
@@ -433,6 +438,7 @@ test.describe('logging', () => {
     const yesterday = addDays(today(), -1);
     const s = sheet(page);
     await expect(s).toContainText(`Für ${formatDateLongDe(yesterday)}`);
+    await s.getByRole('tab', { name: 'Zuletzt' }).click();
     await s.getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
     await s.getByLabel('Kalorien').fill('320');
     await s.getByRole('button', { name: 'Eintragen' }).click();
@@ -476,11 +482,13 @@ test.describe('logging', () => {
       // recent list (one tap) and quick-add offline; "Zuletzt" follows logged_at, so the
       // re-log repeats the 100 g entry (later in the day than the 00:01 one)
       await openAdd(page, '23:58');
+      await sheet(page).getByRole('tab', { name: 'Zuletzt' }).click();
       await sheet(page)
         .getByRole('button', { name: /^Magerquark erneut eintragen/ })
         .click();
       await expectDayKcal(page, '168', '1.832');
       await openAdd(page);
+      await sheet(page).getByRole('tab', { name: 'Zuletzt' }).click();
       await sheet(page).getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
       await sheet(page).getByLabel('Kalorien').fill('150');
       await sheet(page).getByRole('button', { name: 'Eintragen' }).click();

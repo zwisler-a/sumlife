@@ -77,7 +77,12 @@ describe('app shell', () => {
     const tabs = within(dialog)
       .getAllByRole('tab')
       .map((tab) => tab.textContent);
-    expect(tabs).toEqual(['Zuletzt', 'Suche', 'Barcode', 'Foto', 'Text']);
+    // Text and Foto are used most: they come first, Text is selected (ADR-0073)
+    expect(tabs).toEqual(['Text', 'Foto', 'Suche', 'Zuletzt', 'Barcode']);
+    expect(within(dialog).getByRole('tab', { name: 'Text' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await userEvent.click(within(dialog).getByRole('tab', { name: 'Foto' }));
     expect(within(dialog).getByRole('tab', { name: 'Foto' })).toHaveAttribute(
       'aria-selected',
@@ -93,30 +98,31 @@ describe('app shell', () => {
     const tab = (name: string) => within(dialog).getByRole('tab', { name });
 
     // roving tabindex: only the selected tab is in the Tab order
-    expect(tab('Zuletzt')).toHaveAttribute('tabindex', '0');
-    for (const name of ['Suche', 'Barcode', 'Foto', 'Text']) {
+    expect(tab('Text')).toHaveAttribute('tabindex', '0');
+    for (const name of ['Foto', 'Suche', 'Zuletzt', 'Barcode']) {
       expect(tab(name)).toHaveAttribute('tabindex', '-1');
     }
 
-    tab('Zuletzt').focus();
+    tab('Text').focus();
     await user.keyboard('{ArrowRight}');
-    expect(tab('Suche')).toHaveFocus();
-    // manual activation: focus alone does not switch the panel (no camera on "Barcode")
-    expect(tab('Zuletzt')).toHaveAttribute('aria-selected', 'true');
-    await user.keyboard('{ArrowLeft}{ArrowLeft}');
-    expect(tab('Text')).toHaveFocus();
-    await user.keyboard('{Home}');
-    expect(tab('Zuletzt')).toHaveFocus();
-    await user.keyboard('{End}{ArrowLeft}');
     expect(tab('Foto')).toHaveFocus();
+    // manual activation: focus alone does not switch the panel (no camera on "Barcode")
+    expect(tab('Text')).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(tab('Barcode')).toHaveFocus();
+    expect(tab('Text')).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{Home}');
+    expect(tab('Text')).toHaveFocus();
+    await user.keyboard('{End}{ArrowLeft}');
+    expect(tab('Zuletzt')).toHaveFocus();
 
     await user.keyboard('{Enter}');
-    expect(tab('Foto')).toHaveAttribute('aria-selected', 'true');
-    expect(tab('Foto')).toHaveAttribute('tabindex', '0');
-    expect(tab('Zuletzt')).toHaveAttribute('tabindex', '-1');
+    expect(tab('Zuletzt')).toHaveAttribute('aria-selected', 'true');
+    expect(tab('Zuletzt')).toHaveAttribute('tabindex', '0');
+    expect(tab('Text')).toHaveAttribute('tabindex', '-1');
     expect(within(dialog).getByRole('tabpanel')).toHaveAttribute(
       'aria-labelledby',
-      'add-tab-photo',
+      'add-tab-recent',
     );
   });
 });

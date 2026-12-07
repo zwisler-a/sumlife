@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Button, Card, Dialog } from '../../components/ui';
+import { Button, Card, Dialog, cn } from '../../components/ui';
 import { sessionManager } from '../../data/session';
 import { t } from '../../i18n';
 import { logout, useSessionUser } from '../auth/session';
 import { isAndroidShell } from '../health-connect/bridge';
+import { readThemeChoice, saveThemeChoice, THEME_CHOICES, type ThemeChoice } from '../../app/theme';
 
 /**
  * Settings hub. Sections link to sub pages; later tasks (account T10, push T13, activity T15)
@@ -107,6 +108,7 @@ export default function SettingsPage() {
           ))}
         </ul>
       </nav>
+      <ThemeCard />
       <Card title={t('settings.sections.account')}>
         <div className="flex flex-col gap-3">
           {user && (
@@ -146,5 +148,41 @@ export default function SettingsPage() {
         </p>
       </Dialog>
     </div>
+  );
+}
+
+/** Hell / Dunkel / Wie System, stored per device (ADR-0073). */
+function ThemeCard() {
+  const [choice, setChoice] = useState<ThemeChoice>(readThemeChoice);
+  return (
+    <Card title={t('settings.theme.title')}>
+      <fieldset className="flex flex-wrap gap-2" data-testid="theme-choice">
+        <legend className="sr-only">{t('settings.theme.title')}</legend>
+        {THEME_CHOICES.map((option) => (
+          <label
+            key={option}
+            className={cn(
+              'flex min-h-tap cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 font-medium',
+              choice === option
+                ? 'border-primary bg-primary-soft'
+                : 'border-border bg-surface hover:bg-surface-2',
+            )}
+          >
+            <input
+              type="radio"
+              name="theme"
+              value={option}
+              checked={choice === option}
+              onChange={() => {
+                setChoice(option);
+                saveThemeChoice(option);
+              }}
+              className="accent-primary"
+            />
+            {t(`settings.theme.${option}`)}
+          </label>
+        ))}
+      </fieldset>
+    </Card>
   );
 }

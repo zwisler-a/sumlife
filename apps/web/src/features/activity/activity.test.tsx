@@ -149,6 +149,10 @@ describe('Heute: activity-adjusted target (INT-4)', () => {
       await waitFor(() =>
         expect(screen.getByTestId('kcal-remaining')).toHaveTextContent(remaining),
       );
+      // active kcal are shown on the summary in every setting; the ring marks the bonus part
+      expect(screen.getByTestId('summary-active-kcal')).toHaveTextContent('640 kcal');
+      if (label) expect(screen.getByTestId('ring-activity')).toBeInTheDocument();
+      else expect(screen.queryByTestId('ring-activity')).toBeNull();
       if (label) {
         expect(screen.getByTestId('activity-bonus')).toHaveTextContent(label);
         expect(screen.getByTestId('kcal-eaten')).toHaveTextContent(

@@ -16,7 +16,12 @@ import {
 } from '@sumlife/shared';
 import { t } from '../../i18n';
 import { Button, EmptyState, Input, Sheet, cn, useToast } from '../../components/ui';
-import { ADD_SHEET_TABS, useAddSheet, type AddSheetTab } from '../../app/AddSheetContext';
+import {
+  ADD_SHEET_TABS,
+  DEFAULT_ADD_SHEET_TAB,
+  useAddSheet,
+  type AddSheetTab,
+} from '../../app/AddSheetContext';
 import { useDataSession } from '../../data';
 import { BarcodeCode, BarcodePanel } from './BarcodePanel';
 import { QuantityForm, type QuantitySubmit } from './QuantityForm';
@@ -72,7 +77,7 @@ export function AddSheet() {
     <Sheet open={isOpen} onClose={close} title={t('addSheet.title')}>
       {/* The sheet unmounts its content when closed, so each opening starts fresh. */}
       <AddSheetContent
-        initialTab={request.tab ?? 'recent'}
+        initialTab={request.tab ?? DEFAULT_ADD_SHEET_TAB}
         date={date}
         initialAiItemId={request.aiItemId}
         onDone={close}

@@ -2,20 +2,21 @@
 
 /*
  * Design tokens. Components use the Tailwind utilities generated from @theme below
- * (bg-surface, text-fg, text-muted, bg-primary, border-border, …). Values are CSS variables
- * so light/dark switch via prefers-color-scheme without class juggling.
+ * (bg-surface, text-fg, text-muted, bg-primary, border-border, …). Values are CSS variables;
+ * light is the default, dark applies via data-theme="dark" on <html>, set by app/theme.ts from
+ * the user's choice (Hell / Dunkel / Wie System) (ADR-0073).
  */
 :root {
-  color-scheme: light dark;
-  --sl-bg: #f7f8f5;
+  color-scheme: light;
+  --sl-bg: #f4f6f8;
   --sl-surface: #ffffff;
-  --sl-surface-2: #eef1ec;
-  --sl-fg: #17201a;
-  --sl-muted: #5b665e;
-  --sl-border: #d7ddd5;
+  --sl-surface-2: #edf0f3;
+  --sl-fg: #1b2129;
+  --sl-muted: #5d6673;
+  --sl-border: #e0e4ea;
   --sl-primary: #15803d;
   --sl-primary-fg: #ffffff;
-  --sl-primary-soft: #dcfce7;
+  --sl-primary-soft: #e3f5e9;
   --sl-danger: #b91c1c;
   --sl-danger-fg: #ffffff;
   --sl-warning: #a16207;
@@ -24,30 +25,33 @@
   --sl-protein: #2563eb;
   --sl-carbs: #d97706;
   --sl-fat: #9333ea;
-  --sl-overlay: rgb(10 15 12 / 0.45);
+  --sl-activity: #e11d48;
+  --sl-activity-soft: #ffe4e8;
+  --sl-overlay: rgb(15 20 28 / 0.4);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --sl-bg: #0f1a13;
-    --sl-surface: #16241b;
-    --sl-surface-2: #1e3025;
-    --sl-fg: #e8efe9;
-    --sl-muted: #a3b1a7;
-    --sl-border: #2e4335;
-    --sl-primary: #4ade80;
-    --sl-primary-fg: #052e16;
-    --sl-primary-soft: #12432a;
-    --sl-danger: #f87171;
-    --sl-danger-fg: #2b0a0a;
-    --sl-warning: #facc15;
-    --sl-success: #4ade80;
-    --sl-focus: #93c5fd;
-    --sl-protein: #93c5fd;
-    --sl-carbs: #fbbf24;
-    --sl-fat: #d8b4fe;
-    --sl-overlay: rgb(0 0 0 / 0.6);
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --sl-bg: #111418;
+  --sl-surface: #1a1e24;
+  --sl-surface-2: #252a32;
+  --sl-fg: #e8eaed;
+  --sl-muted: #9ba4b0;
+  --sl-border: #313843;
+  --sl-primary: #4ade80;
+  --sl-primary-fg: #052e16;
+  --sl-primary-soft: #173524;
+  --sl-danger: #f87171;
+  --sl-danger-fg: #2b0a0a;
+  --sl-warning: #facc15;
+  --sl-success: #4ade80;
+  --sl-focus: #93c5fd;
+  --sl-protein: #60a5fa;
+  --sl-carbs: #fbbf24;
+  --sl-fat: #c084fc;
+  --sl-activity: #fb7185;
+  --sl-activity-soft: #4a1d28;
+  --sl-overlay: rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
@@ -68,6 +72,8 @@
   --color-protein: var(--sl-protein);
   --color-carbs: var(--sl-carbs);
   --color-fat: var(--sl-fat);
+  --color-activity: var(--sl-activity);
+  --color-activity-soft: var(--sl-activity-soft);
   --color-overlay: var(--sl-overlay);
   --radius-card: 1rem;
   --spacing-tap: 2.75rem; /* 44 px minimum tap target */

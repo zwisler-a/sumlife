@@ -44,10 +44,8 @@ export default function TodayPage() {
   const summary = useMemo(() => daySummary(entries ?? [], target), [entries, target]);
   const list = useMemo(() => chronologicalEntries(entries ?? []), [entries]);
   const numbers = useNumbersVisible();
-  const quality = useMemo(
-    () => (numbers ? [] : dayQuality(entries ?? [], target)),
-    [numbers, entries, target],
-  );
+  // tips are shown in both modes; with numbers they sit below the entries (ADR-0073)
+  const quality = useMemo(() => dayQuality(entries ?? [], target), [entries, target]);
   const [editing, setEditing] = useState<LogEntryRecord | null>(null);
   const [copy, setCopy] = useState<CopyRequest | null>(null);
   const [template, setTemplate] = useState<LogEntryRecord[] | null>(null);
@@ -65,6 +63,8 @@ export default function TodayPage() {
         <DaySummaryCard
           summary={summary}
           hasTarget={target !== undefined}
+          activeKcal={adjusted.activity?.day?.active_kcal ?? 0}
+          bonus={adjusted.bonus}
           note={
             adjusted.bonus > 0 && (
               <ActivityBonusNote bonus={adjusted.bonus} adjust={adjusted.adjust} />
@@ -87,6 +87,9 @@ export default function TodayPage() {
           onCopy={(selected) => setCopy({ fromDate: date, entries: selected, selection: true })}
           onSaveTemplate={setTemplate}
         />
+      )}
+      {numbers && list.length > 0 && (
+        <QualityFeedback title={t('today.tipsTitle')} items={quality} testId="day-tips" />
       )}
       <ActivityCard activity={adjusted.activity} numbers={numbers} />
       {numbers && <DayMicros totals={summary.totals} fibreTarget={target?.fibre_g} />}

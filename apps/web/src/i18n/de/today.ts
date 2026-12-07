@@ -11,6 +11,11 @@ export const today = {
   summaryTitle: 'Tagesbilanz',
   kcalRemaining: 'übrig',
   kcalOver: 'zu viel',
+  stats: {
+    target: 'Ziel',
+    active: 'Aktiv verbrannt',
+  },
+  tipsTitle: 'Tipps für deinen Tag',
   eatenOfTarget: '{eaten} von {target} kcal gegessen',
   eatenNoTarget: '{eaten} kcal gegessen',
   noTarget: 'Für diesen Tag ist noch kein Ziel festgelegt.',

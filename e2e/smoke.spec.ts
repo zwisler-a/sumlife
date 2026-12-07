@@ -25,11 +25,11 @@ test.describe('app shell', () => {
     await nav.getByRole('button', { name: 'Hinzufügen' }).click();
     const sheet = page.getByRole('dialog', { name: 'Hinzufügen' });
     await expect(sheet.getByRole('tab')).toHaveText([
-      'Zuletzt',
-      'Suche',
-      'Barcode',
-      'Foto',
       'Text',
+      'Foto',
+      'Suche',
+      'Zuletzt',
+      'Barcode',
     ]);
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();

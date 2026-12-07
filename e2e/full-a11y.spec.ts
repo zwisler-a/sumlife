@@ -350,7 +350,7 @@ test.describe('font scaling 200 %', () => {
       .click();
     const sheet = page.getByRole('dialog', { name: 'Hinzufügen' });
     const tablist = sheet.getByRole('tablist', { name: 'Eingabeart' });
-    const names = ['Zuletzt', 'Suche', 'Barcode', 'Foto', 'Text'];
+    const names = ['Text', 'Foto', 'Suche', 'Zuletzt', 'Barcode'];
 
     // at 100 % all five chips sit on one row, none cut off at the right edge
     for (const name of names) {

@@ -5,6 +5,9 @@ import './app/theme.css';
 import { AppProviders } from './app/providers';
 import { createAppRouter } from './app/router';
 import { registerServiceWorker } from './app/pwa';
+import { initTheme } from './app/theme';
+
+initTheme();
 
 const router = createAppRouter();
 
