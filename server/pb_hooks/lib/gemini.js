@@ -43,6 +43,7 @@ const TIMEOUT_SECONDS = 60;
 const MAX_ATTEMPTS = 3;
 /** sendGenerate with a deadline: no attempt with less time than this. */
 const MIN_ATTEMPT_SECONDS = 8;
+const TIMEOUT_RE = /deadline exceeded|timeout|timed out/i;
 /** Extra attempts when the model answers with JSON that fails validation. */
 const MAX_INVALID_OUTPUT_RETRIES = 1;
 const DEFAULT_RETRY_BASE_MS = 1000;
@@ -680,6 +681,9 @@ function sendGenerate(request, deps) {
       res = deps.send(attempt);
     } catch (err) {
       detail = 'network: ' + (err && err.message ? err.message : String(err));
+      // with a time budget, a timed-out call is not retried: the retry would get even less time
+      // than the call that was already too slow (ADR-0078)
+      if (deps.deadline && TIMEOUT_RE.test(detail)) break;
     }
     const status = res ? res.statusCode : 0;
     if (status === 200) return { ok: true, json: res.json, attempts: attempts };

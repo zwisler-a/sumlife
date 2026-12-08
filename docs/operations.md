@@ -141,6 +141,8 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | `GEMINI_API_KEY` | empty | Google Gemini key for AI logging. Empty → mocked answers. |
 | `GEMINI_MODEL` | `gemini-3.6-flash` | Override the Flash model. If AI calls fail with `http 404: models/… is not found`, the model was retired — set a current one (ADR-0071). |
 | `GEMINI_THINKING_LEVEL` | `low` | How long Gemini 3.x thinks: `minimal` (3.6 only), `low`, `medium`, `high`. Higher is slower and may hit the 60 s timeout (`network: … context deadline exceeded`) (ADR-0072). |
+| `GEMINI_CHAT_THINKING_LEVEL` | `minimal` | Thinking level for the Assistent only. Falls back to `low` automatically if the model rejects `minimal` (ADR-0078). |
+| `GEMINI_CHAT_MODEL` | `GEMINI_MODEL` | Model for the Assistent only, e.g. a faster Flash-Lite model if chat answers are slow. |
 | `GEMINI_MOCK` | unset | `1` forces mocked AI answers (tests). |
 | `OFF_MOCK` | unset | `1` answers Open Food Facts lookups from recorded fixtures (tests only). |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | empty | Web Push keys (T13). Generate with `pnpm vapid`; empty → reminders off. See "Push notifications". |

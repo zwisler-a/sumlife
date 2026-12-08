@@ -16,8 +16,17 @@ const MAX_PROPOSALS = 5;
  * around 60–100 s; a late answer is worse than a short one (ADR-0077).
  */
 const CHAT_BUDGET_MS = 70000;
-/** Per-call HTTP timeout inside the budget. */
-const CHAT_CALL_TIMEOUT_SECONDS = 40;
+/**
+ * Per-call HTTP timeout inside the budget. A slow call gets most of the budget instead of being
+ * cut off and retried (ADR-0078).
+ */
+const CHAT_CALL_TIMEOUT_SECONDS = 55;
+/**
+ * The chat thinks less than photo/text analysis: it mostly picks tools and phrases results, and
+ * every round costs time. Models without "minimal" (400) fall back to "low" (ADR-0078).
+ */
+const DEFAULT_CHAT_THINKING_LEVEL = 'minimal';
+const FALLBACK_THINKING_LEVEL = 'low';
 /** Below this remaining time the model must answer without further tool calls. */
 const FINAL_ROUND_MS = 25000;
 const DAY_MS = 86400000;
@@ -804,7 +813,6 @@ function executeTool(name, args, ctx) {
 const FALLBACK_REPLY = 'Ich habe dir unten einen Vorschlag vorbereitet. Prüfe ihn und bestätige.';
 
 function buildChatRequestBody(contents, context, mode) {
-  const gemini = lib('gemini.js');
   return {
     systemInstruction: { parts: [{ text: buildSystemPrompt(context) }] },
     contents: contents,
@@ -813,7 +821,7 @@ function buildChatRequestBody(contents, context, mode) {
     toolConfig: { functionCallingConfig: { mode: mode || 'AUTO' } },
     generationConfig: {
       maxOutputTokens: 8192,
-      thinkingConfig: { thinkingLevel: context.thinkingLevel || gemini.DEFAULT_THINKING_LEVEL },
+      thinkingConfig: { thinkingLevel: context.thinkingLevel || DEFAULT_CHAT_THINKING_LEVEL },
     },
   };
 }
@@ -850,29 +858,55 @@ function runChat(input, deps, ctx) {
   const deadline = now() + (deps.budgetMs || CHAT_BUDGET_MS);
   const sendDeps = Object.assign({}, deps, { now: now, deadline: deadline });
   /** Proposals already made survive a late failure: the user still gets them to confirm. */
-  const partial = (failed) =>
+  let thinkingLevel = input.thinkingLevel || DEFAULT_CHAT_THINKING_LEVEL;
+  const partial = (failed, round) =>
     ctx.proposals.length > 0
       ? {
           ok: true,
           reply: FALLBACK_REPLY,
           proposals: ctx.proposals,
           attempts: attempts,
-          rounds: -1,
+          rounds: round,
+          thinkingLevel: thinkingLevel,
           detail: failed.detail,
         }
-      : { ok: false, error: failed.error, detail: failed.detail, attempts: attempts };
+      : {
+          ok: false,
+          error: failed.error,
+          detail: failed.detail,
+          attempts: attempts,
+          rounds: round,
+          thinkingLevel: thinkingLevel,
+        };
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const final = round === MAX_TOOL_ROUNDS || deadline - now() < FINAL_ROUND_MS;
     const request = {
       url: base + '/models/' + encodeURIComponent(model) + ':generateContent',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': deps.apiKey || '' },
-      body: JSON.stringify(buildChatRequestBody(contents, input, final ? 'NONE' : 'AUTO')),
+      body: JSON.stringify(
+        buildChatRequestBody(
+          contents,
+          Object.assign({}, input, { thinkingLevel: thinkingLevel }),
+          final ? 'NONE' : 'AUTO',
+        ),
+      ),
       timeout: CHAT_CALL_TIMEOUT_SECONDS,
     };
     const sent = gemini.sendGenerate(request, sendDeps);
     attempts += sent.attempts;
-    if (!sent.ok) return partial(sent);
+    if (
+      !sent.ok &&
+      sent.error.code === 'rejected' &&
+      thinkingLevel !== FALLBACK_THINKING_LEVEL &&
+      /thinking/i.test(String(sent.detail || ''))
+    ) {
+      // this model does not know the level: same round again with "low"
+      thinkingLevel = FALLBACK_THINKING_LEVEL;
+      round -= 1;
+      continue;
+    }
+    if (!sent.ok) return partial(sent, round);
     const json = sent.json || {};
     if (json.promptFeedback && json.promptFeedback.blockReason) {
       return { ok: false, error: gemini.aiError('blocked'), detail: 'blocked', attempts: attempts };
@@ -912,6 +946,7 @@ function runChat(input, deps, ctx) {
       return {
         ok: true,
         reply: text || FALLBACK_REPLY,
+        thinkingLevel: thinkingLevel,
         proposals: ctx.proposals,
         attempts: attempts,
         rounds: round,
@@ -1289,7 +1324,7 @@ function handleChatRequest(e) {
     today: input.today,
     time: time,
     noNumbers: !!(profile && (profile.no_numbers || profile.show_calories === false)),
-    thinkingLevel: $os.getenv('GEMINI_THINKING_LEVEL') || gemini.DEFAULT_THINKING_LEVEL,
+    thinkingLevel: $os.getenv('GEMINI_CHAT_THINKING_LEVEL') || DEFAULT_CHAT_THINKING_LEVEL,
   };
   const mock = config.geminiMockEnabled();
   const deps = mock
@@ -1300,7 +1335,8 @@ function handleChatRequest(e) {
       }
     : {
         apiKey: $os.getenv('GEMINI_API_KEY'),
-        model: $os.getenv('GEMINI_MODEL') || gemini.DEFAULT_MODEL,
+        model:
+          $os.getenv('GEMINI_CHAT_MODEL') || $os.getenv('GEMINI_MODEL') || gemini.DEFAULT_MODEL,
         apiBase: $os.getenv('GEMINI_API_BASE') || gemini.DEFAULT_API_BASE,
         send: function (req) {
           return $http.send(req);
@@ -1325,6 +1361,12 @@ function handleChatRequest(e) {
         result.detail,
         'attempts',
         result.attempts,
+        'round',
+        result.rounds,
+        'ms',
+        Date.now() - started,
+        'thinking',
+        result.thinkingLevel,
       );
     return sendChatError(
       e,
@@ -1346,6 +1388,8 @@ function handleChatRequest(e) {
       result.attempts,
       'detail',
       result.detail || '',
+      'thinking',
+      result.thinkingLevel,
     );
   return e.json(200, { reply: result.reply, proposals: result.proposals });
 }
@@ -1356,6 +1400,7 @@ module.exports = {
   MAX_TOOL_ROUNDS,
   MAX_RANGE_DAYS,
   CHAT_BUDGET_MS,
+  DEFAULT_CHAT_THINKING_LEVEL,
   FINAL_ROUND_MS,
   ERRORS,
   validateChatRequest,

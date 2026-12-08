@@ -644,7 +644,7 @@ describe('runChat (function calling)', () => {
     const r = chat.runChat(input('Wie war meine Woche?'), deps, makeCtx());
     expect(r).toMatchObject({ ok: true, reply: 'Kurz und knapp.' });
     const timeouts = sent.map((q) => (q as Req & { timeout: number }).timeout);
-    expect(timeouts[0]).toBeLessThanOrEqual(40);
+    expect(timeouts[0]).toBeLessThanOrEqual(55);
     expect(timeouts[1]).toBeLessThanOrEqual((chat.CHAT_BUDGET_MS - 30_000) / 1000);
     // 40 s left: tools are still allowed
     const mode = (q: Req) =>
@@ -682,7 +682,51 @@ describe('runChat (function calling)', () => {
     const failed = chat.runChat(input('x'), slow as never, makeCtx());
     expect(failed).toMatchObject({ ok: false, error: { code: 'unavailable' } });
     expect(clock).toBeLessThanOrEqual(chat.CHAT_BUDGET_MS);
-    expect(calls).toBe(2);
+    // a timed-out call is not retried: the retry would only get the rest of the budget
+    expect(calls).toBe(1);
+    expect(failed).toMatchObject({ detail: expect.stringContaining('deadline exceeded') });
+
+    // quick server errors are still retried
+    const flaky = scripted([{ statusCode: 503, headers: {}, json: {} }, text('Da bin ich.')]);
+    expect(chat.runChat(input('x'), flaky.deps, makeCtx())).toMatchObject({
+      ok: true,
+      reply: 'Da bin ich.',
+      attempts: 2,
+    });
+  });
+
+  it('thinks "minimal" and falls back to "low" when the model does not support it', () => {
+    const level = (q: Req) =>
+      (JSON.parse(q.body) as { generationConfig: { thinkingConfig: { thinkingLevel: string } } })
+        .generationConfig.thinkingConfig.thinkingLevel;
+    const ok = scripted([text('Hallo!')]);
+    chat.runChat(input('Hi'), ok.deps, makeCtx());
+    expect(ok.requests.map(level)).toEqual(['minimal']);
+
+    const unsupported = scripted([
+      {
+        statusCode: 400,
+        headers: {},
+        json: { error: { message: 'Thinking level MINIMAL is not supported for this model.' } },
+      },
+      text('Hallo!'),
+    ]);
+    expect(chat.runChat(input('Hi'), unsupported.deps, makeCtx())).toMatchObject({
+      ok: true,
+      reply: 'Hallo!',
+      thinkingLevel: 'low',
+    });
+    expect(unsupported.requests.map(level)).toEqual(['minimal', 'low']);
+
+    // other 400s are not retried
+    const bad = scripted([
+      { statusCode: 400, headers: {}, json: { error: { message: 'Invalid argument' } } },
+    ]);
+    expect(chat.runChat(input('Hi'), bad.deps, makeCtx())).toMatchObject({
+      ok: false,
+      error: { code: 'rejected' },
+    });
+    expect(bad.requests).toHaveLength(1);
   });
 
   it('returns proposals already made when a later call fails', () => {
