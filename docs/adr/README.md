@@ -82,3 +82,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0076](0076-chat-assistant.md) | Chat assistant: Gemini function calling over read-only tools, proposals saved by the client after confirmation, history only in sessionStorage | Accepted | POST-BUILD |
 | [0077](0077-chat-time-budget-more-actions-quieter-ui.md) | Chat: 70 s time budget, forced final answer, weight/recipe-portion/delete/update proposals; quieter sync dot and calmer Heute/Fortschritt layout | Accepted | POST-BUILD |
 | [0078](0078-chat-minimal-thinking-no-timeout-retry.md) | Chat thinks "minimal" (fallback "low"), no retry after a timeout, 55 s per call, GEMINI_CHAT_MODEL | Accepted | POST-BUILD |
+| [0079](0079-chat-snapshot-one-call.md) | Chat: current data in the system prompt, no extra model round after accepted proposals, per-call timings in logs | Accepted | POST-BUILD |

@@ -129,7 +129,7 @@ function buildSystemPrompt(context) {
       (context.time ? ', ' + context.time + ' Uhr' : '') +
       '. Rechne relative Angaben wie „gestern“ oder „letzte Woche“ selbst in Daten um ' +
       '(Wochen beginnen am Montag).',
-    'Lies Daten immer mit den Werkzeugen, statt zu raten. Erfinde keine Einträge, Werte oder ' +
+    'Nimm Daten aus den mitgeschickten aktuellen Daten oder lies sie mit den Werkzeugen, statt zu raten. Erfinde keine Einträge, Werte oder ' +
       'Trainings. Wenn Daten fehlen, sag das.',
     'Einträge: Wenn die Person etwas gegessen hat oder eintragen möchte, rufe ' +
       'propose_log_entries auf (eine Position pro Lebensmittel, Menge in Gramm bzw. ml, ' +
@@ -157,6 +157,19 @@ function buildSystemPrompt(context) {
     'Formatierung: einfache Absätze, Listen mit „- “, **fett** nur sparsam. Keine Tabellen, ' +
       'keine Überschriften.',
   ];
+  lines.push(
+    'Vorschläge: Wenn du ein propose_-Werkzeug aufrufst, schreib deine Antwort (bei Rezepten mit ' +
+      'kurzer Zubereitung) im selben Schritt als Text dazu. Danach bekommst du keine weitere Runde.',
+  );
+  if (context.snapshot) {
+    lines.push(
+      'Aktuelle Daten der Person (JSON, gerade gelesen). Beantworte Fragen zu heute, den letzten ' +
+        '7 Tagen, Aktivität, Gewicht, Profil und Rezepten direkt damit, ohne Werkzeuge. Nutze ' +
+        'Werkzeuge nur für andere Tage oder Zeiträume, die Lebensmittelsuche und Vorschläge. ' +
+        'Einträge von heute (mit id) stehen unter heute.entries.\n' +
+        JSON.stringify(context.snapshot),
+    );
+  }
   if (context.noNumbers) {
     lines.push(
       'WICHTIG: Die Person hat „Keine Zahlen“ eingestellt. Nenne keine Kalorien, Nährwerte, ' +
@@ -812,6 +825,113 @@ function executeTool(name, args, ctx) {
 
 const FALLBACK_REPLY = 'Ich habe dir unten einen Vorschlag vorbereitet. Prüfe ihn und bestätige.';
 
+function fmtDe(v) {
+  return String(Math.round(num(v) * 10) / 10).replace('.', ',');
+}
+
+/** A short German answer for proposals when the model wrote none. */
+function proposalReply(proposals, noNumbers) {
+  if (!proposals || proposals.length === 0) return FALLBACK_REPLY;
+  const lines = proposals.map((p) => {
+    switch (p.type) {
+      case 'log':
+        return (
+          'Ich habe ' +
+          p.items.length +
+          ' Lebensmittel für ' +
+          p.time +
+          ' Uhr vorbereitet. Prüfe die Mengen und trag sie ein.'
+        );
+      case 'recipe':
+        return (
+          'Hier ist mein Vorschlag für „' +
+          p.name +
+          '“ (' +
+          p.servings +
+          (p.servings === 1 ? ' Portion' : ' Portionen') +
+          '). Speichere das Rezept unten, wenn es dir gefällt.'
+        );
+      case 'weight':
+        return noNumbers
+          ? 'Ich habe dein Gewicht zum Eintragen vorbereitet.'
+          : 'Ich habe ' + fmtDe(p.weight_kg) + ' kg zum Eintragen vorbereitet.';
+      case 'recipe_portion':
+        return 'Ich habe ' + fmtDe(p.servings) + ' × ' + p.recipe_name + ' vorbereitet.';
+      case 'delete':
+        return 'Soll ich ' + p.entries.map((e) => e.name).join(', ') + ' löschen?';
+      case 'update':
+        return 'Ich habe die neuen Mengen vorbereitet.';
+      default:
+        return FALLBACK_REPLY;
+    }
+  });
+  return lines.join(' ') + ' Bestätige unten.';
+}
+
+/**
+ * The data most questions need, read before the first model call and put into the system
+ * prompt, so a typical question needs one model call instead of two or three (ADR-0079).
+ * Each part is optional: a failing loader just leaves it out.
+ */
+function buildSnapshot(ctx) {
+  const part = (fn) => {
+    try {
+      return fn();
+    } catch {
+      return undefined;
+    }
+  };
+  const today = ctx.today;
+  const week = { from_date: addDays(today, -6), to_date: today };
+  const nutrition = part(() => {
+    const r = TOOLS.get_nutrition_summary(week, ctx);
+    return {
+      from_date: r.from_date,
+      to_date: r.to_date,
+      days_with_entries: r.days_with_entries,
+      average_per_logged_day: r.average_per_logged_day,
+      days: r.days.map((d) => ({
+        date: d.date,
+        entries: d.entries,
+        kcal: d.kcal,
+        protein_g: d.protein_g,
+        carbs_g: d.carbs_g,
+        fat_g: d.fat_g,
+        target_kcal: d.target_kcal,
+      })),
+    };
+  });
+  const activity = part(() => {
+    const r = TOOLS.get_activity(week, ctx);
+    return { days: r.days, workouts: r.workouts, totals: r.totals };
+  });
+  const weight = part(() => {
+    const r = TOOLS.get_weight({ from_date: addDays(today, -29), to_date: today }, ctx);
+    const m = r.measurements;
+    return {
+      latest: m.length ? m[m.length - 1] : null,
+      change_kg_30_days: r.change_kg === undefined ? null : r.change_kg,
+      measurements_30_days: m.length,
+    };
+  });
+  const recipes = part(() =>
+    TOOLS.list_recipes({}, ctx).recipes.map((r) => ({
+      id: r.id,
+      name: r.name,
+      servings: r.servings,
+      kcal_per_serving: r.per_serving.kcal,
+    })),
+  );
+  return {
+    heute: part(() => TOOLS.get_day({ date: today }, ctx)),
+    letzte_7_tage: nutrition,
+    aktivitaet_7_tage: activity,
+    gewicht: weight,
+    profil: part(() => TOOLS.get_profile({}, ctx)),
+    rezepte: recipes,
+  };
+}
+
 function buildChatRequestBody(contents, context, mode) {
   return {
     systemInstruction: { parts: [{ text: buildSystemPrompt(context) }] },
@@ -868,6 +988,7 @@ function runChat(input, deps, ctx) {
           attempts: attempts,
           rounds: round,
           thinkingLevel: thinkingLevel,
+          timings: timings,
           detail: failed.detail,
         }
       : {
@@ -877,9 +998,12 @@ function runChat(input, deps, ctx) {
           attempts: attempts,
           rounds: round,
           thinkingLevel: thinkingLevel,
+          timings: timings,
         };
+  const timings = [];
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const final = round === MAX_TOOL_ROUNDS || deadline - now() < FINAL_ROUND_MS;
+    const callStarted = now();
     const request = {
       url: base + '/models/' + encodeURIComponent(model) + ':generateContent',
       method: 'POST',
@@ -895,6 +1019,7 @@ function runChat(input, deps, ctx) {
     };
     const sent = gemini.sendGenerate(request, sendDeps);
     attempts += sent.attempts;
+    timings.push(now() - callStarted);
     if (
       !sent.ok &&
       sent.error.code === 'rejected' &&
@@ -945,8 +1070,9 @@ function runChat(input, deps, ctx) {
       }
       return {
         ok: true,
-        reply: text || FALLBACK_REPLY,
+        reply: text || proposalReply(ctx.proposals, input.noNumbers),
         thinkingLevel: thinkingLevel,
+        timings: timings,
         proposals: ctx.proposals,
         attempts: attempts,
         rounds: round,
@@ -954,13 +1080,25 @@ function runChat(input, deps, ctx) {
     }
     // keep the model turn as sent (Gemini 3 needs its thought signatures back)
     contents.push({ role: 'model', parts: content.parts });
+    const results = calls.map((p) => executeTool(p.functionCall.name, p.functionCall.args, ctx));
+    // only proposals, all accepted: the cards say what happens next, so no extra (slow) model
+    // round just to phrase the answer (ADR-0079)
+    const onlyProposals = calls.every((p) => /^propose_/.test(p.functionCall.name));
+    if (onlyProposals && results.every((r) => !(r && r.error))) {
+      return {
+        ok: true,
+        reply: candidateText(content) || proposalReply(ctx.proposals, input.noNumbers),
+        thinkingLevel: thinkingLevel,
+        timings: timings,
+        proposals: ctx.proposals,
+        attempts: attempts,
+        rounds: round + 1,
+      };
+    }
     contents.push({
       role: 'user',
-      parts: calls.map((p) => {
-        const response = {
-          name: p.functionCall.name,
-          response: { result: executeTool(p.functionCall.name, p.functionCall.args, ctx) },
-        };
+      parts: calls.map((p, i) => {
+        const response = { name: p.functionCall.name, response: { result: results[i] } };
         if (p.functionCall.id) response.id = p.functionCall.id;
         return { functionResponse: response };
       }),
@@ -1320,6 +1458,7 @@ function handleChatRequest(e) {
     matchItems: (items) => gemini.matchCatalog($app, e.auth.id, items),
   };
   const chatInput = {
+    snapshot: buildSnapshot(ctx),
     messages: input.messages,
     today: input.today,
     time: time,
@@ -1367,6 +1506,8 @@ function handleChatRequest(e) {
         Date.now() - started,
         'thinking',
         result.thinkingLevel,
+        'timings',
+        (result.timings || []).join(','),
       );
     return sendChatError(
       e,
@@ -1390,6 +1531,8 @@ function handleChatRequest(e) {
       result.detail || '',
       'thinking',
       result.thinkingLevel,
+      'timings',
+      (result.timings || []).join(','),
     );
   return e.json(200, { reply: result.reply, proposals: result.proposals });
 }
@@ -1404,6 +1547,8 @@ module.exports = {
   FINAL_ROUND_MS,
   ERRORS,
   validateChatRequest,
+  buildSnapshot,
+  proposalReply,
   buildSystemPrompt,
   toolDeclarations,
   rangeArgs,

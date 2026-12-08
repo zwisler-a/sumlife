@@ -25,6 +25,8 @@ type ChatLib = {
   CHAT_BUDGET_MS: number;
   FINAL_ROUND_MS: number;
   validateChatRequest(body: unknown): { ok: true; value: Json } | { ok: false; code: string };
+  buildSnapshot(ctx: Ctx): unknown;
+  proposalReply(proposals: Proposal[], noNumbers: boolean): string;
   buildSystemPrompt(c: { today: string; time?: string; noNumbers?: boolean }): string;
   toolDeclarations(): { name: string }[];
   rangeArgs(args: Json, today: string, max: number): { from: string; to: string; note: string };
@@ -729,11 +731,97 @@ describe('runChat (function calling)', () => {
     expect(bad.requests).toHaveLength(1);
   });
 
-  it('returns proposals already made when a later call fails', () => {
-    const t = scripted([
-      call('propose_weight', { weight_kg: 80.2 }),
-      { statusCode: 503, headers: {}, json: {} },
+  it('finishes right after accepted proposals, without another model round', () => {
+    const withText = call('propose_weight', { weight_kg: 80.2 });
+    (
+      withText.json as { candidates: { content: { parts: Json[] } }[] }
+    ).candidates[0]!.content.parts.unshift({ text: 'Gut gemacht! Prüfe den Wert unten.' });
+    const t = scripted([withText]);
+    expect(chat.runChat(input('Ich wiege 80,2'), t.deps, makeCtx())).toMatchObject({
+      ok: true,
+      reply: 'Gut gemacht! Prüfe den Wert unten.',
+      proposals: [{ type: 'weight', weight_kg: 80.2 }],
+      rounds: 1,
+    });
+    expect(t.requests).toHaveLength(1);
+
+    // without text the answer is written from the proposals
+    const bare = scripted([call('propose_weight', { weight_kg: 80.2 })]);
+    expect(chat.runChat(input('x'), bare.deps, makeCtx())).toMatchObject({
+      ok: true,
+      reply: 'Ich habe 80,2 kg zum Eintragen vorbereitet. Bestätige unten.',
+    });
+
+    // a rejected proposal goes back to the model so it can fix it
+    const retry = scripted([
+      call('propose_weight', { weight_kg: 5 }),
+      text('Das Gewicht ist unplausibel.'),
     ]);
+    expect(chat.runChat(input('x'), retry.deps, makeCtx())).toMatchObject({
+      ok: true,
+      reply: 'Das Gewicht ist unplausibel.',
+      proposals: [],
+    });
+    expect(retry.requests).toHaveLength(2);
+  });
+
+  it('writes a German answer for every kind of proposal', () => {
+    expect(
+      chat.proposalReply(
+        [
+          { type: 'recipe', name: 'Dal', servings: 2, items: [] },
+          { type: 'delete', date: TODAY, entries: [{ name: 'Kuchen' }, { name: 'Tee' }] },
+        ] as never,
+        false,
+      ),
+    ).toBe(
+      'Hier ist mein Vorschlag für „Dal“ (2 Portionen). Speichere das Rezept unten, wenn es dir gefällt. Soll ich Kuchen, Tee löschen? Bestätige unten.',
+    );
+    expect(
+      chat.proposalReply(
+        [{ type: 'weight', weight_kg: 80, date: TODAY, time: '07:00' }] as never,
+        true,
+      ),
+    ).not.toMatch(/\d/);
+  });
+
+  it('sends the current data along, so most questions need one call', () => {
+    const snapshot = chat.buildSnapshot(makeCtx()) as Record<string, Json>;
+    expect(Object.keys(snapshot)).toEqual([
+      'heute',
+      'letzte_7_tage',
+      'aktivitaet_7_tage',
+      'gewicht',
+      'profil',
+      'rezepte',
+    ]);
+    expect((snapshot.heute!.entries as Json[]).map((e) => e.id)).toEqual(['e-quark']);
+    expect(snapshot.letzte_7_tage).toMatchObject({ days_with_entries: 2 });
+    expect(snapshot.gewicht).toMatchObject({ latest: { weight_kg: 79.6 } });
+    expect(snapshot.rezepte).toEqual([
+      { id: 'r-chili', name: 'Chili', servings: 4, kcal_per_serving: 520 },
+    ]);
+    const prompt = chat.buildSystemPrompt({ today: TODAY, snapshot } as never);
+    expect(prompt).toContain('"id":"e-quark"');
+    expect(prompt).toContain('ohne Werkzeuge');
+
+    // a broken loader only drops its part
+    const ctx = makeCtx();
+    ctx.load.recipes = () => {
+      throw new Error('db');
+    };
+    const partial = chat.buildSnapshot(ctx) as Record<string, unknown>;
+    expect(partial.rezepte).toBeUndefined();
+    expect(partial.heute).toBeDefined();
+  });
+
+  it('returns proposals already made when a later call fails', () => {
+    // a proposal together with a read tool: the loop continues, then the API fails
+    const both = call('propose_weight', { weight_kg: 80.2 });
+    (
+      both.json as { candidates: { content: { parts: Json[] } }[] }
+    ).candidates[0]!.content.parts.push({ functionCall: { name: 'get_profile', args: {} } });
+    const t = scripted([both, { statusCode: 503, headers: {}, json: {} }]);
     const r = chat.runChat(input('Ich wiege 80,2'), t.deps, makeCtx());
     expect(r).toMatchObject({ ok: true, proposals: [{ type: 'weight', weight_kg: 80.2 }] });
     expect(r.ok && r.reply).toMatch(/Vorschlag/);
