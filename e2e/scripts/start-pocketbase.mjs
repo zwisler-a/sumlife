@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateVapidKeys } from '../../scripts/vapid.mjs';
+import { startMockPushy } from './mock-pushy.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const serverDir = join(root, 'server');
@@ -53,6 +54,13 @@ if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
   env.VAPID_SUBJECT = 'mailto:e2e@sumlife.invalid';
 }
 env.PUSH_ALLOW_HTTP = '1';
+// Pushy channel: a local mock Pushy server on SUMLIFE_PORT_BASE + 3 (e2e/scripts/mock-pushy.mjs)
+// unless PUSHY_URL is given. Tests read what it received from GET /messages.
+let mockPushy = null;
+if (!env.PUSHY_URL) {
+  mockPushy = await startMockPushy(port + 3);
+  env.PUSHY_URL = mockPushy.url;
+}
 // T16: recipe import tests serve their pages from a local HTTP server (127.0.0.1).
 env.RECIPE_IMPORT_ALLOW_PRIVATE = '1';
 const quiet = process.env.E2E_PB_LOG === '1' ? 'inherit' : 'ignore';
@@ -112,5 +120,6 @@ const stop = (signal) => {
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => stop(signal));
 child.on('exit', (code) => {
   cleanup();
+  void mockPushy?.close();
   process.exit(stopping ? 0 : (code ?? 1));
 });

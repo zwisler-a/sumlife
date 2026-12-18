@@ -1,5 +1,5 @@
-// Web Push delivery for the PocketBase JSVM (T13): subscriptions, the per-minute schedule run and
-// sending one message. Crypto lives in pushCrypto.js, schedule logic in pushSchedule.js, texts in
+// Web Push delivery for the PocketBase JSVM (T13): subscriptions, the per-minute schedule run
+// (fans out to Web Push and Pushy, see pushy.js) and sending one message. Crypto lives in pushCrypto.js, schedule logic in pushSchedule.js, texts in
 // pushMessages.js. Load inside handlers with: const push = require(`${__hooks}/lib/push.js`);
 
 const ERRORS = {
@@ -8,6 +8,8 @@ const ERRORS = {
   invalid_endpoint: 'Ungültige Push-Adresse.',
   invalid_keys: 'Ungültige Schlüssel des Push-Abonnements.',
   invalid_tz: 'Unbekannte Zeitzone.',
+  no_channel:
+    'Mitteilungen sind auf diesem Server nicht eingerichtet (weder VAPID-Schlüssel noch Pushy).',
 };
 
 /** Push services answer these when a subscription no longer exists → delete it. */
@@ -162,6 +164,20 @@ function removeSubscription(app, userId, endpoint) {
 
 function plain(record) {
   return JSON.parse(JSON.stringify(record));
+}
+
+/**
+ * A JSON object field of a record. Read through getString, because hidden fields (users.pushy_*)
+ * are left out of the record's JSON form that plain() uses.
+ */
+function jsonMap(record, field) {
+  try {
+    const raw = record.getString(field);
+    const value = raw ? JSON.parse(raw) : null;
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
 }
 
 /**
@@ -321,95 +337,108 @@ function weeklyStats(app, owner, mondayDate, tz) {
 }
 
 /**
- * Changes a subscription's last_sent map inside a transaction (PocketBase serialises write
- * transactions, so this reads the latest committed value). `mutate(current)` edits the map in
- * place and returns its result. Returns that result, or null when the subscription is gone.
+ * Changes a `last_sent` map (push_subscriptions.last_sent or users.pushy_last_sent) inside a
+ * transaction (PocketBase serialises write transactions, so this reads the latest committed
+ * value). `mutate(current)` edits the map in place and returns its result. Returns that result,
+ * or null when the record is gone.
  */
-function updateLastSent(app, subscriptionId, mutate, today) {
+function updateLastSentField(app, collection, id, field, mutate, today) {
   const schedule = lib('pushSchedule');
   let result = null;
   app.runInTransaction((txApp) => {
     let fresh;
     try {
-      fresh = txApp.findRecordById('push_subscriptions', subscriptionId);
+      fresh = txApp.findRecordById(collection, id);
     } catch {
       return;
     }
-    const current = plain(fresh).last_sent || {};
+    const current = jsonMap(fresh, field);
     result = mutate(current);
-    fresh.set('last_sent', schedule.pruneLastSent(current, today, 14));
+    fresh.set(field, schedule.pruneLastSent(current, today, 14));
     txApp.save(fresh);
   });
   return result;
 }
 
-/**
- * One schedule run (cron every minute, or the superuser route with a fixed `nowMs`).
- * `owner` (optional) limits the run to one user's subscriptions (superuser route, tests).
- * Returns a report { subscriptions, sent: [{ subscription, key }], failed, removed }.
- */
-function runSchedule(app, nowMs, owner) {
-  const schedule = lib('pushSchedule');
+/** updateLastSentField for a push subscription. */
+function updateLastSent(app, subscriptionId, mutate, today) {
+  return updateLastSentField(app, 'push_subscriptions', subscriptionId, 'last_sent', mutate, today);
+}
+
+/** Marks the due items as sent for `date` unless another run did; returns the ones claimed. */
+function claimDue(due) {
+  return (current) => {
+    const mine = [];
+    for (const item of due) {
+      if (current[item.key] === item.date) continue;
+      current[item.key] = item.date;
+      mine.push(item);
+    }
+    return mine;
+  };
+}
+
+/** Undoes claims so the next run retries them. */
+function releaseClaims(release) {
+  return (current) => {
+    for (const item of release) {
+      if (current[item.key] === item.date) delete current[item.key];
+    }
+    return release;
+  };
+}
+
+/** Server errors / network failures are retried next minute; client errors will not heal. */
+function retryable(status) {
+  return status === 0 || status >= 500 || status === 429;
+}
+
+/** The message (pushMessages.js payload) for one due item. */
+function payloadFor(app, owner, item, tz) {
   const messages = lib('pushMessages');
-  const report = { subscriptions: 0, sent: [], failed: [], removed: 0, enabled: true };
-  const vapid = vapidConfig();
-  if (!vapid.enabled) {
-    report.enabled = false;
-    return report;
+  return item.kind === 'weekly'
+    ? messages.weeklySummary(weeklyStats(app, owner, item.date, tz))
+    : messages.logReminder(item.label, item.key.replace('reminder:', ''));
+}
+
+/** Enabled reminders of a user, cached per run. */
+function remindersOf(app, cache, owner) {
+  if (!cache[owner]) {
+    cache[owner] = findAll(app, 'reminders', 'owner = {:o} && enabled = true && deleted = false', {
+      o: owner,
+    }).map(plain);
   }
-  const clock = schedule.makeClock();
+  return cache[owner];
+}
+
+/** Web Push part of a schedule run: every subscription in its own time zone. */
+function runWebPush(app, nowMs, owner, vapid, clock, remindersCache, report) {
+  const schedule = lib('pushSchedule');
   const subs = owner
     ? findAll(app, 'push_subscriptions', 'owner = {:o}', { o: owner })
     : findAll(app, 'push_subscriptions', 'id != ""', {});
   report.subscriptions = subs.length;
-  const remindersByOwner = {};
 
   for (const sub of subs) {
     const owner = sub.getString('owner');
     const tz = sub.getString('tz') || 'UTC';
-    if (!remindersByOwner[owner]) {
-      remindersByOwner[owner] = findAll(
-        app,
-        'reminders',
-        'owner = {:o} && enabled = true && deleted = false',
-        { o: owner },
-      ).map(plain);
-    }
-    const input = {
+    const due = schedule.dueNotifications({
       nowMs: nowMs,
       tz: tz,
-      reminders: remindersByOwner[owner],
+      reminders: remindersOf(app, remindersCache, owner),
       lastSent: plain(sub).last_sent || {},
       clock: clock,
-    };
-    const due = schedule.dueNotifications(input);
+    });
     if (due.length === 0) continue;
 
     // Claim before sending: concurrent runs (cron + manual trigger) must not send twice.
     const today = clock(tz, nowMs).date;
-    const claimed = updateLastSent(
-      app,
-      sub.id,
-      (current) => {
-        const mine = [];
-        for (const item of due) {
-          if (current[item.key] === item.date) continue;
-          current[item.key] = item.date;
-          mine.push(item);
-        }
-        return mine;
-      },
-      today,
-    );
+    const claimed = updateLastSent(app, sub.id, claimDue(due), today);
     if (!claimed) continue; // subscription removed meanwhile
 
     const release = [];
     for (const item of claimed) {
-      const payload =
-        item.kind === 'weekly'
-          ? messages.weeklySummary(weeklyStats(app, owner, item.date, tz))
-          : messages.logReminder(item.label, item.key.replace('reminder:', ''));
-      const result = sendToSubscription(app, sub, payload, vapid, nowMs);
+      const result = sendToSubscription(app, sub, payloadFor(app, owner, item, tz), vapid, nowMs);
       if (result.gone) {
         report.removed++;
         break;
@@ -420,39 +449,154 @@ function runSchedule(app, nowMs, owner) {
       }
       report.failed.push({ subscription: sub.id, key: item.key, error: result.error });
       app.logger().warn('Push failed', 'subscription', sub.id, 'error', String(result.error));
-      // retry server errors / network failures next minute; client errors will not heal
-      if (result.status === 0 || result.status >= 500 || result.status === 429) release.push(item);
+      if (retryable(result.status)) release.push(item);
     }
-    if (release.length) {
-      updateLastSent(
+    if (release.length) updateLastSent(app, sub.id, releaseClaims(release), today);
+  }
+}
+
+/**
+ * Pushy part of a schedule run: every user with pushy_enabled, in the time zone stored with the
+ * settings. One user's failure (or exception) never stops the others; when Pushy is unreachable,
+ * the remaining users are skipped this minute (their reminders stay due for the next run).
+ */
+function runPushy(app, nowMs, owner, config, clock, remindersCache, report) {
+  const schedule = lib('pushSchedule');
+  const pushy = lib('pushy');
+  const filter = 'pushy_enabled = true && pushy_topic != ""';
+  const users = owner
+    ? findAll(app, 'users', 'id = {:o} && ' + filter, { o: owner })
+    : findAll(app, 'users', filter, {});
+  report.pushy.users = users.length;
+  const base = pushy.appUrl(app, '');
+  let unreachable = false;
+
+  for (const user of users) {
+    if (unreachable) break;
+    try {
+      const tz = user.getString('pushy_tz') || 'UTC';
+      const topic = user.getString('pushy_topic');
+      if (!pushy.isValidTopic(topic)) continue;
+      const due = schedule.dueNotifications({
+        nowMs: nowMs,
+        tz: tz,
+        reminders: remindersOf(app, remindersCache, user.id),
+        lastSent: jsonMap(user, 'pushy_last_sent'),
+        clock: clock,
+      });
+      if (due.length === 0) continue;
+
+      const today = clock(tz, nowMs).date;
+      const claimed = updateLastSentField(
         app,
-        sub.id,
-        (current) => {
-          for (const item of release) {
-            if (current[item.key] === item.date) delete current[item.key];
-          }
-          return release;
-        },
+        'users',
+        user.id,
+        'pushy_last_sent',
+        claimDue(due),
         today,
       );
+      if (!claimed) continue; // user deleted meanwhile
+
+      const release = [];
+      for (const item of claimed) {
+        if (unreachable) {
+          release.push(item);
+          continue;
+        }
+        const payload = payloadFor(app, user.id, item, tz);
+        const kind = item.kind === 'weekly' ? 'weekly' : 'reminder';
+        const result = pushy.send(config.url, pushy.buildNotification(topic, payload, kind, base));
+        if (result.ok) {
+          report.pushy.sent.push({ user: user.id, key: item.key });
+          continue;
+        }
+        report.pushy.failed.push({ user: user.id, key: item.key, error: result.error });
+        app.logger().warn('Pushy failed', 'user', user.id, 'error', String(result.error));
+        if (retryable(result.status)) release.push(item);
+        if (result.status === 0) unreachable = true;
+      }
+      if (release.length) {
+        updateLastSentField(
+          app,
+          'users',
+          user.id,
+          'pushy_last_sent',
+          releaseClaims(release),
+          today,
+        );
+      }
+    } catch (err) {
+      report.pushy.failed.push({ user: user.id, key: '', error: 'run: ' + err });
+      app.logger().warn('Pushy run failed', 'user', user.id, 'error', String(err));
     }
   }
+}
+
+/**
+ * One schedule run (cron every minute, or the superuser route with a fixed `nowMs`): sends what
+ * is due to every enabled channel — Web Push subscriptions (VAPID keys set) and Pushy (PUSHY_URL
+ * set, user opted in). `owner` (optional) limits the run to one user (superuser route, tests).
+ * Returns a report { enabled, subscriptions, sent: [{ subscription, key }], failed, removed,
+ * pushy: { enabled, users, sent: [{ user, key }], failed } }.
+ */
+function runSchedule(app, nowMs, owner) {
+  const schedule = lib('pushSchedule');
+  const vapid = vapidConfig();
+  const pushyConfig = lib('pushy').pushyConfig();
+  const report = {
+    subscriptions: 0,
+    sent: [],
+    failed: [],
+    removed: 0,
+    enabled: vapid.enabled,
+    pushy: { enabled: pushyConfig.enabled, users: 0, sent: [], failed: [] },
+  };
+  const clock = schedule.makeClock();
+  const remindersCache = {};
+  if (vapid.enabled) runWebPush(app, nowMs, owner, vapid, clock, remindersCache, report);
+  if (pushyConfig.enabled) runPushy(app, nowMs, owner, pushyConfig, clock, remindersCache, report);
   return report;
 }
 
-/** Sends the test message to all subscriptions of a user. Returns { sent, failed }. */
+/**
+ * Sends the test message to all Web Push subscriptions of a user and, when enabled, to the
+ * user's Pushy topic. Returns { sent, failed, pushy: 'sent' | 'failed' | 'off' } (the Pushy
+ * message counts in sent/failed too), or { error: 'no_channel' } when no channel exists.
+ */
 function sendTest(app, userId, nowMs) {
   const vapid = vapidConfig();
-  if (!vapid.enabled) return { error: 'not_configured' };
-  const subs = findAll(app, 'push_subscriptions', 'owner = {:o}', { o: userId });
+  const pushy = lib('pushy');
+  const pushyConfig = pushy.pushyConfig();
+  if (!vapid.enabled && !pushyConfig.enabled) return { error: 'no_channel' };
+  const message = lib('pushMessages').testMessage();
   let sent = 0;
   let failed = 0;
-  for (const sub of subs) {
-    const result = sendToSubscription(app, sub, lib('pushMessages').testMessage(), vapid, nowMs);
-    if (result.ok) sent++;
-    else failed++;
+  if (vapid.enabled) {
+    const subs = findAll(app, 'push_subscriptions', 'owner = {:o}', { o: userId });
+    for (const sub of subs) {
+      const result = sendToSubscription(app, sub, message, vapid, nowMs);
+      if (result.ok) sent++;
+      else failed++;
+    }
   }
-  return { sent: sent, failed: failed };
+  let pushyState = 'off';
+  if (pushyConfig.enabled) {
+    const user = app.findRecordById('users', userId);
+    const topic = user.getString('pushy_topic');
+    if (user.getBool('pushy_enabled') && pushy.isValidTopic(topic)) {
+      const notification = pushy.buildNotification(topic, message, 'test', pushy.appUrl(app, ''));
+      const result = pushy.send(pushyConfig.url, notification);
+      if (result.ok) {
+        sent++;
+        pushyState = 'sent';
+      } else {
+        failed++;
+        pushyState = 'failed';
+        app.logger().warn('Pushy test failed', 'user', userId, 'error', String(result.error));
+      }
+    }
+  }
+  return { sent: sent, failed: failed, pushy: pushyState };
 }
 
 module.exports = {
@@ -469,4 +613,6 @@ module.exports = {
   weeklyStats,
   runSchedule,
   sendTest,
+  updateLastSentField,
+  jsonMap,
 };

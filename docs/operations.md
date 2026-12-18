@@ -147,6 +147,7 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | `GEMINI_MOCK` | unset | `1` forces mocked AI answers (tests). |
 | `OFF_MOCK` | unset | `1` answers Open Food Facts lookups from recorded fixtures (tests only). |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | empty | Web Push keys (T13). Generate with `pnpm vapid`; empty → reminders off. See "Push notifications". |
+| `PUSHY_URL` | empty | Base URL of a [Pushy](https://github.com/zwisler-a/pushy) server, e.g. `http://pushy:3000` on an internal Docker network. Set → users can opt in to reminders over Pushy (Einstellungen → Erinnerungen); empty → the Pushy channel is off. Plain http is allowed (admin-set; no auth header is sent). See "Pushy". |
 | `PUSH_ALLOW_HTTP` | unset | `1` accepts plain-http push endpoints on any host (tests with a mock push service only). Unset, only the browser push services' hosts are accepted (ADR-0043). |
 | `AI_RATE_LIMIT_PER_MINUTE` | `10` | AI requests (photo/label/text) per user and minute; protects the Gemini free tier. |
 | `GEMINI_API_BASE` | Google endpoint | Override the Gemini REST base URL (proxies, tests). |
@@ -174,6 +175,26 @@ Reminders at the times each user picks (optional label, Einstellungen → Erinne
 
 The server needs outbound HTTPS to the browsers' push services (e.g. `fcm.googleapis.com`,
 `*.push.services.mozilla.com`, `*.push.apple.com`).
+
+### Pushy (optional second channel)
+
+Reminders, "Deine Woche" and the test message can also go through the owner's
+[Pushy](https://github.com/zwisler-a/pushy) server — with or without VAPID keys.
+
+1. Put Sumlife and Pushy on a shared internal Docker network and set `PUSHY_URL=http://pushy:3000`
+   (Pushy's admin API has no auth of its own; keep it unreachable from outside except through
+   Authelia). Restart the container. `GET /api/sumlife/push/config` now answers `pushy: true`.
+2. Each user: Einstellungen → Erinnerungen → Pushy → "Über Pushy senden". The topic defaults to
+   `/sumlife/<name>` and can be changed (starts with `/`, letters, digits, `-_./`, max 255
+   characters, no `*`). Subscribe the Pushy app to that topic, then "Testmitteilung über Pushy
+   senden". The device's time zone is stored with the setting.
+3. The same `sumlife_push` cron sends due reminders to every enabled channel: each Web Push
+   subscription and the user's Pushy topic. Messages go to `POST {PUSHY_URL}/api/admin/notify`
+   with `tag` `sumlife-reminder-<id>` / `sumlife-weekly-summary` / `sumlife-test` (repeats replace
+   the old notification), `priority: default`, a status icon and a link to the app when the
+   PocketBase "Application URL" setting is https. Failures are logged as "Pushy failed" (5 s
+   timeout); 5xx/network errors are retried next minute, and an unreachable Pushy is skipped for
+   the rest of that run.
 
 Development only: `SUMLIFE_PORT_BASE` (PocketBase = base, Vite = base+1, preview = base+2) and
 `SUMLIFE_ENV_FILE` (path to the `.env` file).
@@ -282,4 +303,5 @@ is in `server/POCKETBASE_VERSION`.
 | AI logging answers with sample data | `GEMINI_API_KEY` empty or `GEMINI_MOCK=1` set; `GET /api/sumlife/ping` (signed in) shows `gemini_mock`. |
 | "Zu viele KI-Anfragen …" on AI logging | Per-user limit `AI_RATE_LIMIT_PER_MINUTE`, or the Gemini free-tier quota (HTTP 429 from Google). |
 | No reminders | VAPID keys set? Einstellungen → Erinnerungen → "Testmitteilung senden"; logs show "Push failed". |
+| No reminders over Pushy | `PUSHY_URL` set and reachable from the container? Pushy app subscribed to the user's topic? Logs show "Pushy failed". |
 | Install button missing on Android | Only over HTTPS, and only in Chrome; already installed apps don't show it. |

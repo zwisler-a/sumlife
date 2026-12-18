@@ -1467,3 +1467,22 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: water data and meal assignments of existing installs are deleted by the migration
   (backup first, see docs/operations.md). The real-phone push check in human-verification.md
   still applies (now with a chosen-time reminder).
+
+## Post-build change — Pushy reminder channel (pending ADR pushy-channel)
+- Status: done
+- Summary:
+  - New server-wide switch `PUSHY_URL` (e.g. `http://pushy:3000`). Set → users can opt in under
+    Einstellungen → Erinnerungen → Pushy ("Über Pushy senden", editable topic, default
+    `/sumlife/<name>`, "Testmitteilung über Pushy senden"). Unset → nothing changes.
+  - Reminders, "Deine Woche" and the test message go to every enabled channel: Web Push
+    subscriptions and/or the user's Pushy topic (`lib/pushy.js`, fan-out in `lib/push.js`).
+    Works without VAPID keys; the screen then says browser notifications are not set up and
+    offers Pushy. `GET /push/config` adds `pushy`; `POST /push/test` adds `pushy`.
+  - Data: migration `1797200000_pushy.js` adds hidden `users.pushy_enabled/_topic/_tz/_last_sent`
+    (topic pattern enforced in the schema too); new routes `GET/POST /api/sumlife/push/pushy`.
+  - Tests: server unit (topic rules/default, request shape, fan-out, dedup, failure isolation,
+    unreachable Pushy, test message), web (Pushy card, validation, time zone follow-up, page
+    without VAPID), e2e `pushy.spec.ts` against a mock Pushy server started by
+    `e2e/scripts/start-pocketbase.mjs` on `SUMLIFE_PORT_BASE + 3`; security route list extended.
+- Known gaps: a real Pushy delivery to the owner's phone is in docs/human-verification.md. The
+  stored time zone only follows the device when Erinnerungen is opened.
