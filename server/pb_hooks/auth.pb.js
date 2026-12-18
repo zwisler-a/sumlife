@@ -5,6 +5,11 @@
 // POST /api/sumlife/register — no auth. First user becomes admin; later users need an invite.
 routerAdd('POST', '/api/sumlife/register', (e) => {
   const auth = require(`${__hooks}/lib/auth.js`);
+  const oauth = require(`${__hooks}/lib/oauth.js`);
+  if (!oauth.passwordLoginEnabled()) {
+    // PASSWORD_LOGIN=false: accounts are created only through single sign-on.
+    throw new ForbiddenError('Auf diesem Server meldest du dich nur über Single Sign-on an.');
+  }
   if (e.auth) throw new BadRequestError('Du bist bereits angemeldet.');
   const input = auth.validateRegistration(e.requestInfo().body);
   const user = auth.registerUser($app, input);
@@ -36,9 +41,10 @@ routerAdd(
   $apis.requireAuth('users'),
 );
 
-// Optional Google sign-in (ACC-1, ADR-0036): configured from GOOGLE_CLIENT_ID /
-// GOOGLE_CLIENT_SECRET (off when unset). Every save of the `users` collection (migrations, the
-// dashboard) gets the environment's OAuth2 options, and the server applies them on every start.
+// Sign-in options from the environment (ACC-1, ADR-0036 and the OIDC ADR): Google
+// (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET), generic OIDC (OIDC_* variables) and the password
+// switch (PASSWORD_LOGIN). Every save of the `users` collection (migrations, the dashboard) gets
+// the environment's options, and the server applies them on every start.
 onCollectionUpdate((e) => {
   if (e.collection.name === 'users') {
     const oauth = require(`${__hooks}/lib/oauth.js`);
@@ -51,15 +57,24 @@ onBootstrap((e) => {
   e.next();
   const oauth = require(`${__hooks}/lib/oauth.js`);
   try {
-    if (oauth.applyOAuthConfig(e.app)) e.app.logger().info('Google sign-in enabled');
+    const applied = oauth.applyOAuthConfig(e.app);
+    if (applied.google) e.app.logger().info('Google sign-in enabled');
+    if (applied.oidc) e.app.logger().info('OIDC sign-in enabled');
+    if (!applied.password) e.app.logger().info('Password sign-in disabled (PASSWORD_LOGIN=false)');
+    if (oauth.passwordConfig().ignored) {
+      e.app
+        .logger()
+        .warn('PASSWORD_LOGIN=false ignored: no Google or OIDC sign-in is configured');
+    }
   } catch (err) {
     // fresh data dir before the first migration: the collection save in the migrations applies it
-    console.log('Google sign-in config not applied yet: ' + String(err));
+    console.log('Sign-in config not applied yet: ' + String(err));
   }
 });
 
-// New Google accounts follow the registration rules (first user admin, later users need an
-// invite code in createData.invite_code). Existing users sign in unchanged.
+// New OAuth2 accounts follow the registration rules (first user admin, later users need an
+// invite code in createData.invite_code, or join the oldest admin's household with
+// OIDC_AUTO_JOIN). Existing users sign in unchanged.
 onRecordAuthWithOAuth2Request((e) => {
   const oauth = require(`${__hooks}/lib/oauth.js`);
   oauth.prepareOAuthUser(e, $app);
