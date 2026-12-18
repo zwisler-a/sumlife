@@ -96,26 +96,84 @@ export async function register(input: RegisterRequest): Promise<SessionUser> {
   return user;
 }
 
-// ---------------------------------------------------------------- Google sign-in (ADR-0036)
+// ------------------------------------------------- single sign-on (ADR-0036, OIDC ADR)
+
+/** OAuth2 providers the app knows: Google and the generic OIDC provider (e.g. Authelia). */
+export type SsoProviderName = 'google' | 'oidc';
+export type SsoProvider = { name: SsoProviderName; displayName: string };
+/** What the server offers on the login page (from PocketBase's auth-methods). */
+export type SignInOptions = { password: boolean; providers: SsoProvider[] };
+
+/** Without an answer from the server: password form, no SSO buttons (the old behaviour). */
+export const DEFAULT_SIGN_IN_OPTIONS: SignInOptions = { password: true, providers: [] };
+const SIGN_IN_OPTIONS_KEY = 'sumlife.signInOptions';
+
+function isSsoName(name: string): name is SsoProviderName {
+  return name === 'google' || name === 'oidc';
+}
+
+/**
+ * Asks the server which sign-in methods it offers (password on/off via PASSWORD_LOGIN, Google,
+ * OIDC). Null when the server cannot be asked (offline).
+ */
+export async function fetchSignInOptions(): Promise<SignInOptions | null> {
+  try {
+    const methods = await pb.collection('users').listAuthMethods({ requestKey: null });
+    const providers = methods.oauth2.enabled
+      ? methods.oauth2.providers
+          .filter((p) => isSsoName(p.name))
+          .map((p) => ({
+            name: p.name as SsoProviderName,
+            displayName: p.name === 'google' ? 'Google' : p.displayName || 'SSO',
+          }))
+      : [];
+    // Password sign-in can only be off when there is another way in (server rule, too).
+    const options = { password: methods.password.enabled || providers.length === 0, providers };
+    try {
+      localStorage.setItem(SIGN_IN_OPTIONS_KEY, JSON.stringify(options));
+    } catch {
+      // storage full or blocked: only the first paint of the next visit is affected
+    }
+    return options;
+  } catch {
+    return null;
+  }
+}
+
+/** Last answer of `fetchSignInOptions` on this device, so the login page does not flicker. */
+export function cachedSignInOptions(): SignInOptions {
+  try {
+    const raw = localStorage.getItem(SIGN_IN_OPTIONS_KEY);
+    if (!raw) return DEFAULT_SIGN_IN_OPTIONS;
+    const parsed = JSON.parse(raw) as Partial<SignInOptions>;
+    const providers = Array.isArray(parsed.providers)
+      ? parsed.providers.filter(
+          (p): p is SsoProvider =>
+            !!p && typeof p.displayName === 'string' && isSsoName(String(p.name)),
+        )
+      : [];
+    return { password: parsed.password !== false || providers.length === 0, providers };
+  } catch {
+    return DEFAULT_SIGN_IN_OPTIONS;
+  }
+}
 
 /**
  * True when the server offers Google sign-in (GOOGLE_CLIENT_ID/SECRET set, off by default).
  * False when it does not or cannot be asked (offline).
  */
 export async function googleSignInAvailable(): Promise<boolean> {
-  try {
-    const methods = await pb.collection('users').listAuthMethods({ requestKey: null });
-    return methods.oauth2.enabled && methods.oauth2.providers.some((p) => p.name === 'google');
-  } catch {
-    return false;
-  }
+  const options = await fetchSignInOptions();
+  return !!options?.providers.some((p) => p.name === 'google');
 }
 
 /**
- * Signs in with Google (popup flow of the PocketBase SDK). New accounts follow the registration
- * rules on the server: `inviteCode` is required unless this is the first user.
+ * Signs in with an OAuth2 provider (popup flow of the PocketBase SDK). New accounts follow the
+ * registration rules on the server: `inviteCode` is required unless this is the first user or
+ * the server lets OIDC accounts join automatically (OIDC_AUTO_JOIN).
  */
-export async function loginWithGoogle(
+export async function loginWithProvider(
+  provider: SsoProviderName,
   options: { inviteCode?: string; name?: string } = {},
 ): Promise<{ user: SessionUser; isNew: boolean }> {
   const createData: Record<string, string> = {};
@@ -124,15 +182,22 @@ export async function loginWithGoogle(
   // A second click cancels a pending flow (e.g. after the user closed the popup window).
   const res = await pb
     .collection('users')
-    .authWithOAuth2({ provider: 'google', createData, requestKey: 'sumlife-google' });
+    .authWithOAuth2({ provider, createData, requestKey: `sumlife-${provider}` });
   signedIn();
   const user = toSessionUser(res.record);
   if (!user) throw new Error('unexpected auth record');
   return { user, isNew: res.meta?.isNew === true };
 }
 
-/** German error for a failed Google sign-in; empty when the user closed the window. */
-export function googleError(err: unknown): string {
+/** Signs in with Google (see `loginWithProvider`). */
+export function loginWithGoogle(
+  options: { inviteCode?: string; name?: string } = {},
+): Promise<{ user: SessionUser; isNew: boolean }> {
+  return loginWithProvider('google', options);
+}
+
+/** German error for a failed SSO sign-in; empty when the user closed the window. */
+export function ssoError(err: unknown, provider: SsoProvider): string {
   if (err instanceof ClientResponseError) {
     if (err.isAbort) return '';
     if (err.status === 0) return t('auth.errors.network');
@@ -143,7 +208,13 @@ export function googleError(err: unknown): string {
     );
     if (field?.message) return field.message;
   }
-  return t('auth.google.failed');
+  if (provider.name === 'google') return t('auth.google.failed');
+  return t('sso.failed', { name: provider.displayName });
+}
+
+/** German error for a failed Google sign-in; empty when the user closed the window. */
+export function googleError(err: unknown): string {
+  return ssoError(err, { name: 'google', displayName: 'Google' });
 }
 
 /**
@@ -215,6 +286,7 @@ const REGISTER_CODES = new Set([
   'expired',
   'too_short',
   'too_long',
+  'no_household',
 ]);
 
 /** Converts an API error into German form errors (`form` = general message). */

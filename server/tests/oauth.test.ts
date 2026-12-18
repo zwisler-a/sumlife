@@ -128,7 +128,9 @@ function fakeApp() {
       expect(filter).toBe('role = "admin"');
       expect(sort).toBe('created');
       // insertion order = creation order
-      return table(name).filter((x) => x.getString('role') === 'admin').slice(0, limit);
+      return table(name)
+        .filter((x) => x.getString('role') === 'admin')
+        .slice(0, limit);
     },
     save(r: FakeRecord) {
       const list = table(r.collection.name);

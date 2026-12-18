@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Button, Input } from '../../components/ui';
 import { t } from '../../i18n';
-import { GoogleSignIn } from './GoogleSignIn';
+import { SsoSignIn } from './SsoSignIn';
 import {
   authErrors,
   register,
@@ -10,6 +10,7 @@ import {
   validateCredentials,
   type FieldErrors,
 } from './session';
+import { useSignInOptions } from './useSignInOptions';
 
 export default function RegisterPage() {
   const user = useSessionUser();
@@ -22,8 +23,38 @@ export default function RegisterPage() {
   const [code, setCode] = useState(invited);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
+  const options = useSignInOptions();
 
   if (user && !busy) return <Navigate to="/" replace />;
+
+  const onSsoSignedIn = ({ isNew }: { isNew: boolean }) =>
+    void navigate(isNew ? '/onboarding' : '/', { replace: true });
+
+  if (!options.password) {
+    // PASSWORD_LOGIN=false: accounts are created through single sign-on only. An invite code
+    // from the link is still sent (needed unless the server lets SSO accounts join on their own).
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-bold">{t('auth.register.title')}</h1>
+          <p className="text-muted">{t('sso.registerIntro')}</p>
+        </div>
+        <SsoSignIn
+          mode="register"
+          providers={options.providers}
+          divider={false}
+          createData={() => ({ inviteCode: invited })}
+          onSignedIn={onSsoSignedIn}
+        />
+        <p className="text-sm text-muted">
+          {t('auth.register.haveAccount')}{' '}
+          <Link className="font-medium text-primary underline" to="/login">
+            {t('auth.register.toLogin')}
+          </Link>
+        </p>
+      </div>
+    );
+  }
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -100,10 +131,13 @@ export default function RegisterPage() {
           {t('auth.register.submit')}
         </Button>
       </form>
-      <GoogleSignIn
+      <SsoSignIn
         mode="register"
+        providers={options.providers}
+        divider
+        inviteHint
         createData={() => ({ inviteCode: code, name })}
-        onSignedIn={({ isNew }) => void navigate(isNew ? '/onboarding' : '/', { replace: true })}
+        onSignedIn={onSsoSignedIn}
       />
       <p className="text-sm text-muted">
         {t('auth.register.haveAccount')}{' '}

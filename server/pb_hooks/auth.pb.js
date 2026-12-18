@@ -62,9 +62,7 @@ onBootstrap((e) => {
     if (applied.oidc) e.app.logger().info('OIDC sign-in enabled');
     if (!applied.password) e.app.logger().info('Password sign-in disabled (PASSWORD_LOGIN=false)');
     if (oauth.passwordConfig().ignored) {
-      e.app
-        .logger()
-        .warn('PASSWORD_LOGIN=false ignored: no Google or OIDC sign-in is configured');
+      e.app.logger().warn('PASSWORD_LOGIN=false ignored: no Google or OIDC sign-in is configured');
     }
   } catch (err) {
     // fresh data dir before the first migration: the collection save in the migrations applies it

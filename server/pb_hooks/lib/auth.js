@@ -108,7 +108,11 @@ function registerUser(app, input) {
       const admin = findOldestAdmin(txApp);
       householdId = admin ? admin.getString('household') : '';
       if (!householdId) {
-        return fail('form', 'no_household', 'Auf diesem Server gibt es keinen Haushalt zum Beitreten.');
+        return fail(
+          'form',
+          'no_household',
+          'Auf diesem Server gibt es keinen Haushalt zum Beitreten.',
+        );
       }
     } else if (!isFirst) {
       if (!input.inviteCode) {
