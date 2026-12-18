@@ -115,36 +115,26 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Deploy via an n8n webhook (ADR-0074): after the image is on ghcr.io, GET the webhook with
-  # basic auth; the n8n workflow pulls the image on the VPS and restarts the container.
-  # Secrets: DEPLOY_WEBHOOK_URL, DEPLOY_WEBHOOK_USER, DEPLOY_WEBHOOK_PASSWORD. Without the URL the
-  # job is a no-op, so forks stay green.
+  # Deploy via the homelab webhook (ADR-0080): after the image is on ghcr.io, POST the hook with the
+  # X-Webhook-Token header; the NAS pulls :latest and restarts the `sumlife` stack (homelab-nas).
+  # Secret: DEPLOY_HOOK_TOKEN. Without it the job is a no-op, so forks stay green.
   deploy:
-    name: Deploy to VPS
+    name: Deploy to the homelab
     runs-on: ubuntu-latest
     needs: release
     steps:
-      - name: Trigger the n8n deploy workflow
+      - name: Trigger the homelab deploy webhook
         env:
-          WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
-          WEBHOOK_USER: ${{ secrets.DEPLOY_WEBHOOK_USER }}
-          WEBHOOK_PASSWORD: ${{ secrets.DEPLOY_WEBHOOK_PASSWORD }}
-          IMAGE: ghcr.io/${{ github.repository }}
-          SHA: ${{ github.sha }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HOOK_TOKEN: ${{ secrets.DEPLOY_HOOK_TOKEN }}
+          HOOK_URL: https://hooks.home.zwisler.dev/hooks/sumlife
         run: |
-          if [ -z "$WEBHOOK_URL" ]; then
-            echo "::notice::DEPLOY_WEBHOOK_URL not set: skipping the deploy."
+          if [ -z "$HOOK_TOKEN" ]; then
+            echo "::notice::DEPLOY_HOOK_TOKEN not set: skipping the deploy."
             exit 0
           fi
-          # The n8n webhook node listens for GET: the build info goes in the query string.
-          curl --fail-with-body --silent --show-error --get \
-            --retry 3 --retry-delay 10 --max-time 120 \
-            --user "$WEBHOOK_USER:$WEBHOOK_PASSWORD" \
-            --data-urlencode "image=$IMAGE:latest" \
-            --data-urlencode "pinned_image=$IMAGE:sha-${SHA::7}" \
-            --data-urlencode "sha=$SHA" \
-            --data-urlencode "run_url=$RUN_URL" \
-            "$WEBHOOK_URL"
-          echo
-          echo "Deploy triggered for $IMAGE:sha-${SHA::7}"
+          # Answers 200 "pull started" at once; the pull + restart runs in the background.
+          curl --fail-with-body --silent --show-error -X POST \
+            --retry 3 --retry-delay 10 --max-time 60 \
+            -H "X-Webhook-Token: $HOOK_TOKEN" \
+            "$HOOK_URL"
+          echo "Deploy triggered for ghcr.io/${{ github.repository }}:sha-${GITHUB_SHA::7}"

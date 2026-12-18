@@ -1,6 +1,6 @@
 # ADR-0074: Deploy by triggering an n8n webhook from CI
 
-- Status: Accepted
+- Status: Superseded by ADR-0080
 - Date: 2026-12-07
 - Task: POST-BUILD
 - Deciders: owner

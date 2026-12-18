@@ -77,9 +77,10 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0071](0071-gemini-default-model-3-6-flash.md) | Default to gemini-3.6-flash (2.5-flash retired) and log Google's error message | Accepted | POST-BUILD |
 | [0072](0072-gemini-thinking-level-low.md) | Send thinkingLevel low, 60 s timeout, 8192 output tokens for Gemini 3.x | Accepted | POST-BUILD |
 | [0073](0073-ui-refresh-text-first-tips-light-theme.md) | Text/Foto first in the add sheet, tips with numbers, colour-coded Tagesbilanz with active kcal, light theme by default | Accepted | POST-BUILD |
-| [0074](0074-deploy-via-n8n-webhook.md) | Deploy by calling an n8n webhook (GET, basic auth, secrets) after the image is pushed | Accepted | POST-BUILD |
+| [0074](0074-deploy-via-n8n-webhook.md) | Deploy by calling an n8n webhook (GET, basic auth, secrets) after the image is pushed | Superseded by ADR-0080 | POST-BUILD |
 | [0075](0075-group-entries-per-logging-action.md) | Group entries on Heute per logging action (same time + photo/text/voice/template/copy), collapsible | Accepted | POST-BUILD |
 | [0076](0076-chat-assistant.md) | Chat assistant: Gemini function calling over read-only tools, proposals saved by the client after confirmation, history only in sessionStorage | Accepted | POST-BUILD |
 | [0077](0077-chat-time-budget-more-actions-quieter-ui.md) | Chat: 70 s time budget, forced final answer, weight/recipe-portion/delete/update proposals; quieter sync dot and calmer Heute/Fortschritt layout | Accepted | POST-BUILD |
 | [0078](0078-chat-minimal-thinking-no-timeout-retry.md) | Chat thinks "minimal" (fallback "low"), no retry after a timeout, 55 s per call, GEMINI_CHAT_MODEL | Accepted | POST-BUILD |
 | [0079](0079-chat-snapshot-one-call.md) | Chat: current data in the system prompt, no extra model round after accepted proposals, per-call timings in logs | Accepted | POST-BUILD |
+| [0080](0080-deploy-via-homelab-webhook.md) | Deploy by POSTing the homelab webhook (hooks.home.zwisler.dev, X-Webhook-Token) after the image is pushed | Accepted | POST-BUILD |
