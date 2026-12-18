@@ -8,11 +8,14 @@ routerAdd(
   '/api/sumlife/ping',
   (e) => {
     const config = require(`${__hooks}/lib/config.js`);
+    const ai = config.aiSettings();
     return e.json(200, {
       ok: true,
       user: e.auth.id,
       time: new Date().toISOString(),
-      gemini_mock: config.geminiMockEnabled(),
+      // name kept for older clients/tests: true when AI answers are mocked (any provider)
+      gemini_mock: ai.mock,
+      ai_provider: ai.provider,
     });
   },
   $apis.requireAuth(),

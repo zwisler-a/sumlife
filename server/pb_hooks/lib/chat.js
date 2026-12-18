@@ -115,9 +115,9 @@ function validateChatRequest(body) {
 
 // ---------------------------------------------------------------- prompt & tools
 
-/** System instruction with the current date/time and the user's "Keine Zahlen" setting. */
-function buildSystemPrompt(context) {
-  const lines = [
+/** Prompt lines shared by both providers: role, language and the current date/time. */
+function introLines(context) {
+  return [
     'Du bist der Assistent der Ernährungs-App Sumlife. Du hilfst einer Person, ihre Ernährung, ' +
       'ihr Training und ihr Gewicht zu verstehen, Mahlzeiten einzutragen und Rezepte anzulegen.',
     'Antworte immer auf Deutsch, freundlich, kurz und konkret (meist 2–6 Sätze oder eine kurze ' +
@@ -129,6 +129,27 @@ function buildSystemPrompt(context) {
       (context.time ? ', ' + context.time + ' Uhr' : '') +
       '. Rechne relative Angaben wie „gestern“ oder „letzte Woche“ selbst in Daten um ' +
       '(Wochen beginnen am Montag).',
+  ];
+}
+
+const SETTINGS_LINE =
+  'Einstellungen (Ziele, Erinnerungen, Konto) änderst du nicht selbst. Sag, wo sie in der App ' +
+  'zu finden sind (Einstellungen → Ziele usw.). Trainings trägst du nicht ein; sie kommen aus ' +
+  'Health Connect.';
+const HEALTH_LINE =
+  'Du stellst keine Diagnosen. Bei Beschwerden, Essstörungen oder Krankheiten empfiehl ' +
+  'ärztlichen Rat oder eine Ernährungsfachkraft.';
+const FORMAT_LINE =
+  'Formatierung: einfache Absätze, Listen mit „- “, **fett** nur sparsam. Keine Tabellen, ' +
+  'keine Überschriften.';
+const NO_NUMBERS_LINE =
+  'WICHTIG: Die Person hat „Keine Zahlen“ eingestellt. Nenne keine Kalorien, Nährwerte, ' +
+  'Gramm-Zahlen zu Nährstoffen oder Gewichtszahlen. Beschreibe qualitativ (z. B. „viel ' +
+  'Gemüse“, „eher wenig Eiweiß“).';
+
+/** System instruction with the current date/time and the user's "Keine Zahlen" setting. */
+function buildSystemPrompt(context) {
+  const lines = introLines(context).concat([
     'Nimm Daten aus den mitgeschickten aktuellen Daten oder lies sie mit den Werkzeugen, statt zu raten. Erfinde keine Einträge, Werte oder ' +
       'Trainings. Wenn Daten fehlen, sag das.',
     'Einträge: Wenn die Person etwas gegessen hat oder eintragen möchte, rufe ' +
@@ -149,14 +170,10 @@ function buildSystemPrompt(context) {
       'get_day und rufe propose_delete_entries bzw. propose_update_entries auf.',
     'Arbeite zügig: Rufe alle Werkzeuge, die du brauchst, möglichst gleichzeitig in einem ' +
       'Schritt auf. Frag nur nach, wenn eine Angabe wirklich fehlt.',
-    'Einstellungen (Ziele, Erinnerungen, Konto) änderst du nicht selbst. Sag, wo sie in der App ' +
-      'zu finden sind (Einstellungen → Ziele usw.). Trainings trägst du nicht ein; sie kommen aus ' +
-      'Health Connect.',
-    'Du stellst keine Diagnosen. Bei Beschwerden, Essstörungen oder Krankheiten empfiehl ' +
-      'ärztlichen Rat oder eine Ernährungsfachkraft.',
-    'Formatierung: einfache Absätze, Listen mit „- “, **fett** nur sparsam. Keine Tabellen, ' +
-      'keine Überschriften.',
-  ];
+    SETTINGS_LINE,
+    HEALTH_LINE,
+    FORMAT_LINE,
+  ]);
   lines.push(
     'Vorschläge: Wenn du ein propose_-Werkzeug aufrufst, schreib deine Antwort (bei Rezepten mit ' +
       'kurzer Zubereitung) im selben Schritt als Text dazu. Danach bekommst du keine weitere Runde.',
@@ -170,13 +187,7 @@ function buildSystemPrompt(context) {
         JSON.stringify(context.snapshot),
     );
   }
-  if (context.noNumbers) {
-    lines.push(
-      'WICHTIG: Die Person hat „Keine Zahlen“ eingestellt. Nenne keine Kalorien, Nährwerte, ' +
-        'Gramm-Zahlen zu Nährstoffen oder Gewichtszahlen. Beschreibe qualitativ (z. B. „viel ' +
-        'Gemüse“, „eher wenig Eiweiß“).',
-    );
-  }
+  if (context.noNumbers) lines.push(NO_NUMBERS_LINE);
   return lines.join('\n\n');
 }
 
@@ -963,12 +974,14 @@ function candidateText(content) {
 }
 
 /**
- * The function-calling loop. input: { messages, today, time, noNumbers, thinkingLevel };
+ * The function-calling loop (Gemini; deps.transport hermes → runHermesChat).
+ * input: { messages, today, time, noNumbers, thinkingLevel };
  * deps: { send, sleep, apiKey, model, apiBase, retryBaseMs }; ctx: tool context (load, proposals,
  * matchItems, today, time, nowMs, localDate, localTime).
  * Returns { ok: true, reply, proposals, attempts, rounds } or { ok: false, error, detail, attempts }.
  */
 function runChat(input, deps, ctx) {
+  if (deps.transport && deps.transport.name === 'hermes') return runHermesChat(input, deps, ctx);
   const gemini = lib('gemini.js');
   const contents = historyContents(input.messages);
   const model = deps.model || gemini.DEFAULT_MODEL;
@@ -1349,6 +1362,386 @@ function createChatMockSend(today, scenario) {
   };
 }
 
+// ---------------------------------------------------------------- Hermes (AI_PROVIDER=hermes)
+// Hermes runs its own agent and does not return client-side tool calls. The chat therefore
+// works in one call: a larger data snapshot goes into the system prompt and the model answers
+// with JSON { reply, proposals } (pending ADR "hermes-ai-provider"). Proposals run through the
+// same propose_* validators as the Gemini tools, so the client receives the same shapes.
+
+/** Upper bound for the Hermes snapshot JSON; larger parts are trimmed in a fixed order. */
+const MAX_HERMES_SNAPSHOT_CHARS = 24000;
+const HERMES_EXTRA_DAYS = 2;
+const HERMES_NUTRITION_DAYS = 30;
+const HERMES_WEIGHT_DAYS = 90;
+const HERMES_MAX_WEIGHTS = 60;
+const HERMES_ACTIVITY_DAYS = 14;
+const SNAPSHOT_HEADER =
+  'Aktuelle Daten der Person (JSON, gerade gelesen). Das sind alle Daten, die du hast – ' +
+  'Werkzeuge gibt es nicht. Fehlen Daten für eine Frage (z. B. ältere Zeiträume), sag das und ' +
+  'nenne, wo die Person sie in der App findet (Verlauf, Auswertung).';
+
+/** Proposal type in the JSON reply → the propose_* validator that builds it. */
+const PROPOSAL_TOOLS = {
+  log: 'propose_log_entries',
+  recipe: 'propose_recipe',
+  weight: 'propose_weight',
+  recipe_portion: 'propose_recipe_portion',
+  delete: 'propose_delete_entries',
+  update: 'propose_update_entries',
+};
+
+/**
+ * buildSnapshot plus what the Gemini tools would otherwise fetch: entries (with ids) of the
+ * previous days, 30 days of daily totals, 14 days of activity, 90 days of weights and recipe
+ * ingredients. Trimmed to MAX_HERMES_SNAPSHOT_CHARS.
+ */
+function buildHermesSnapshot(ctx) {
+  const part = (fn) => {
+    try {
+      return fn();
+    } catch {
+      return undefined;
+    }
+  };
+  const today = ctx.today;
+  const snapshot = buildSnapshot(ctx);
+  const previous = [];
+  for (let i = 1; i <= HERMES_EXTRA_DAYS; i++) {
+    const day = part(() => TOOLS.get_day({ date: addDays(today, -i) }, ctx));
+    if (day) previous.push({ date: day.date, entries: day.entries, totals: day.totals });
+  }
+  snapshot.eintraege_vortage = previous;
+  snapshot.naehrwerte_30_tage = part(() => {
+    const r = TOOLS.get_nutrition_summary(
+      { from_date: addDays(today, -(HERMES_NUTRITION_DAYS - 1)), to_date: today },
+      ctx,
+    );
+    return {
+      from_date: r.from_date,
+      to_date: r.to_date,
+      days_with_entries: r.days_with_entries,
+      average_per_logged_day: r.average_per_logged_day,
+      // only logged days: [date, kcal, protein_g, carbs_g, fat_g, target_kcal]
+      spalten: ['date', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'target_kcal'],
+      days: r.days
+        .filter((d) => d.entries > 0)
+        .map((d) => [d.date, d.kcal, d.protein_g, d.carbs_g, d.fat_g, d.target_kcal]),
+    };
+  });
+  snapshot.aktivitaet_14_tage = part(() => {
+    const r = TOOLS.get_activity(
+      { from_date: addDays(today, -(HERMES_ACTIVITY_DAYS - 1)), to_date: today },
+      ctx,
+    );
+    return { days: r.days, workouts: r.workouts, totals: r.totals };
+  });
+  const weights = part(() =>
+    TOOLS.get_weight(
+      { from_date: addDays(today, -(HERMES_WEIGHT_DAYS - 1)), to_date: today },
+      ctx,
+    ).measurements.slice(-HERMES_MAX_WEIGHTS),
+  );
+  if (snapshot.gewicht && weights) snapshot.gewicht.messungen_90_tage = weights;
+  const ingredients = part(() => {
+    const byId = {};
+    for (const r of TOOLS.list_recipes({}, ctx).recipes) byId[r.id] = r.ingredients.slice(0, 10);
+    return byId;
+  });
+  if (Array.isArray(snapshot.rezepte) && ingredients) {
+    for (const r of snapshot.rezepte) r.zutaten = ingredients[r.id] || [];
+  }
+  return trimSnapshot(snapshot, MAX_HERMES_SNAPSHOT_CHARS);
+}
+
+/** Drops the least important parts until the JSON fits (each step is one smaller variant). */
+function trimSnapshot(snapshot, maxChars) {
+  const steps = [
+    (s) => {
+      if (Array.isArray(s.rezepte)) for (const r of s.rezepte) delete r.zutaten;
+    },
+    (s) => {
+      if (s.gewicht && s.gewicht.messungen_90_tage) {
+        s.gewicht.messungen_90_tage = s.gewicht.messungen_90_tage.slice(-20);
+      }
+    },
+    (s) => {
+      delete s.aktivitaet_14_tage;
+    },
+    (s) => {
+      delete s.naehrwerte_30_tage;
+    },
+    (s) => {
+      delete s.eintraege_vortage;
+    },
+    (s) => {
+      if (Array.isArray(s.rezepte)) s.rezepte = s.rezepte.slice(0, 20);
+    },
+  ];
+  for (const step of steps) {
+    if (JSON.stringify(snapshot).length <= maxChars) break;
+    step(snapshot);
+  }
+  return snapshot;
+}
+
+/** The JSON reply protocol (proposal shapes match the propose_* tool arguments). */
+const HERMES_PROTOCOL_LINES = [
+  'Antwortformat: Antworte ausschließlich mit einem einzigen JSON-Objekt – ohne ' +
+    'Markdown-Codeblock und ohne Text davor oder danach:\n' +
+    '{"reply": "deine Antwort an die Person (Text, darf Absätze und Listen enthalten)", ' +
+    '"proposals": []}\n' +
+    '"proposals" ist eine Liste mit höchstens ' +
+    MAX_PROPOSALS +
+    ' Vorschlägen, meist leer. Ein Vorschlag speichert NICHTS: die Person sieht eine Vorschau ' +
+    'und bestätigt selbst – sag ihr das kurz in "reply". Mögliche Vorschläge:',
+  '- Einträge (die Person hat etwas gegessen oder will es eintragen; eine Position pro ' +
+    'Lebensmittel, Menge in Gramm bzw. ml, realistische Nährwerte pro 100 g für in ' +
+    'Deutschland übliche Lebensmittel):\n' +
+    '{"type": "log", "date": "JJJJ-MM-TT (Standard heute)", "time": "HH:MM (Standard jetzt)", ' +
+    '"items": [{"name_de": "Ei, gekocht", "grams": 116, "confidence": "high|medium|low", ' +
+    '"nutrients_per_100": {"kcal": 155, "protein_g": 12.6, "carbs_g": 1.1, "sugar_g": 1.1, ' +
+    '"fat_g": 10.6, "sat_fat_g": 3.3, "fibre_g": 0, "salt_g": 0.3}}]}',
+  '- Neues Rezept (die Person will kochen oder ein Rezept; Zutatenmengen für das ganze Rezept; ' +
+    'die Zubereitung beschreibst du in wenigen Schritten in "reply"):\n' +
+    '{"type": "recipe", "name": "Linsen-Curry", "servings": 2, "items": [wie bei log]}',
+  '- Gewicht (die Person nennt ihr Gewicht):\n' +
+    '{"type": "weight", "weight_kg": 81.5, "date": "JJJJ-MM-TT", "time": "HH:MM"}',
+  '- Portion eines gespeicherten Rezepts (id aus rezepte):\n' +
+    '{"type": "recipe_portion", "recipe_id": "…", "servings": 1, "date": "JJJJ-MM-TT", ' +
+    '"time": "HH:MM"}',
+  '- Einträge löschen (ids aus heute.entries bzw. eintraege_vortage):\n' +
+    '{"type": "delete", "date": "JJJJ-MM-TT", "entry_ids": ["…"]}',
+  '- Mengen ändern (ids wie beim Löschen; Nährwerte werden anteilig angepasst):\n' +
+    '{"type": "update", "date": "JJJJ-MM-TT", "changes": [{"entry_id": "…", "grams": 150}]}',
+  'Nutze nur ids, die in den Daten stehen. Frag nur nach, wenn eine Angabe wirklich fehlt.',
+];
+
+/** System prompt for Hermes: no tools, data snapshot, JSON reply protocol. */
+function buildHermesSystemPrompt(context) {
+  const lines = introLines(context).concat([
+    'Nimm Daten nur aus den mitgeschickten aktuellen Daten, statt zu raten. Erfinde keine ' +
+      'Einträge, Werte oder Trainings. Wenn Daten fehlen, sag das.',
+    'Bewertungen: Vergleiche mit den Zielen der Person (profil), nenne Durchschnitte und ' +
+      'Auffälligkeiten und gib ein bis drei konkrete, alltagstaugliche Tipps.',
+    SETTINGS_LINE,
+    HEALTH_LINE,
+    FORMAT_LINE + ' Das gilt für den Text in "reply".',
+  ]);
+  for (const l of HERMES_PROTOCOL_LINES) lines.push(l);
+  if (context.snapshot) lines.push(SNAPSHOT_HEADER + '\n' + JSON.stringify(context.snapshot));
+  if (context.noNumbers) lines.push(NO_NUMBERS_LINE);
+  return lines.join('\n\n');
+}
+
+/**
+ * Parses the model's chat answer. JSON { reply, proposals } (fences and prose around it are
+ * tolerated); a plain-text answer that is clearly not JSON is used as the reply.
+ * Returns { reply, proposals } or undefined (broken JSON).
+ */
+function parseHermesChatReply(text) {
+  const hermes = lib('hermes.js');
+  const parsed = hermes.parseLenientJson(text);
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    const reply = typeof parsed.reply === 'string' ? parsed.reply.trim() : '';
+    const proposals = Array.isArray(parsed.proposals) ? parsed.proposals : [];
+    if (typeof parsed.reply !== 'string' && !Array.isArray(parsed.proposals)) return undefined;
+    return { reply: reply, proposals: proposals };
+  }
+  const t = String(text || '').trim();
+  if (!t || /^[{[`]/.test(t) || /"reply"\s*:/.test(t)) return undefined;
+  return { reply: t, proposals: [] };
+}
+
+/** Runs each JSON proposal through its propose_* validator; returns the rejected count. */
+function applyHermesProposals(list, ctx) {
+  let rejected = 0;
+  for (const raw of list.slice(0, MAX_PROPOSALS)) {
+    const type = raw && typeof raw.type === 'string' ? raw.type : '';
+    const tool = Object.prototype.hasOwnProperty.call(PROPOSAL_TOOLS, type)
+      ? PROPOSAL_TOOLS[type]
+      : '';
+    const result = tool ? executeTool(tool, raw, ctx) : { error: 'unknown' };
+    if (result && result.error) rejected += 1;
+  }
+  return rejected + Math.max(0, list.length - MAX_PROPOSALS);
+}
+
+const REJECTED_PROPOSAL_NOTE =
+  'Einen Vorschlag konnte ich nicht vorbereiten. Formuliere ihn bitte noch einmal genauer.';
+
+/**
+ * One Hermes call: messages → { reply, proposals }. deps: { send, sleep, transport, apiKey,
+ * apiUrl, model, timeoutSeconds, budgetMs, now, retryBaseMs }.
+ */
+function runHermesChat(input, deps, ctx) {
+  const gemini = lib('gemini.js');
+  const hermes = lib('hermes.js');
+  const now = deps.now || Date.now;
+  const deadline = now() + (deps.budgetMs || CHAT_BUDGET_MS);
+  const messages = [{ role: 'system', content: buildHermesSystemPrompt(input) }].concat(
+    input.messages.map((m) => ({
+      role: m.role === 'assistant' ? 'assistant' : 'user',
+      content: m.text,
+    })),
+  );
+  const request = hermes.buildChatCompletionRequest(messages, deps);
+  const started = now();
+  const sent = gemini.sendGenerate(
+    request,
+    Object.assign({}, deps, { now: now, deadline: deadline }),
+  );
+  const timings = [now() - started];
+  const fail = (error, detail) => ({
+    ok: false,
+    error: error,
+    detail: detail,
+    attempts: sent.attempts,
+    rounds: 0,
+    timings: timings,
+  });
+  if (!sent.ok) return fail(sent.error, sent.detail);
+  const extracted = hermes.extractCompletionText(sent.json);
+  if (!extracted.ok) return fail(gemini.aiError(extracted.code), extracted.detail);
+  const parsed = parseHermesChatReply(extracted.text);
+  if (!parsed) return fail(gemini.aiError('invalid_output'), 'invalid chat JSON');
+  const rejected = applyHermesProposals(parsed.proposals, ctx);
+  if (!parsed.reply && ctx.proposals.length === 0) {
+    return fail(
+      gemini.aiError('invalid_output'),
+      rejected ? 'only invalid proposals' : 'empty answer',
+    );
+  }
+  let reply = parsed.reply || proposalReply(ctx.proposals, input.noNumbers);
+  if (rejected > 0) reply += '\n\n' + REJECTED_PROPOSAL_NOTE;
+  return {
+    ok: true,
+    reply: reply,
+    proposals: ctx.proposals,
+    attempts: sent.attempts,
+    rounds: 1,
+    timings: timings,
+    detail: rejected ? 'rejected proposals: ' + rejected : '',
+  };
+}
+
+/** The snapshot JSON of a Hermes system prompt (mock only). */
+function snapshotFromPrompt(system) {
+  const at = system.indexOf(SNAPSHOT_HEADER);
+  if (at < 0) return {};
+  const rest = system.slice(at + SNAPSHOT_HEADER.length + 1);
+  const end = rest.indexOf('\n\n');
+  try {
+    return JSON.parse(end >= 0 ? rest.slice(0, end) : rest);
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Scripted Hermes transport for mock mode: the last user message picks an answer like
+ * createChatMockSend, but as JSON { reply, proposals } built from the snapshot in the system
+ * prompt (the log answer comes in a ```json fence to exercise lenient parsing).
+ * Scenario header: rate_limited | unavailable | malformed.
+ */
+function createHermesChatMockSend(today, scenario) {
+  const hermes = lib('hermes.js');
+  const answer = (value, fenced) => {
+    const json = JSON.stringify(value);
+    return {
+      statusCode: 200,
+      headers: {},
+      json: hermes.completion(fenced ? '```json\n' + json + '\n```' : json),
+    };
+  };
+  return function (request) {
+    if (scenario === 'rate_limited')
+      return { statusCode: 429, headers: {}, json: { error: { message: 'busy' } } };
+    if (scenario === 'unavailable')
+      return { statusCode: 503, headers: {}, json: { error: { message: 'down' } } };
+    if (scenario === 'malformed')
+      return { statusCode: 200, headers: {}, json: hermes.completion('{"reply": "Hal') };
+    const body = JSON.parse(request.body);
+    const data = snapshotFromPrompt(String(body.messages[0].content));
+    let asked = '';
+    for (let i = body.messages.length - 1; i > 0 && !asked; i--) {
+      if (body.messages[i].role === 'user') asked = String(body.messages[i].content).toLowerCase();
+    }
+    const todayEntries = (data.heute && data.heute.entries) || [];
+    const last = todayEntries[todayEntries.length - 1];
+    const kg = /(\d{2,3}(?:[.,]\d)?)\s*kg/.exec(asked);
+    if (/wiege/.test(asked) && kg) {
+      return answer({
+        reply: '',
+        proposals: [{ type: 'weight', weight_kg: Number(kg[1].replace(',', '.')) }],
+      });
+    }
+    if (/lösch/.test(asked) && last) {
+      return answer({
+        reply: '',
+        proposals: [{ type: 'delete', date: today, entry_ids: [last.id] }],
+      });
+    }
+    if (/korrigier|waren nur/.test(asked) && last) {
+      const grams = /(\d+)\s*g/.exec(asked);
+      return answer({
+        reply: '',
+        proposals: [
+          {
+            type: 'update',
+            date: today,
+            changes: [{ entry_id: last.id, grams: grams ? Number(grams[1]) : last.grams / 2 }],
+          },
+        ],
+      });
+    }
+    if (/portion/.test(asked) && Array.isArray(data.rezepte) && data.rezepte.length > 0) {
+      return answer({
+        reply: '',
+        proposals: [{ type: 'recipe_portion', recipe_id: data.rezepte[0].id, servings: 1 }],
+      });
+    }
+    if (/rezept|kochen/.test(asked)) {
+      return answer({
+        reply:
+          'Hier ist ein Vorschlag für ein Linsen-Curry mit 2 Portionen.\n\n- Linsen mit Tomaten ' +
+          'und Kokosmilch 15 Minuten köcheln lassen\n- Mit Curry, Salz und Pfeffer abschmecken\n\n' +
+          'Speichere das Rezept unten, wenn es dir gefällt.',
+        proposals: [Object.assign({ type: 'recipe' }, MOCK_RECIPE)],
+      });
+    }
+    if (/gegessen|hatte|eintragen|trag /.test(asked)) {
+      const time = /(\d{1,2}):(\d{2})/.exec(asked);
+      return answer(
+        {
+          reply: 'Ich habe deine Mahlzeit vorbereitet. Prüfe die Vorschau und bestätige sie.',
+          proposals: [
+            {
+              type: 'log',
+              date: today,
+              time: time ? pad2(Number(time[1])) + ':' + time[2] : '12:00',
+              items: MOCK_LOG_ITEMS,
+            },
+          ],
+        },
+        true,
+      );
+    }
+    if (/training|sport|lauf|workout|aktiv/.test(asked)) {
+      const activity = data.aktivitaet_7_tage || { totals: {} };
+      return answer({ reply: mockAnswer('get_activity', activity), proposals: [] });
+    }
+    const week = data.letzte_7_tage || { days: [] };
+    return answer({
+      reply: mockAnswer('get_nutrition_summary', {
+        days_with_entries: week.days_with_entries,
+        days_total: week.days.length,
+        average_per_logged_day: week.average_per_logged_day,
+      }),
+      proposals: [],
+    });
+  };
+}
+
 // ---------------------------------------------------------------- route handler
 
 function plain(record) {
@@ -1457,33 +1850,61 @@ function handleChatRequest(e) {
     },
     matchItems: (items) => gemini.matchCatalog($app, e.auth.id, items),
   };
+  const settings = config.aiSettings();
+  const useHermes = settings.provider === 'hermes';
+  if (settings.invalidProvider) {
+    $app.logger().warn('Unknown AI_PROVIDER, using gemini', 'value', settings.invalidProvider);
+  }
+  const hermes = useHermes ? lib('hermes.js') : null;
   const chatInput = {
-    snapshot: buildSnapshot(ctx),
+    snapshot: useHermes ? buildHermesSnapshot(ctx) : buildSnapshot(ctx),
     messages: input.messages,
     today: input.today,
     time: time,
     noNumbers: !!(profile && (profile.no_numbers || profile.show_calories === false)),
     thinkingLevel: $os.getenv('GEMINI_CHAT_THINKING_LEVEL') || DEFAULT_CHAT_THINKING_LEVEL,
   };
-  const mock = config.geminiMockEnabled();
-  const deps = mock
-    ? {
-        send: createChatMockSend(input.today, e.request.header.get('X-Sumlife-Mock-Scenario')),
-        sleep: function () {},
-        retryBaseMs: 0,
-      }
-    : {
-        apiKey: $os.getenv('GEMINI_API_KEY'),
-        model:
-          $os.getenv('GEMINI_CHAT_MODEL') || $os.getenv('GEMINI_MODEL') || gemini.DEFAULT_MODEL,
-        apiBase: $os.getenv('GEMINI_API_BASE') || gemini.DEFAULT_API_BASE,
-        send: function (req) {
-          return $http.send(req);
-        },
-        sleep: function (ms) {
-          sleep(ms);
-        },
-      };
+  const mock = settings.mock;
+  const scenario = e.request.header.get('X-Sumlife-Mock-Scenario');
+  const realSend = function (req) {
+    return $http.send(req);
+  };
+  const realSleep = function (ms) {
+    sleep(ms);
+  };
+  let deps;
+  if (useHermes) {
+    deps = mock
+      ? {
+          transport: hermes.HERMES_TRANSPORT,
+          send: createHermesChatMockSend(input.today, scenario),
+          sleep: function () {},
+          retryBaseMs: 0,
+        }
+      : {
+          transport: hermes.HERMES_TRANSPORT,
+          apiKey: settings.apiKey,
+          apiUrl: settings.apiUrl,
+          model: settings.model,
+          timeoutSeconds: settings.timeoutSeconds,
+          send: realSend,
+          sleep: realSleep,
+        };
+  } else if (mock) {
+    deps = {
+      send: createChatMockSend(input.today, scenario),
+      sleep: function () {},
+      retryBaseMs: 0,
+    };
+  } else {
+    deps = {
+      apiKey: $os.getenv('GEMINI_API_KEY'),
+      model: $os.getenv('GEMINI_CHAT_MODEL') || $os.getenv('GEMINI_MODEL') || gemini.DEFAULT_MODEL,
+      apiBase: $os.getenv('GEMINI_API_BASE') || gemini.DEFAULT_API_BASE,
+      send: realSend,
+      sleep: realSleep,
+    };
+  }
 
   const started = Date.now();
   const result = runChat(chatInput, deps, ctx);
@@ -1493,7 +1914,9 @@ function handleChatRequest(e) {
     $app
       .logger()
       .warn(
-        'Gemini chat failed',
+        'AI chat failed',
+        'provider',
+        settings.provider,
         'code',
         result.error.code,
         'detail',
@@ -1518,7 +1941,9 @@ function handleChatRequest(e) {
   $app
     .logger()
     .info(
-      'Gemini chat',
+      'AI chat',
+      'provider',
+      settings.provider,
       'ms',
       Date.now() - started,
       'rounds',
@@ -1556,5 +1981,12 @@ module.exports = {
   buildChatRequestBody,
   runChat,
   createChatMockSend,
+  MAX_HERMES_SNAPSHOT_CHARS,
+  buildHermesSnapshot,
+  trimSnapshot,
+  buildHermesSystemPrompt,
+  parseHermesChatReply,
+  runHermesChat,
+  createHermesChatMockSend,
   handleChatRequest,
 };

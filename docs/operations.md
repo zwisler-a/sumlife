@@ -139,6 +139,12 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `AI_PROVIDER` | `gemini` | AI backend for photo, label, text and the Assistent: `gemini` or `hermes` (Hermes Agent, OpenAI-compatible Chat Completions). Unknown values → `gemini` (ADR pending-hermes-ai-provider). |
+| `HERMES_API_URL` | empty | Hermes API base incl. `/v1`, e.g. `http://hermes:8642/p/sumlife/v1`. With `AI_PROVIDER=hermes`: empty → mocked answers. |
+| `HERMES_API_KEY` | empty | Bearer key of the Hermes API. With `AI_PROVIDER=hermes`: empty → mocked answers. |
+| `HERMES_MODEL` | `sumlife` | `model` sent to Hermes (the Hermes agent name). |
+| `HERMES_TIMEOUT_SECONDS` | `120` | HTTP timeout per Hermes call (photo/label/text). A timeout is not retried. The Assistent stays within its 70 s budget (ADR-0077). |
+| `AI_MOCK` | unset | `1` forces mocked AI answers for any provider (tests). |
 | `GEMINI_API_KEY` | empty | Google Gemini key for AI logging. Empty → mocked answers. |
 | `GEMINI_MODEL` | `gemini-3.6-flash` | Override the Flash model. If AI calls fail with `http 404: models/… is not found`, the model was retired — set a current one (ADR-0071). |
 | `GEMINI_THINKING_LEVEL` | `low` | How long Gemini 3.x thinks: `minimal` (3.6 only), `low`, `medium`, `high`. Higher is slower and may hit the 60 s timeout (`network: … context deadline exceeded`) (ADR-0072). |
@@ -279,7 +285,8 @@ is in `server/POCKETBASE_VERSION`.
 | --- | --- |
 | Container unhealthy | `docker compose logs sumlife`; `curl -fsS http://127.0.0.1:8090/api/health` inside the host. A failing migration stops the start — restore the last backup and report the log. |
 | App says "Offline" although the server is up | HTTPS certificate valid? Reverse proxy forwards `/api/realtime` without buffering? |
-| AI logging answers with sample data | `GEMINI_API_KEY` empty or `GEMINI_MOCK=1` set; `GET /api/sumlife/ping` (signed in) shows `gemini_mock`. |
+| AI logging answers with sample data | `GEMINI_API_KEY` empty, `GEMINI_MOCK=1`/`AI_MOCK=1` set, or with `AI_PROVIDER=hermes` `HERMES_API_URL`/`HERMES_API_KEY` empty; `GET /api/sumlife/ping` (signed in) shows `gemini_mock` (any provider) and `ai_provider`. |
+| Hermes: "KI … nicht richtig eingerichtet" / "nicht erreichbar" | Logs `AI request failed` / `AI chat failed` with `provider hermes`: `http 401` → wrong `HERMES_API_KEY`; `finish_reason error` → the Hermes agent run failed; `network: … deadline exceeded` → slower than `HERMES_TIMEOUT_SECONDS` (not retried). |
 | "Zu viele KI-Anfragen …" on AI logging | Per-user limit `AI_RATE_LIMIT_PER_MINUTE`, or the Gemini free-tier quota (HTTP 429 from Google). |
 | No reminders | VAPID keys set? Einstellungen → Erinnerungen → "Testmitteilung senden"; logs show "Push failed". |
 | Install button missing on Android | Only over HTTPS, and only in Chrome; already installed apps don't show it. |
