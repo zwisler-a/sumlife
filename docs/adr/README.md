@@ -84,3 +84,6 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0078](0078-chat-minimal-thinking-no-timeout-retry.md) | Chat thinks "minimal" (fallback "low"), no retry after a timeout, 55 s per call, GEMINI_CHAT_MODEL | Accepted | POST-BUILD |
 | [0079](0079-chat-snapshot-one-call.md) | Chat: current data in the system prompt, no extra model round after accepted proposals, per-call timings in logs | Accepted | POST-BUILD |
 | [0080](0080-deploy-via-homelab-webhook.md) | Deploy by POSTing the homelab webhook (hooks.home.zwisler.dev, X-Webhook-Token) after the image is pushed | Accepted | POST-BUILD |
+| [0081](0081-oidc-sso-password-switch.md) | Single sign-on via a generic OIDC provider (env only), PASSWORD_LOGIN=false, OIDC_AUTO_JOIN into the oldest admin's household | Accepted | OIDC |
+| [0082](0082-pushy-reminder-channel.md) | Reminders via Pushy as a per-user second channel (PUSHY_URL, opt-in topic, default /sumlife/&lt;name&gt;) | Accepted | pushy |
+| [0083](0083-hermes-ai-provider.md) | Switchable AI provider AI_PROVIDER=gemini\|hermes: Hermes Agent via Chat Completions, chat as JSON reply protocol over a bounded snapshot | Accepted | hermes |

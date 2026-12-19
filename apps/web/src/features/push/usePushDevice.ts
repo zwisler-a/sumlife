@@ -29,6 +29,15 @@ export function unsupportedStatus(platform = detectPlatform()): PushDeviceStatus
   return platform.ios && !platform.standalone ? 'ios-install' : 'unsupported';
 }
 
+/** The server's Pushy channel (PUSHY_URL) is available; false when offline or unknown. */
+async function detectPushy(): Promise<boolean> {
+  try {
+    return (await fetchPushConfig()).pushy === true;
+  } catch {
+    return false;
+  }
+}
+
 async function detectStatus(): Promise<PushDeviceStatus> {
   if (!pushApisAvailable()) return unsupportedStatus();
   let configured = true;
@@ -44,15 +53,19 @@ async function detectStatus(): Promise<PushDeviceStatus> {
   return 'off';
 }
 
-/** Push state of this browser plus enable/disable/test actions. */
+/** Push state of this browser plus enable/disable/test actions; `pushy`: Pushy is available. */
 export function usePushDevice() {
   const [status, setStatus] = useState<PushDeviceStatus>('loading');
   const [busy, setBusy] = useState<PushAction | null>(null);
+  const [pushy, setPushy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     void detectStatus().then((s) => {
       if (!cancelled) setStatus(s);
+    });
+    void detectPushy().then((available) => {
+      if (!cancelled) setPushy(available);
     });
     return () => {
       cancelled = true;
@@ -89,5 +102,5 @@ export function usePushDevice() {
     }
   }, []);
 
-  return { status, busy, run };
+  return { status, busy, run, pushy };
 }

@@ -137,4 +137,4 @@ jobs:
             --retry 3 --retry-delay 10 --max-time 60 \
             -H "X-Webhook-Token: $HOOK_TOKEN" \
             "$HOOK_URL"
-          echo "Deploy triggered for ghcr.io/${{ github.repository }}:sha-${GITHUB_SHA::7}"
+          echo "Deploy triggered for sha-${GITHUB_SHA::7}"

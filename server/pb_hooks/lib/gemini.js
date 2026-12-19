@@ -543,6 +543,36 @@ function validateResult(kind, raw) {
   return kind === 'label' ? validateLabelResult(raw) : validateFoodsResult(raw);
 }
 
+// ---------------------------------------------------------------- transports
+
+/**
+ * The wire format of a provider (ADR-0083). Prompts, validation, retries
+ * and catalog matching are shared; a transport only builds the HTTP request and reads the model
+ * text out of the response. Gemini is the default; lib/hermes.js exports HERMES_TRANSPORT.
+ * - buildRequest(kind, input, options) → HTTP request
+ * - extractText(json) → { ok: true, text } | { ok: false, code, detail? }
+ * - parseJson(text) → value | undefined
+ * - prepareAttempt(request, options) (optional) → the request for one attempt
+ * - retryTimeouts: false → a timed-out call is not retried
+ */
+const GEMINI_TRANSPORT = {
+  name: 'gemini',
+  buildRequest: function (kind, input, options) {
+    return buildHttpRequest(kind, input, options);
+  },
+  extractText: function (json) {
+    return extractCandidateText(json);
+  },
+  parseJson: function (text) {
+    return parseModelJson(text);
+  },
+  retryTimeouts: true,
+};
+
+function attemptRequest(transport, request, options) {
+  return transport.prepareAttempt ? transport.prepareAttempt(request, options) : request;
+}
+
 // ---------------------------------------------------------------- retry / backoff
 
 /** Delay before retry number `attempt` (1-based): Retry-After (s) if given, else exponential. */
@@ -583,10 +613,11 @@ function httpDetail(res) {
  *
  * Yields { send: httpRequest } and expects { res } or { error } back; yields { sleep: ms }.
  * Returns { ok: true, value, attempts } or { ok: false, error: aiError, attempts, detail }.
- * options: apiKey, model, apiBase, retryBaseMs (optional).
+ * options: apiKey, model, apiBase, retryBaseMs (optional), transport (default Gemini).
  */
 function* geminiSteps(kind, input, options) {
-  const request = buildHttpRequest(kind, input, options);
+  const transport = options.transport || GEMINI_TRANSPORT;
+  const request = transport.buildRequest(kind, input, options);
   let attempts = 0;
   let transportFailures = 0;
   let invalidOutputs = 0;
@@ -594,22 +625,33 @@ function* geminiSteps(kind, input, options) {
   let detail = '';
   for (;;) {
     attempts += 1;
-    const reply = (yield { send: request }) || {};
+    const reply = (yield { send: attemptRequest(transport, request, options) }) || {};
     const res = reply.res;
     if (!res) {
       const err = reply.error;
       detail = 'network: ' + (err && err.message ? err.message : String(err));
+      if (transport.retryTimeouts === false && TIMEOUT_RE.test(detail)) {
+        return { ok: false, error: aiError('unavailable'), attempts: attempts, detail: detail };
+      }
     }
     const status = res ? res.statusCode : 0;
     if (status === 200) {
-      const extracted = extractCandidateText(res.json);
-      if (!extracted.ok && extracted.code === 'blocked') {
-        return { ok: false, error: aiError('blocked'), attempts: attempts, detail: 'blocked' };
+      const extracted = transport.extractText(res.json);
+      if (!extracted.ok && (extracted.code === 'blocked' || extracted.code === 'unavailable')) {
+        return {
+          ok: false,
+          error: aiError(extracted.code),
+          attempts: attempts,
+          detail: extracted.detail || extracted.code,
+        };
       }
-      const parsed = extracted.ok ? parseModelJson(extracted.text) : undefined;
+      const parsed = extracted.ok ? transport.parseJson(extracted.text) : undefined;
       const validated =
         parsed === undefined
-          ? { ok: false, error: 'kein gültiges JSON' }
+          ? {
+              ok: false,
+              error: (extracted.ok ? '' : extracted.detail || '') || 'kein gültiges JSON',
+            }
           : validateResult(kind, parsed);
       if (validated.ok) return { ok: true, value: validated.value, attempts: attempts };
       detail = 'invalid output: ' + validated.error;
@@ -654,9 +696,11 @@ function* geminiSteps(kind, input, options) {
  * One generateContent call with the transport rules of geminiSteps (retry 429/5xx/network with
  * backoff; 400/404/413 → rejected, 401/403 → misconfigured), returning the raw JSON. Used by the
  * chat loop (lib/chat.js), which validates the content itself.
- * deps: { send (may throw), sleep, retryBaseMs }.
+ * deps: { send (may throw), sleep, retryBaseMs, transport (optional: prepareAttempt,
+ * retryTimeouts) }.
  */
 function sendGenerate(request, deps) {
+  const transport = deps.transport || GEMINI_TRANSPORT;
   let attempts = 0;
   let failures = 0;
   let detail = '';
@@ -678,12 +722,12 @@ function sendGenerate(request, deps) {
     attempts += 1;
     let res = null;
     try {
-      res = deps.send(attempt);
+      res = deps.send(attemptRequest(transport, attempt, deps));
     } catch (err) {
       detail = 'network: ' + (err && err.message ? err.message : String(err));
       // with a time budget, a timed-out call is not retried: the retry would get even less time
       // than the call that was already too slow (ADR-0078)
-      if (deps.deadline && TIMEOUT_RE.test(detail)) break;
+      if ((deps.deadline || transport.retryTimeouts === false) && TIMEOUT_RE.test(detail)) break;
     }
     const status = res ? res.statusCode : 0;
     if (status === 200) return { ok: true, json: res.json, attempts: attempts };
@@ -1257,7 +1301,12 @@ function matchCatalog(app, userId, items) {
 /** Full request flow for POST /api/sumlife/ai/{photo,label,text}. */
 function handleAiRequest(e, kind) {
   const config = require(`${__hooks}/lib/config.js`);
-  const mock = config.geminiMockEnabled();
+  const settings = config.aiSettings();
+  const mock = settings.mock;
+  const hermes = settings.provider === 'hermes' ? require(`${__hooks}/lib/hermes.js`) : null;
+  if (settings.invalidProvider) {
+    $app.logger().warn('Unknown AI_PROVIDER, using gemini', 'value', settings.invalidProvider);
+  }
 
   const input = kind === 'text' ? readText(e) : readImage(e);
   if (input.error) return sendError(e, input.error);
@@ -1289,11 +1338,28 @@ function handleAiRequest(e, kind) {
     const scenario = e.request.header.get('X-Sumlife-Mock-Scenario');
     const fixtureName = e.request.header.get('X-Sumlife-Mock-Fixture');
     const fixtures = loadFixturesFromDisk(config.aiFixturesDir());
+    const mockSend = createMockSend(kind, request, fixtures, scenario, fixtureName);
     deps = {
       apiKey: '',
-      send: createMockSend(kind, request, fixtures, scenario, fixtureName),
+      // with hermes the same fixtures come back in chat-completion format
+      send: hermes ? hermes.createHermesMockSend(mockSend) : mockSend,
+      transport: hermes ? hermes.HERMES_TRANSPORT : undefined,
       sleep: function () {},
       retryBaseMs: 0,
+    };
+  } else if (hermes) {
+    deps = {
+      transport: hermes.HERMES_TRANSPORT,
+      apiKey: settings.apiKey,
+      apiUrl: settings.apiUrl,
+      model: settings.model,
+      timeoutSeconds: settings.timeoutSeconds,
+      send: function (req) {
+        return $http.send(req);
+      },
+      sleep: function (ms) {
+        sleep(ms);
+      },
     };
   } else {
     deps = {
@@ -1319,7 +1385,9 @@ function handleAiRequest(e, kind) {
     $app
       .logger()
       .warn(
-        'Gemini request failed',
+        'AI request failed',
+        'provider',
+        settings.provider,
         'kind',
         kind,
         'code',
@@ -1334,7 +1402,17 @@ function handleAiRequest(e, kind) {
   }
   $app
     .logger()
-    .info('Gemini request', 'kind', kind, 'ms', Date.now() - started, 'attempts', result.attempts);
+    .info(
+      'AI request',
+      'provider',
+      settings.provider,
+      'kind',
+      kind,
+      'ms',
+      Date.now() - started,
+      'attempts',
+      result.attempts,
+    );
   if (kind !== 'label') matchCatalog($app, e.auth.id, result.value.items);
   return e.json(200, result.value);
 }
@@ -1359,6 +1437,7 @@ module.exports = {
   FOODS_RESPONSE_SCHEMA,
   LABEL_RESPONSE_SCHEMA,
   SYSTEM_PROMPT,
+  GEMINI_TRANSPORT,
   aiError,
   buildPhotoPrompt,
   buildTextPrompt,
