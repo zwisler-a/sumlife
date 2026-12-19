@@ -1468,8 +1468,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   (backup first, see docs/operations.md). The real-phone push check in human-verification.md
   still applies (now with a chosen-time reminder).
 
-## Post-build change — SSO via OIDC (Authelia), password login switchable off (pending OIDC ADR)
-- Status: done (branch `task/oidc`)
+## Post-build change — SSO via OIDC (Authelia), password login switchable off (ADR-0081)
+- Status: done
 - Summary:
   - Generic OIDC sign-in with PocketBase's `oidc` provider, configured only from `.env`
     (`OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_AUTH_URL`, `OIDC_TOKEN_URL`,
@@ -1505,3 +1505,28 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `e2e/scripts/start-pocketbase.mjs` on `SUMLIFE_PORT_BASE + 3`; security route list extended.
 - Known gaps: a real Pushy delivery to the owner's phone is in docs/human-verification.md. The
   stored time zone only follows the device when Erinnerungen is opened.
+
+## Post-build change — switchable AI provider, Hermes Agent (ADR pending-hermes-ai-provider)
+- Status: done
+- Summary:
+  - `AI_PROVIDER=gemini` (default, unchanged) | `hermes`. Hermes: `HERMES_API_URL`,
+    `HERMES_API_KEY`, `HERMES_MODEL` (default `sumlife`), `HERMES_TIMEOUT_SECONDS` (default 120);
+    `AI_MOCK=1` mocks any provider. `/api/sumlife/ping` reports `ai_provider`.
+  - Provider layer = transport only: `geminiSteps`/`sendGenerate` take a `transport`;
+    `lib/hermes.js` builds OpenAI chat-completion requests (schema described in the prompt,
+    image as data URL, fresh `X-Hermes-Session-Id` per attempt), parses leniently and maps
+    `finish_reason`. Prompts, validation, retries and catalog matching are shared. Timeouts are
+    not retried with Hermes.
+  - Assistent with Hermes: one call, no tools; a bounded snapshot (previous 2 days with ids,
+    30 days of totals, 14 days of activity, 90 days of weights, recipe ingredients; ≤ 24 000
+    chars) and a JSON reply `{reply, proposals}` whose proposals run through the existing
+    `propose_*` validators. No web client change.
+  - Mock mode with Hermes serves the same fixtures in chat-completion format; a scripted
+    Hermes chat mock answers from the snapshot.
+  - Tests: `server/tests/hermes.test.ts` (provider selection, request building, parsing,
+    error mapping, mock) and `server/tests/hermes-chat.test.ts` (snapshot, prompt, protocol,
+    proposals, errors). Live check against the Hermes endpoint through PocketBase: text, photo
+    and one chat turn all validated (see the task report for latencies).
+- Known gaps: the Hermes Assistent cannot search the food database or read days older than 30;
+  HEIC photos depend on the Hermes model. The Hermes chat call is bounded by the 70 s chat
+  budget, not by `HERMES_TIMEOUT_SECONDS`.
