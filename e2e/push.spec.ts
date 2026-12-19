@@ -497,7 +497,8 @@ test.describe('Web Push with a mock push service', () => {
         token: user.token,
         body: {},
       });
-      expect(res.body).toEqual({ sent: 0, failed: 1 });
+      // e2e runs with a mock Pushy server; this user has not opted in to Pushy
+      expect(res.body).toEqual({ sent: 0, failed: 1, pushy: 'off' });
       expect(gone.messages).toHaveLength(1);
       await expect.poll(() => subscriptionRow(sub.endpoint)).toBeUndefined();
     } finally {
