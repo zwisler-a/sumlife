@@ -133,6 +133,62 @@ pages). It is off unless both variables below are set (ADR-0036).
 
 The server needs outbound HTTPS to `oauth2.googleapis.com` and `www.googleapis.com`.
 
+## Single sign-on with OIDC (e.g. Authelia, optional, off by default)
+
+People can sign in through a generic OpenID Connect provider ("Mit <Name> anmelden"). It is on
+only when all five `OIDC_*` connection variables are set; the `.env` file is the only switch, as
+for Google (see the pending OIDC ADR).
+
+1. At the provider, create a confidential client. Authelia example
+   (`identity_providers.oidc.clients`):
+
+   ```yaml
+   - client_id: sumlife
+     client_name: Sumlife
+     client_secret: '$pbkdf2-sha512$...' # hash of the secret you put into OIDC_CLIENT_SECRET
+     public: false
+     authorization_policy: sumlife # e.g. one_factor/two_factor limited to group "sumlife"
+     redirect_uris:
+       - https://<host>/api/oauth2-redirect
+     scopes: [openid, profile, email]
+     response_types: [code]
+     grant_types: [authorization_code]
+     require_pkce: true
+     pkce_challenge_method: S256
+     token_endpoint_auth_method: client_secret_basic
+     userinfo_signed_response_alg: none
+   ```
+
+   The redirect URI is exactly `https://<host>/api/oauth2-redirect` — the address you open the app
+   with (scheme and host must match; also for the Android app's server address). Only users
+   with a verified email address (`email_verified: true` in the userinfo answer) can sign in.
+2. Put into `.env` and restart the container (log: "OIDC sign-in enabled"):
+
+   ```sh
+   OIDC_CLIENT_ID=sumlife
+   OIDC_CLIENT_SECRET=<secret>
+   OIDC_AUTH_URL=https://auth.example.org/api/oidc/authorization
+   OIDC_TOKEN_URL=https://auth.example.org/api/oidc/token
+   OIDC_USERINFO_URL=https://auth.example.org/api/oidc/userinfo
+   OIDC_DISPLAY_NAME=Authelia
+   OIDC_AUTO_JOIN=true    # new SSO users join the existing household without invite
+   PASSWORD_LOGIN=false   # SSO only: no password form, no registration form
+   ```
+
+3. Existing accounts are linked by email address on their first SSO sign-in. Unknown people get a
+   new account: the very first account on the server becomes admin of a new household; with
+   `OIDC_AUTO_JOIN=true` everybody else becomes a member of the oldest admin's household, without
+   `OIDC_AUTO_JOIN` they need an invite code (registration page with the invite link → "Mit
+   <Name> registrieren"). Who may sign in at all is decided by the provider (e.g. Authelia access
+   control on the LLDAP group `sumlife`).
+4. `PASSWORD_LOGIN=false` switches password sign-in and `/api/sumlife/register` off for app
+   users. The PocketBase dashboard (`/_/`, superusers) keeps its password login. The switch is
+   ignored while neither OIDC nor Google is configured (log warning), so a typo cannot lock
+   everybody out. Accounts created via SSO have a random password; deleting the account or
+   changing the password asks for it, so an admin resets it first ("Passwort zurücksetzen").
+
+The server needs outbound HTTPS to the provider's token and userinfo endpoints.
+
 ## Environment variables
 
 Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env`.
@@ -153,6 +209,11 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | `RECIPE_IMPORT_ALLOW_PRIVATE` | unset | `1` lets recipe import fetch private/loopback addresses. Tests only — keep unset in production (SSRF protection: resolved addresses are checked and every redirect hop is re-checked, see ADR-0040). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Google OAuth client. Both set → "Mit Google anmelden" is offered; empty → off. See "Google sign-in". |
 | `GOOGLE_AUTH_URL`, `GOOGLE_TOKEN_URL`, `GOOGLE_USERINFO_URL` | Google endpoints | Override the Google OAuth endpoints. Tests with a mock provider only — keep unset in production. |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | empty | OIDC client (e.g. Authelia). With all three `OIDC_*_URL` set → "Mit <Name> anmelden" is offered; any missing → off. See "Single sign-on with OIDC". |
+| `OIDC_AUTH_URL`, `OIDC_TOKEN_URL`, `OIDC_USERINFO_URL` | empty | The provider's authorization, token and userinfo endpoints (Authelia: `https://<auth-host>/api/oidc/authorization`, `…/token`, `…/userinfo`). |
+| `OIDC_DISPLAY_NAME` | `SSO` | Provider name on the button, e.g. `Authelia` → "Mit Authelia anmelden". |
+| `OIDC_AUTO_JOIN` | `false` | `true`: new OIDC users (no account with that email) join the oldest admin's household as members without invite. The first user on an empty server still becomes admin. |
+| `PASSWORD_LOGIN` | `true` | `false`: no password sign-in or registration for app users (SSO only; the login page shows only the SSO buttons). Ignored unless OIDC or Google is configured. Superusers are unaffected. |
 | `SUMLIFE_DATA_DIR` | `/pb/data` | Seed data directory read by the food catalog migration. |
 | `TZ` | `Europe/Berlin` (compose file) | Server time zone for cron jobs (purge at 03:30). |
 

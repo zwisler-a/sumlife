@@ -1467,3 +1467,22 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: water data and meal assignments of existing installs are deleted by the migration
   (backup first, see docs/operations.md). The real-phone push check in human-verification.md
   still applies (now with a chosen-time reminder).
+
+## Post-build change — SSO via OIDC (Authelia), password login switchable off (pending OIDC ADR)
+- Status: done (branch `task/oidc`)
+- Summary:
+  - Generic OIDC sign-in with PocketBase's `oidc` provider, configured only from `.env`
+    (`OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_AUTH_URL`, `OIDC_TOKEN_URL`,
+    `OIDC_USERINFO_URL`, `OIDC_DISPLAY_NAME`; PKCE on, claims from userinfo). Coexists with Google.
+  - `PASSWORD_LOGIN=false` turns `users.passwordAuth` and `/api/sumlife/register` off (ignored
+    without any SSO provider); the login/registration pages then show only the SSO button(s). The
+    client reads this from PocketBase's auth-methods and caches it per device.
+  - `OIDC_AUTO_JOIN=true`: unknown OIDC users join the oldest admin's household as members
+    without invite; the first user still becomes admin. Existing users are linked by email.
+  - Tests: server unit (`server/tests/oauth.test.ts`), web (`SsoSignIn.test.tsx`), e2e
+    (`e2e/auth-oidc.spec.ts`, mock OIDC provider checks client_secret_basic, PKCE verifier,
+    redirect URI, auto-join, email linking, unverified email, refused password login/register;
+    login page SSO-only via a routed auth-methods answer).
+- Known gaps: the real Authelia flow and the Android shell (popup → system browser → realtime
+  result) are unverified (docs/human-verification.md). SSO-only users must get a password reset
+  from the admin before deleting their account or changing the password.
