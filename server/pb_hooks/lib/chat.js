@@ -1365,7 +1365,7 @@ function createChatMockSend(today, scenario) {
 // ---------------------------------------------------------------- Hermes (AI_PROVIDER=hermes)
 // Hermes runs its own agent and does not return client-side tool calls. The chat therefore
 // works in one call: a larger data snapshot goes into the system prompt and the model answers
-// with JSON { reply, proposals } (pending ADR "hermes-ai-provider"). Proposals run through the
+// with JSON { reply, proposals } (ADR-0083). Proposals run through the
 // same propose_* validators as the Gemini tools, so the client receives the same shapes.
 
 /** Upper bound for the Hermes snapshot JSON; larger parts are trimmed in a fixed order. */

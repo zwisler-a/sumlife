@@ -1,4 +1,4 @@
-// Pushy reminder channel (lib/pushy.js, ADR pending-pushy-channel): topic validation and
+// Pushy reminder channel (lib/pushy.js, ADR-0082): topic validation and
 // defaults, the request sent to Pushy, and the schedule run fanning out to Web Push and Pushy.
 // The JSVM globals ($os, $http, $security, __hooks) are stubbed on globalThis, PocketBase's app
 // and records are small fakes.

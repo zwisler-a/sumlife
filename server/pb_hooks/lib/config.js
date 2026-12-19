@@ -10,7 +10,7 @@ function lib(name) {
 }
 
 /**
- * AI provider settings from the environment (pending ADR "hermes-ai-provider"). Pure: `getenv`
+ * AI provider settings from the environment (ADR-0083). Pure: `getenv`
  * is passed in, so Node tests can call it.
  * - AI_PROVIDER: gemini (default; also for unknown values, flagged as invalidProvider) | hermes
  * - mock: AI_MOCK=1 or GEMINI_MOCK=1, or the selected provider is not configured

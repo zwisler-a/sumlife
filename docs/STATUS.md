@@ -1487,7 +1487,7 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   result) are unverified (docs/human-verification.md). SSO-only users must get a password reset
   from the admin before deleting their account or changing the password.
 
-## Post-build change — Pushy reminder channel (pending ADR pushy-channel)
+## Post-build change — Pushy reminder channel (ADR-0082)
 - Status: done
 - Summary:
   - New server-wide switch `PUSHY_URL` (e.g. `http://pushy:3000`). Set → users can opt in under
@@ -1506,7 +1506,7 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: a real Pushy delivery to the owner's phone is in docs/human-verification.md. The
   stored time zone only follows the device when Erinnerungen is opened.
 
-## Post-build change — switchable AI provider, Hermes Agent (ADR pending-hermes-ai-provider)
+## Post-build change — switchable AI provider, Hermes Agent (ADR-0083)
 - Status: done
 - Summary:
   - `AI_PROVIDER=gemini` (default, unchanged) | `hermes`. Hermes: `HERMES_API_URL`,

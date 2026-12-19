@@ -1,4 +1,4 @@
-# ADR-NNNN: Switchable AI provider — Hermes Agent via Chat Completions, chat as JSON protocol
+# ADR-0083: Switchable AI provider — Hermes Agent via Chat Completions, chat as JSON protocol
 
 - Status: Accepted
 - Date: 2026-12-19

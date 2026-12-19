@@ -137,7 +137,7 @@ The server needs outbound HTTPS to `oauth2.googleapis.com` and `www.googleapis.c
 
 People can sign in through a generic OpenID Connect provider ("Mit <Name> anmelden"). It is on
 only when all five `OIDC_*` connection variables are set; the `.env` file is the only switch, as
-for Google (see the pending OIDC ADR).
+for Google (see ADR-0081).
 
 1. At the provider, create a confidential client. Authelia example
    (`identity_providers.oidc.clients`):
@@ -195,7 +195,7 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `AI_PROVIDER` | `gemini` | AI backend for photo, label, text and the Assistent: `gemini` or `hermes` (Hermes Agent, OpenAI-compatible Chat Completions). Unknown values → `gemini` (ADR pending-hermes-ai-provider). |
+| `AI_PROVIDER` | `gemini` | AI backend for photo, label, text and the Assistent: `gemini` or `hermes` (Hermes Agent, OpenAI-compatible Chat Completions). Unknown values → `gemini` (ADR-0083). |
 | `HERMES_API_URL` | empty | Hermes API base incl. `/v1`, e.g. `http://hermes:8642/p/sumlife/v1`. With `AI_PROVIDER=hermes`: empty → mocked answers. |
 | `HERMES_API_KEY` | empty | Bearer key of the Hermes API. With `AI_PROVIDER=hermes`: empty → mocked answers. |
 | `HERMES_MODEL` | `sumlife` | `model` sent to Hermes (the Hermes agent name). |

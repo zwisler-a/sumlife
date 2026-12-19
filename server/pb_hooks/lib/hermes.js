@@ -1,4 +1,4 @@
-// Hermes Agent transport for the AI features (AI_PROVIDER=hermes, pending ADR "hermes-ai-provider").
+// Hermes Agent transport for the AI features (AI_PROVIDER=hermes, ADR-0083).
 //
 // Hermes exposes an OpenAI-compatible Chat Completions API (POST {HERMES_API_URL}/chat/completions,
 // non-streaming). This module only swaps the wire format: prompts, validation, retries and

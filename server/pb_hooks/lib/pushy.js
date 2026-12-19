@@ -1,4 +1,4 @@
-// Pushy delivery channel for reminders (ADR pending-pushy-channel): the owner's self-hosted push
+// Pushy delivery channel for reminders (ADR-0082): the owner's self-hosted push
 // server (https://github.com/zwisler-a/pushy) delivers to devices subscribed to a topic.
 // Server-wide switch: PUSHY_URL (e.g. http://pushy:3000, reached on the internal Docker network,
 // no auth header). Per user: users.pushy_enabled / pushy_topic / pushy_tz / pushy_last_sent

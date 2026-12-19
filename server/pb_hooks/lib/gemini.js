@@ -546,7 +546,7 @@ function validateResult(kind, raw) {
 // ---------------------------------------------------------------- transports
 
 /**
- * The wire format of a provider (ADR pending-hermes-ai-provider). Prompts, validation, retries
+ * The wire format of a provider (ADR-0083). Prompts, validation, retries
  * and catalog matching are shared; a transport only builds the HTTP request and reads the model
  * text out of the response. Gemini is the default; lib/hermes.js exports HERMES_TRANSPORT.
  * - buildRequest(kind, input, options) → HTTP request

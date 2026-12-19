@@ -1,5 +1,5 @@
 /// <reference path="../pb_data/types.d.ts" />
-// Pushy reminder channel (ADR pending-pushy-channel): per-user opt-in stored on `users`.
+// Pushy reminder channel (ADR-0082): per-user opt-in stored on `users`.
 // - pushy_enabled   send reminders / weekly summary / test message to Pushy as well
 // - pushy_topic     Pushy topic, e.g. /sumlife/anna (validated: leading "/", [A-Za-z0-9_.-]
 //                   segments, max 255 like Pushy's varchar(255))

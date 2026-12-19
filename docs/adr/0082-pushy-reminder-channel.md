@@ -1,4 +1,4 @@
-# ADR-NNNN: Deliver reminders through Pushy as a per-user second channel
+# ADR-0082: Deliver reminders through Pushy as a per-user second channel
 
 - Status: Accepted
 - Date: 2026-12-19

@@ -1,4 +1,4 @@
-# ADR-NNNN: Single sign-on via a generic OIDC provider, password login switchable off
+# ADR-0081: Single sign-on via a generic OIDC provider, password login switchable off
 
 - Status: Accepted
 - Date: 2026-12-19

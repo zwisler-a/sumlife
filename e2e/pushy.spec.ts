@@ -1,4 +1,4 @@
-// Pushy reminder channel (ADR pending-pushy-channel): per-user opt-in in Einstellungen →
+// Pushy reminder channel (ADR-0082): per-user opt-in in Einstellungen →
 // Erinnerungen, test message and cron reminders delivered to a mock Pushy server next to Web Push.
 import { expect, test } from '@playwright/test';
 import {

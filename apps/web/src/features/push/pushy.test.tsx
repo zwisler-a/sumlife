@@ -1,4 +1,4 @@
-// Pushy channel in Einstellungen → Erinnerungen (ADR pending-pushy-channel): opt-in toggle,
+// Pushy channel in Einstellungen → Erinnerungen (ADR-0082): opt-in toggle,
 // editable topic with validation, test message, and a usable page without VAPID keys.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as SessionModule from '../../data/session';
