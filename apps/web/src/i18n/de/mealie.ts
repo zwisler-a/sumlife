@@ -1,6 +1,12 @@
 // Rezepte aus Mealie (ADR-0088): search the owner's Mealie, open a recipe, log portions.
 export const mealie = {
   tab: 'Rezepte (Mealie)',
+  // the Rezepte page in the nav (ADR-0089)
+  pageTitle: 'Rezepte',
+  pageIntro: 'Deine Rezepte aus Mealie. Tippe auf ein Rezept, um Portionen einzutragen.',
+  notConfiguredTitle: 'Rezepte kommen aus Mealie',
+  notConfiguredText:
+    'Sumlife zeigt die Rezepte aus deinem Mealie. Dafür muss die Serveradministration MEALIE_URL und MEALIE_API_TOKEN einrichten.',
   fromSearch: 'Rezept aus Mealie eintragen',
   searchLabel: 'Rezepte in Mealie suchen',
   searchPlaceholder: 'z. B. Curry',

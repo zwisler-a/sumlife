@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { frequentFoods, recentFoods, type LogEntryRecord, type RecentFood } from '@sumlife/shared';
 import { Button, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
@@ -10,10 +10,18 @@ export type RecentPanelProps = {
   onRelog: (entry: LogEntryRecord) => void;
   onAdjust: (entry: LogEntryRecord) => void;
   onQuickAdd: () => void;
+  /** Shown below the Quick-Add button: the Vorlagen section (ADR-0089). */
+  templates?: ReactNode;
 };
 
 /** "Zuletzt" tab: recent and frequent foods, one tap re-logs with the last quantity (LOG-5). */
-export function RecentPanel({ entries, onRelog, onAdjust, onQuickAdd }: RecentPanelProps) {
+export function RecentPanel({
+  entries,
+  onRelog,
+  onAdjust,
+  onQuickAdd,
+  templates,
+}: RecentPanelProps) {
   const recent = useMemo(() => (entries ? recentFoods(entries, 8) : []), [entries]);
   const frequent = useMemo(() => {
     if (!entries) return [];
@@ -28,6 +36,7 @@ export function RecentPanel({ entries, onRelog, onAdjust, onQuickAdd }: RecentPa
       <Button variant="secondary" onClick={onQuickAdd} className="self-start">
         {t('logging.quickAddOpen')}
       </Button>
+      {templates}
       {entries === undefined ? (
         <Spinner />
       ) : recent.length === 0 ? (

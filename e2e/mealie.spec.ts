@@ -1,7 +1,7 @@
 // Rezepte aus Mealie (ADR-0088) against the mock Mealie (e2e/scripts/mock-mealie.mjs): the
-// Rezepte tab on Vorlagen (search, images through the proxy, detail with an AI estimate from the
-// ingredients, log portions), the Rezept tab in the add sheet, the MCP tools, and that Sumlife
-// only ever reads from Mealie.
+// Rezepte page in the nav (ADR-0089: Mealie recipes only; search, images through the proxy,
+// detail with an AI estimate from the ingredients, log portions), the recipes in the add sheet,
+// the MCP tools, and that Sumlife only ever reads from Mealie.
 import { expect, test, type Page } from '@playwright/test';
 import { logEntrySchema, toLocalDateInZone, type LogEntryRecord } from '@sumlife/shared';
 import {
@@ -39,9 +39,15 @@ test.describe('Rezepte aus Mealie', () => {
   test('search, open a recipe with estimated nutrients and log two portions', async ({ page }) => {
     const user = await createOnboardedUser({ name: 'Rezept Rita' });
     const today = toLocalDateInZone(Date.now(), 'Europe/Berlin');
-    await openApp(page, user, '/vorlagen');
-    await page.getByRole('tab', { name: 'Rezepte (Mealie)' }).click();
-    await expect(page).toHaveURL(/\/vorlagen\?tab=rezepte$/);
+    await openApp(page, user, '/');
+    await page
+      .getByRole('navigation', { name: 'Hauptnavigation' })
+      .getByRole('link', { name: 'Rezepte' })
+      .click();
+    await expect(page).toHaveURL(/\/rezepte$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeVisible();
+    // only Mealie recipes on this page: no tabs for Vorlagen or own foods (ADR-0089)
+    await expect(page.getByRole('tab')).toHaveCount(0);
 
     const list = page.getByRole('list', { name: 'Rezepte aus Mealie' });
     await expect(list.getByRole('listitem')).toHaveCount(3);
@@ -131,7 +137,7 @@ test.describe('Rezepte aus Mealie', () => {
 
   test('a recipe without nutrition and ingredients cannot be logged', async ({ page }) => {
     const user = await createOnboardedUser();
-    await openApp(page, user, '/vorlagen?tab=rezepte');
+    await openApp(page, user, '/rezepte');
     await page.getByRole('button', { name: 'Notizen ohne Zutaten öffnen' }).click();
     const dialog = page.getByRole('dialog', { name: 'Notizen ohne Zutaten' });
     await expect(dialog.getByRole('alert')).toContainText('weder Nährwerte noch Zutaten');
@@ -209,5 +215,28 @@ test.describe('Rezepte aus Mealie', () => {
     expect(entries.map((e) => [e.name, e.quantity, e.input_method])).toEqual([
       ['Linsen-Curry', 2, 'recipe'],
     ]);
+  });
+});
+
+test.describe('Rezepte without Mealie', () => {
+  test('the Rezepte page explains that the admin has to set MEALIE_URL (ADR-0089)', async ({
+    page,
+  }) => {
+    const user = await createOnboardedUser();
+    // the server answers "not set up" (as a server without MEALIE_URL does)
+    await page.route('**/api/sumlife/mealie/config', (route) =>
+      route.fulfill({ json: { enabled: false } }),
+    );
+    await openApp(page, user, '/rezepte');
+    await expect(page.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeVisible();
+    await expect(page.getByText('Rezepte kommen aus Mealie')).toBeVisible();
+    await expect(page.getByText(/MEALIE_URL/)).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Rezepte aus Mealie' })).toHaveCount(0);
+    // the nav item stays
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Hauptnavigation' })
+        .getByRole('link', { name: 'Rezepte' }),
+    ).toHaveAttribute('aria-current', 'page');
   });
 });

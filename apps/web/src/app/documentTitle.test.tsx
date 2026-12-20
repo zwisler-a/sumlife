@@ -45,20 +45,21 @@ describe('document title per route', () => {
   const leaves = leafRoutes(routeTree);
 
   it('gives every route a title key, and no two pages the same title', () => {
-    expect(leaves).toHaveLength(26);
+    expect(leaves).toHaveLength(28);
     const titles = leaves.flatMap(({ path, route }) => {
       const handle = route.handle as RouteHandle | undefined;
       expect(handle?.title, path).toMatch(/^titles\./);
       // a redirect of old URLs carries its target's title
       return handle!.redirect ? [] : [handle!.title];
     });
-    expect(titles).toHaveLength(25);
+    expect(titles).toHaveLength(26);
     expect(new Set(titles).size).toBe(titles.length);
   });
 
   it.each([
     ['/', 'Heute – Sumlife'],
-    ['/vorlagen', 'Vorlagen – Sumlife'],
+    ['/rezepte', 'Rezepte – Sumlife'],
+    ['/einstellungen/lebensmittel', 'Eigene Lebensmittel – Sumlife'],
     ['/lebensmittel/neu', 'Eigenes Lebensmittel – Sumlife'],
     ['/lebensmittel/abc123', 'Lebensmittel bearbeiten – Sumlife'],
     ['/fortschritt', 'Fortschritt – Sumlife'],

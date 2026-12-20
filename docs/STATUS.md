@@ -1626,3 +1626,33 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: the chat assistant has no recipe tools (MCP agents do); entries keep no link back to
   the Mealie recipe (no reference field on `log_entries`); recipes need a connection; AI estimates
   are approximate (filling in nutrition in Mealie wins automatically).
+
+## Post-build change — Rezepte page shows only Mealie recipes (ADR-0089)
+- Status: done
+- Summary:
+  - Bottom nav „Vorlagen“ → „Rezepte“ (`/rezepte`, pot icon, `features/mealie/RecipesPage.tsx`):
+    only the Mealie search/list and recipe dialog, no tabs. Without Mealie on the server: hint
+    „Rezepte kommen aus Mealie“ (admin sets `MEALIE_URL`/`MEALIE_API_TOKEN`), nav item stays;
+    `useMealieStatus()` avoids flashing the hint before the server answered.
+  - Vorlagen: section „Vorlagen“ in the add sheet's Zuletzt tab (`TemplatesSection.tsx`): one tap
+    logs at the sheet's date/time with „Rückgängig“; pencil → step „Vorlage bearbeiten“
+    (`EditTemplateForm.tsx`: contained foods, rename, delete with undo). Actions
+    `renameTemplate`/`deleteTemplate`/`restoreTemplate`. Saving stays on Heute
+    (`SaveTemplateDialog`). No sixth tab (ADR-0057 one-row rule). `TemplatesPage`,
+    `LogTemplateDialog` and `templates/paths.ts` removed.
+  - Own foods: Einstellungen → „Eigene Lebensmittel“ (`/einstellungen/lebensmittel`,
+    `features/foods/OwnFoodsPage.tsx`); the food form returns there by default.
+  - Redirects (`app/LegacyRecipesRedirect.tsx`): `/vorlagen[?tab=vorlagen|rezepte]` → `/rezepte`,
+    `/vorlagen?tab=lebensmittel` and `/rezepte?tab=lebensmittel` → `/einstellungen/lebensmittel`,
+    `/rezepte/neu|import|<id>` and other `/rezepte?tab=…` → `/rezepte`. Titles „Rezepte“, „Eigene
+    Lebensmittel“.
+  - Strings: `i18n/de/templates.ts` (sheet keys), `foods.ts` (`own`), `mealie.ts` (page + hint),
+    `nav.ts`, `titles.ts`.
+  - Tests: `features/templates/templatesSheet.test.tsx` (new), `templates.test.tsx`,
+    `mealie.test.tsx` (Rezepte page, hint), `app.test.tsx` (nav, redirects, Einstellungen link),
+    `documentTitle.test.tsx` (28 leaves / 26 titles), `nutritionExtras.test.tsx`; e2e
+    `templates.spec` (own foods via Einstellungen, Vorlagen via the sheet, rename/delete/undo,
+    redirects), `mealie.spec` (nav page, „Rezepte without Mealie“), nav/route lists in `smoke`,
+    `full-a11y`, `full-offline`, `full-journey`, `push-notification`.
+- Known gaps: logging a Vorlage on another day needs the sheet opened for that day (Heute's date
+  navigation) — there is no separate date picker any more; Vorlagen are not reachable from the nav.

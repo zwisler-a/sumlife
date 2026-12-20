@@ -8,7 +8,15 @@ import {
 } from '@sumlife/shared';
 import { SumlifeDb, createRepoFactory, deleteUserDb, type RepoFactory } from '../../data';
 import { logEntryInput } from '../../data/testing';
-import { logTarget, logTemplate, saveTemplate, undoEntries } from './actions';
+import {
+  deleteTemplate,
+  logTarget,
+  logTemplate,
+  renameTemplate,
+  restoreTemplate,
+  saveTemplate,
+  undoEntries,
+} from './actions';
 
 const USER = 'templateuser001';
 let db: SumlifeDb;
@@ -65,6 +73,21 @@ describe('Vorlage (template) actions', () => {
 
   it('refuses to save an empty template', async () => {
     await expect(saveTemplate(repo, { name: 'Leer', entries: [] })).rejects.toThrow();
+  });
+
+  it('renames, deletes and restores a Vorlage (managed in the add sheet, ADR-0089)', async () => {
+    const entry = await repo('log_entries').put(logEntryInput({ name: 'Brot', nutrients: n(120) }));
+    const template = await saveTemplate(repo, { name: 'Morgens', entries: [entry] });
+
+    const renamed = await renameTemplate(repo, template.id, '  Frühstück ');
+    expect(renamed).toMatchObject({ id: template.id, name: 'Frühstück', items: template.items });
+    await expect(renameTemplate(repo, template.id, '   ')).rejects.toThrow();
+    expect((await repo('meal_templates').get(template.id))?.name).toBe('Frühstück');
+
+    await deleteTemplate(repo, template.id);
+    expect(await repo('meal_templates').query()).toEqual([]);
+    await restoreTemplate(repo, template.id);
+    expect((await repo('meal_templates').query()).map((t) => t.name)).toEqual(['Frühstück']);
   });
 });
 

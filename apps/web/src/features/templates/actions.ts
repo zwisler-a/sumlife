@@ -26,6 +26,27 @@ export async function saveTemplate(
   return repo('meal_templates').put({ name: input.name.trim(), items });
 }
 
+/** Renames a Vorlage (managed in the add sheet, ADR-0089). */
+export async function renameTemplate(
+  repo: RepoFactory,
+  id: string,
+  name: string,
+): Promise<MealTemplateRecord> {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error('a template needs a name');
+  return repo('meal_templates').update(id, { name: trimmed });
+}
+
+/** Soft-deletes a Vorlage; `restoreTemplate` undoes it (toast "Rückgängig"). */
+export async function deleteTemplate(repo: RepoFactory, id: string): Promise<void> {
+  await repo('meal_templates').softDelete(id);
+}
+
+/** Brings a soft-deleted Vorlage back (undo of `deleteTemplate`). */
+export async function restoreTemplate(repo: RepoFactory, id: string): Promise<void> {
+  await repo('meal_templates').update(id, { deleted: false });
+}
+
 /** Logs every item of a Vorlage at the chosen date and time; returns the created entries (for undo). */
 export async function logTemplate(
   repo: RepoFactory,

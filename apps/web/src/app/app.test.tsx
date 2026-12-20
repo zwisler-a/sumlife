@@ -28,11 +28,11 @@ describe('app shell', () => {
   it('renders the bottom nav with German labels and the + button', () => {
     renderAt('/');
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    for (const label of ['Heute', 'Vorlagen', 'Fortschritt', 'Einstellungen']) {
+    for (const label of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
       expect(within(nav).getByRole('link', { name: label })).toBeInTheDocument();
     }
-    // recipes were removed (ADR-0086)
-    expect(within(nav).queryByRole('link', { name: 'Rezepte' })).not.toBeInTheDocument();
+    // Vorlagen live in the add sheet now (ADR-0089)
+    expect(within(nav).queryByRole('link', { name: 'Vorlagen' })).not.toBeInTheDocument();
     expect(within(nav).getByRole('button', { name: 'Hinzufügen' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Heute' })).toBeInTheDocument();
     expect(screen.getByTestId('sync-status')).toHaveAccessibleName(/Synchronisierungsstatus/);
@@ -40,24 +40,45 @@ describe('app shell', () => {
 
   it('navigates between placeholder pages', async () => {
     const router = renderAt('/');
-    await userEvent.click(screen.getByRole('link', { name: 'Vorlagen' }));
-    expect(router.state.location.pathname).toBe('/vorlagen');
-    expect(screen.getByRole('heading', { level: 1, name: 'Vorlagen' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Rezepte' }));
+    expect(router.state.location.pathname).toBe('/rezepte');
+    expect(screen.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeInTheDocument();
+    // only recipes from Mealie: no Vorlagen or own foods tabs (ADR-0089)
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
   });
 
+  it('links Eigene Lebensmittel from Einstellungen (ADR-0089)', async () => {
+    const router = renderAt('/einstellungen');
+    await userEvent.click(await screen.findByRole('link', { name: /Eigene Lebensmittel/ }));
+    expect(router.state.location.pathname).toBe('/einstellungen/lebensmittel');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Eigene Lebensmittel' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Neues Lebensmittel' })).toHaveAttribute(
+      'href',
+      '/lebensmittel/neu',
+    );
+  });
+
+  const RECIPES = ['/rezepte', 'Rezepte'] as const;
+  const OWN_FOODS = ['/einstellungen/lebensmittel', 'Eigene Lebensmittel'] as const;
   it.each([
-    ['/rezepte', '/vorlagen', ''],
-    ['/rezepte?tab=vorlagen', '/vorlagen', ''],
-    ['/rezepte?tab=lebensmittel', '/vorlagen', '?tab=lebensmittel'],
-    ['/rezepte/neu', '/vorlagen', ''],
-    ['/rezepte/import', '/vorlagen', ''],
-    ['/rezepte/abc123', '/vorlagen', ''],
-  ])('old recipe URL %s lands on Vorlagen (ADR-0086)', async (from, pathname, search) => {
+    // own recipes were removed (ADR-0086): their deep links land on Rezepte (ADR-0089)
+    ['/rezepte?tab=vorlagen', ...RECIPES],
+    ['/rezepte?tab=lebensmittel', ...OWN_FOODS],
+    ['/rezepte/neu', ...RECIPES],
+    ['/rezepte/import', ...RECIPES],
+    ['/rezepte/abc123', ...RECIPES],
+    // the former Vorlagen page (ADR-0089)
+    ['/vorlagen', ...RECIPES],
+    ['/vorlagen?tab=vorlagen', ...RECIPES],
+    ['/vorlagen?tab=rezepte', ...RECIPES],
+    ['/vorlagen?tab=lebensmittel', ...OWN_FOODS],
+  ])('old URL %s lands on %s', async (from, pathname, heading) => {
     const router = renderAt(from);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Vorlagen' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(pathname);
-    expect(router.state.location.search).toBe(search);
-    expect(screen.queryByText(/Rezept/)).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe('');
   });
 
   it.each([

@@ -19,7 +19,7 @@ function serverMessage(err: unknown): string {
   return /[äöüß]|Mealie|Rezept/.test(message) ? message : t('mealie.error');
 }
 
-/** Recipe dialog on the Vorlagen page: details, servings, portions, date and time, log. */
+/** Recipe dialog on the Rezepte page (ADR-0089): details, servings, portions, date and time, log. */
 export function MealieRecipeDialog({
   recipe,
   onClose,

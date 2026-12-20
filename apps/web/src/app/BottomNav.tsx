@@ -30,12 +30,13 @@ const left: NavItem[] = [
     ),
   },
   {
-    to: '/vorlagen',
-    label: 'nav.templates',
+    // recipes from Mealie (ADR-0089): a cooking pot
+    to: '/rezepte',
+    label: 'nav.recipes',
     icon: (
       <svg {...iconProps}>
-        <path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2Z" />
-        <path d="M8 7h6M8 11h6" />
+        <path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z" />
+        <path d="M2 10h2M20 10h2M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2" />
       </svg>
     ),
   },

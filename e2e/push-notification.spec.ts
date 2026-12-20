@@ -113,7 +113,7 @@ test.describe('Service worker push handler', () => {
     await expect(page).toHaveURL(`${origin}/`);
 
     // foreign URLs in a payload are never followed
-    await page.goto('/vorlagen');
+    await page.goto('/rezepte');
     await deliverPush(page, context, origin, {
       title: 'Fremd',
       body: 'x',

@@ -245,13 +245,15 @@ async function journey(page: Page, label: string) {
   await s.getByRole('button', { name: '2 Lebensmittel eintragen' }).click();
   await expect(s).toBeHidden();
 
-  // ---- Vorlage: log the saved template again
-  await nav(page).getByRole('link', { name: 'Vorlagen' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Vorlagen' })).toBeVisible();
-  await page.getByRole('button', { name: 'Mein Teller eintragen' }).click();
-  const logTemplate = page.getByRole('dialog', { name: 'Mein Teller eintragen' });
-  await logTemplate.getByRole('button', { name: 'Eintragen' }).click();
+  // ---- Vorlage: log the saved template again from the add sheet's Zuletzt tab (ADR-0089)
+  s = await openAdd(page);
+  await s.getByRole('tab', { name: 'Zuletzt' }).click();
+  await s.getByRole('button', { name: 'Vorlage Mein Teller eintragen' }).click();
+  await expect(s).toBeHidden();
   await expect(page.getByText('Mein Teller eingetragen.')).toBeVisible();
+  // the nav's Rezepte page shows recipes from Mealie only
+  await nav(page).getByRole('link', { name: 'Rezepte' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeVisible();
 
   // every input method reached the server:
   // 2× search (incl. recent) + quick add + barcode + 4 photo + 2 text + 2 voice + 4 template

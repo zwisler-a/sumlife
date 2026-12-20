@@ -1,5 +1,19 @@
 // Custom food form (T08, DB-3).
 export const foods = {
+  // own foods list in Einstellungen (ADR-0089)
+  own: {
+    title: 'Eigene Lebensmittel',
+    settingsLink: 'Eigene Lebensmittel',
+    settingsLinkHint: 'Lebensmittel mit eigenen Werten anlegen und bearbeiten',
+    listLabel: 'Eigene Lebensmittel',
+    newFood: 'Neues Lebensmittel',
+    emptyTitle: 'Noch keine eigenen Lebensmittel',
+    emptyText:
+      'Lege Lebensmittel mit den Werten vom Etikett an. Sie erscheinen in der Suche ganz oben.',
+    summary: '{kcal} kcal / 100 {unit}',
+    summaryNoNumbers: 'Werte pro 100 {unit}',
+    editLabel: '{name} bearbeiten',
+  },
   newTitle: 'Eigenes Lebensmittel',
   editTitle: 'Lebensmittel bearbeiten',
   prefilledHint: 'Werte vom Etikett übernommen – bitte prüfe sie.',

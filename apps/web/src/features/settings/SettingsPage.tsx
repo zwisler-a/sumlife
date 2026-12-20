@@ -69,6 +69,12 @@ const SETTINGS_LINKS: {
     label: () => t('mcp.settingsLink'),
     hint: () => t('mcp.settingsLinkHint'),
   },
+  // ADR-0089: moved here from the former Vorlagen page
+  {
+    to: '/einstellungen/lebensmittel',
+    label: () => t('foods.own.settingsLink'),
+    hint: () => t('foods.own.settingsLinkHint'),
+  },
 ];
 
 export default function SettingsPage() {

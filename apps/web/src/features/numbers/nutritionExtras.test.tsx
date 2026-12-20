@@ -18,7 +18,8 @@ import genericFoodsJson from '../../../../../server/data/generic-foods.de.json?r
 import { MICRO_ORDER, parseMicroKey } from '@sumlife/shared';
 import { de } from '../../i18n';
 import { numbersVisibleFor } from './useNumbersVisible';
-import TemplatesPage from '../templates/TemplatesPage';
+import OwnFoodsPage from '../foods/OwnFoodsPage';
+import { TemplatesSection } from '../templates';
 import { saveTemplate } from '../templates/actions';
 import { saveCustomFood } from '../foods/actions';
 import { customFoodDraftFromLabel } from '@sumlife/shared';
@@ -186,27 +187,29 @@ async function seedTemplatesPage() {
   await saveCustomFood(session.repo, { ...draft, name_de: 'Mein Müsli' });
 }
 
-describe('Keine Zahlen on Vorlagen', () => {
+describe('Keine Zahlen on Vorlagen and own foods', () => {
   it.each([
     [true, 'shows'],
     [false, 'hides'],
-  ])('numbers=%s %s kcal on both tabs', async (numbers) => {
+  ])('numbers=%s %s kcal in the add sheet Vorlagen and on Eigene Lebensmittel', async (numbers) => {
     await seedProfile(numbers ? {} : { no_numbers: true, show_calories: false });
     await seedTemplatesPage();
-    const user = userEvent.setup();
-    renderAt(<TemplatesPage />, '/vorlagen');
     const kcal = numbers ? /kcal/ : /^(?![\s\S]*kcal)/;
 
-    expect(screen.getByRole('tab', { name: 'Vorlagen' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.queryByRole('tab', { name: 'Rezepte' })).toBeNull();
+    // Vorlagen live in the add sheet (ADR-0089)
+    const { unmount } = renderAt(
+      <TemplatesSection date={toLocalDate()} time="12:00" onLogged={() => {}} onEdit={() => {}} />,
+    );
     await screen.findByText('Brotzeit');
     await waitFor(() => expect(document.body.textContent).toMatch(kcal));
     expect(screen.getByText(/1 Lebensmittel/)).toBeInTheDocument();
     expect(document.body.textContent).toMatch(kcal);
+    unmount();
 
-    await user.click(screen.getByRole('tab', { name: 'Lebensmittel' }));
+    // own foods moved to Einstellungen (ADR-0089)
+    renderAt(<OwnFoodsPage />, '/einstellungen/lebensmittel');
     await screen.findByText('Mein Müsli');
-    expect(document.body.textContent).toMatch(kcal);
+    await waitFor(() => expect(document.body.textContent).toMatch(kcal));
   });
 });
 
