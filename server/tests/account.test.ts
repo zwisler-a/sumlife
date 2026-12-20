@@ -211,7 +211,6 @@ describe('export document', () => {
         'meal_templates',
         'profiles',
         'push_subscriptions',
-        'recipes',
         'reminders',
         'share_links',
         'targets',
@@ -219,10 +218,9 @@ describe('export document', () => {
         'workouts',
       ].sort(),
     );
-    // log entries reference foods and recipes, so they are deleted first
+    // log entries reference foods, so they are deleted first
     const order = account.OWNED_COLLECTIONS.map((c) => c.name);
     expect(order.indexOf('log_entries')).toBeLessThan(order.indexOf('foods'));
-    expect(order.indexOf('log_entries')).toBeLessThan(order.indexOf('recipes'));
   });
 });
 

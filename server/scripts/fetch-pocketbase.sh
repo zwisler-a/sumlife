@@ -57,6 +57,10 @@ if [ -z "$EXPECTED" ] || [ "$EXPECTED" != "$ACTUAL" ]; then
 fi
 
 mkdir -p "$BIN_DIR"
-unzip -o -q "$TMP/$ASSET" pocketbase -d "$BIN_DIR"
-chmod +x "$TARGET"
+# Atomic install: tests fetch in parallel (one per migration test file), and running a binary that
+# another process is still writing fails with ETXTBSY. Unzip into the temp dir, then rename.
+unzip -o -q "$TMP/$ASSET" pocketbase -d "$TMP"
+chmod +x "$TMP/pocketbase"
+mv -f "$TMP/pocketbase" "$TARGET.tmp.$$"
+mv -f "$TARGET.tmp.$$" "$TARGET"
 echo "PocketBase $VERSION installed at $TARGET"

@@ -385,9 +385,29 @@ const ROUTES: { method: string; path: string; body?: unknown; public?: boolean }
     path: '/api/sumlife/share-links',
     body: { from_date: '2026-12-01', to_date: '2026-12-06', days_valid: 7 },
   },
-  { method: 'POST', path: '/api/sumlife/import/recipe-url', body: { url: 'https://x.invalid' } },
+  // answers for clients that still sync the removed recipes (ADR-0086)
+  { method: 'GET', path: '/api/collections/recipes/records' },
+  { method: 'POST', path: '/api/collections/recipes/records', body: { name: 'x' } },
+  {
+    method: 'PATCH',
+    path: '/api/collections/recipes/records/aaaaaaaaaaaaaaa',
+    body: { name: 'x' },
+  },
   { method: 'POST', path: '/api/sumlife/admin/purge-deleted', body: {} },
   { method: 'POST', path: '/api/sumlife/admin/push/run', body: {} },
+  // KI-Zugang (MCP, ADR-0087): the MCP endpoint takes access tokens only (anonymous → 401)
+  { method: 'POST', path: '/api/sumlife/mcp', body: { jsonrpc: '2.0', id: 1, method: 'ping' } },
+  { method: 'GET', path: '/api/sumlife/mcp-tokens' },
+  { method: 'POST', path: '/api/sumlife/mcp-tokens', body: { name: 'x', scope: 'read' } },
+  { method: 'DELETE', path: '/api/sumlife/mcp-tokens/aaaaaaaaaaaaaaa' },
+  // GET/DELETE on the MCP endpoint only answer 405 (no stream, no sessions)
+  { method: 'GET', path: '/api/sumlife/mcp', public: true },
+  { method: 'DELETE', path: '/api/sumlife/mcp', public: true },
+  // Mealie recipes (ADR-0088), read-only proxy
+  { method: 'GET', path: '/api/sumlife/mealie/config' },
+  { method: 'GET', path: '/api/sumlife/mealie/recipes?q=curry' },
+  { method: 'GET', path: '/api/sumlife/mealie/recipes/unbekannt' },
+  { method: 'GET', path: '/api/sumlife/mealie/images/aaaaaaaaaaaaaaa?size=min' },
   // public
   { method: 'POST', path: '/api/sumlife/register', body: {}, public: true },
   { method: 'GET', path: '/api/sumlife/share/unbekannt', public: true },
@@ -437,7 +457,7 @@ test.describe('security: custom routes', () => {
   test('routes never expose or change another user’s data', async () => {
     const a = await createOnboardedUser({ name: 'Routen Rosa' });
     const b = await createOnboardedUser({ name: 'Routen Rudi' });
-    const marker = `Geheimrezept${Date.now()}`;
+    const marker = `Geheimsache${Date.now()}`;
     const food = await api<{ id: string }>('/api/collections/foods/records', {
       token: a.token,
       body: { ...(await sampleRecord('foods', a.id)), name_de: marker, search_text: marker },

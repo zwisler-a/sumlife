@@ -9,7 +9,7 @@ type Json = Record<string, unknown>;
 type Req = { url: string; body: string; headers: Record<string, string> };
 type Res = { statusCode: number; headers: Record<string, string[]>; json: unknown };
 type Proposal = {
-  type: 'log' | 'recipe' | 'weight' | 'recipe_portion' | 'delete' | 'update';
+  type: 'log' | 'weight' | 'delete' | 'update';
   date?: string;
   time?: string;
   name?: string;
@@ -136,15 +136,6 @@ function makeCtx(data: Partial<Record<string, Json[]>> = {}) {
     { measured_at: at('2026-11-30', '07:00'), weight_kg: 80.4, body_fat_pct: 0 },
     { measured_at: at('2026-12-07', '07:00'), weight_kg: 79.6, body_fat_pct: 22.1 },
   ];
-  const recipes = data.recipes ?? [
-    {
-      id: 'r-chili',
-      name: 'Chili',
-      yield_servings: 4,
-      items: [{ name: 'Bohnen' }],
-      nutrients_per_serving: n(520, 30),
-    },
-  ];
   const matched: unknown[][] = [];
   return {
     matched,
@@ -170,7 +161,6 @@ function makeCtx(data: Partial<Record<string, Json[]>> = {}) {
         workouts.filter((w) => (w.start as number) >= a && (w.start as number) <= b),
       activityDays: (from: string, to: string) =>
         activityDays.filter((d) => (d.date as string) >= from && (d.date as string) <= to),
-      recipes: () => recipes,
       searchFoods: (q: string) =>
         q === 'quark'
           ? [{ name_de: 'Magerquark', brand: '', base_unit: 'g', nutrients_per_100: n(67, 12) }]
@@ -261,22 +251,34 @@ describe('prompt and tools', () => {
     expect(chat.buildSystemPrompt({ today: TODAY, noNumbers: true })).toContain('„Keine Zahlen“');
   });
 
-  it('declares read tools and the two proposal tools', () => {
-    expect(chat.toolDeclarations().map((t) => t.name)).toEqual([
+  it('declares read tools and the proposal tools, without recipe tools (ADR-0086)', () => {
+    const names = chat.toolDeclarations().map((t) => t.name);
+    expect(names).toEqual([
       'get_day',
       'get_nutrition_summary',
       'get_activity',
       'get_weight',
       'get_profile',
-      'list_recipes',
       'search_foods',
       'propose_log_entries',
-      'propose_recipe',
       'propose_weight',
-      'propose_recipe_portion',
       'propose_delete_entries',
       'propose_update_entries',
     ]);
+    for (const removed of ['list_recipes', 'propose_recipe', 'propose_recipe_portion']) {
+      expect(chat.executeTool(removed, {}, makeCtx())).toEqual({
+        error: 'Unbekanntes Werkzeug: ' + removed,
+      });
+    }
+  });
+
+  it('the system prompt no longer mentions recipes (ADR-0086)', () => {
+    const p = chat.buildSystemPrompt({
+      today: TODAY,
+      time: '12:34',
+      snapshot: { heute: {} },
+    } as never);
+    expect(p).not.toMatch(/rezept|recipe/i);
   });
 
   it('clamps ranges: default last 7 days, swapped dates, at most N days', () => {
@@ -331,7 +333,7 @@ describe('tools over the user data', () => {
     expect(r.days.find((d) => d.date === '2026-12-06')!.target_kcal).toBe(2600);
   });
 
-  it('get_activity, get_weight, get_profile, list_recipes and search_foods', () => {
+  it('get_activity, get_weight, get_profile and search_foods', () => {
     const ctx = makeCtx();
     const activity = chat.executeTool('get_activity', {}, ctx) as { totals: Json };
     expect(activity.totals).toEqual({
@@ -352,13 +354,6 @@ describe('tools over the user data', () => {
     const profile = chat.executeTool('get_profile', {}, ctx) as Json & { targets: { all: Json } };
     expect(profile.goal).toBe('lose');
     expect(profile.targets.all.kcal).toBe(2000);
-    expect(
-      (chat.executeTool('list_recipes', {}, ctx) as { recipes: Json[] }).recipes[0],
-    ).toMatchObject({
-      name: 'Chili',
-      servings: 4,
-      per_serving: { kcal: 520 },
-    });
     expect(chat.executeTool('search_foods', { query: 'quark' }, ctx)).toMatchObject({
       foods: [{ name: 'Magerquark', per_100: { kcal: 67 } }],
     });
@@ -405,29 +400,9 @@ describe('tools over the user data', () => {
     ]);
     expect(chat.executeTool('propose_log_entries', { items: [] }, ctx)).toHaveProperty('error');
   });
-
-  it('propose_recipe needs a name and 1–50 servings', () => {
-    const ctx = makeCtx();
-    const items = [
-      {
-        name_de: 'Linsen',
-        grams: 150,
-        nutrients_per_100: { kcal: 343, protein_g: 24, carbs_g: 50, fat_g: 1.5 },
-      },
-    ];
-    expect(chat.executeTool('propose_recipe', { name: '', servings: 2, items }, ctx)).toEqual({
-      error: 'Name fehlt',
-    });
-    expect(
-      chat.executeTool('propose_recipe', { name: 'X', servings: 0, items }, ctx),
-    ).toHaveProperty('error');
-    const r = chat.executeTool('propose_recipe', { name: 'Linsen-Dal', servings: 2, items }, ctx);
-    expect(r).toMatchObject({ ingredients: 1, kcal_per_serving: 257 });
-    expect(ctx.proposals[0]).toMatchObject({ type: 'recipe', name: 'Linsen-Dal', servings: 2 });
-  });
 });
 
-describe('proposal tools for weight, recipe portions and corrections', () => {
+describe('proposal tools for weight and corrections', () => {
   it('propose_weight checks the value and the date', () => {
     const ctx = makeCtx();
     expect(chat.executeTool('propose_weight', { weight_kg: 5 }, ctx)).toHaveProperty('error');
@@ -439,39 +414,11 @@ describe('proposal tools for weight, recipe portions and corrections', () => {
     ]);
   });
 
-  it('propose_recipe_portion needs a known recipe id and computes kcal', () => {
-    const ctx = makeCtx();
-    expect(
-      chat.executeTool('propose_recipe_portion', { recipe_id: 'x', servings: 1 }, ctx),
-    ).toHaveProperty('error');
-    expect(
-      chat.executeTool('propose_recipe_portion', { recipe_id: 'r-chili', servings: 0 }, ctx),
-    ).toHaveProperty('error');
-    expect(
-      chat.executeTool(
-        'propose_recipe_portion',
-        { recipe_id: 'r-chili', servings: 1.5, time: '19:30' },
-        ctx,
-      ),
-    ).toMatchObject({ recipe: 'Chili', kcal: 780 });
-    expect(ctx.proposals[0]).toEqual({
-      type: 'recipe_portion',
-      date: TODAY,
-      time: '19:30',
-      recipe_id: 'r-chili',
-      recipe_name: 'Chili',
-      servings: 1.5,
-      kcal: 780,
-    });
-  });
-
-  it('get_day and list_recipes expose the ids the proposals need', () => {
+  it('get_day exposes the ids the proposals need', () => {
     const day = chat.executeTool('get_day', { date: '2026-12-06' }, makeCtx()) as {
       entries: Json[];
     };
     expect(day.entries.map((e) => e.id)).toEqual(['e-muesli', 'e-pasta']);
-    const recipes = chat.executeTool('list_recipes', {}, makeCtx()) as { recipes: Json[] };
-    expect(recipes.recipes[0]!.id).toBe('r-chili');
   });
 
   it('propose_delete_entries only takes live entries of that day', () => {
@@ -769,13 +716,13 @@ describe('runChat (function calling)', () => {
     expect(
       chat.proposalReply(
         [
-          { type: 'recipe', name: 'Dal', servings: 2, items: [] },
+          { type: 'log', date: TODAY, time: '12:00', items: [{ name_de: 'Dal', grams: 300 }] },
           { type: 'delete', date: TODAY, entries: [{ name: 'Kuchen' }, { name: 'Tee' }] },
         ] as never,
         false,
       ),
     ).toBe(
-      'Hier ist mein Vorschlag für „Dal“ (2 Portionen). Speichere das Rezept unten, wenn es dir gefällt. Soll ich Kuchen, Tee löschen? Bestätige unten.',
+      'Ich habe 1 Lebensmittel für 12:00 Uhr vorbereitet. Prüfe die Mengen und trag sie ein. Soll ich Kuchen, Tee löschen? Bestätige unten.',
     );
     expect(
       chat.proposalReply(
@@ -793,25 +740,21 @@ describe('runChat (function calling)', () => {
       'aktivitaet_7_tage',
       'gewicht',
       'profil',
-      'rezepte',
     ]);
     expect((snapshot.heute!.entries as Json[]).map((e) => e.id)).toEqual(['e-quark']);
     expect(snapshot.letzte_7_tage).toMatchObject({ days_with_entries: 2 });
     expect(snapshot.gewicht).toMatchObject({ latest: { weight_kg: 79.6 } });
-    expect(snapshot.rezepte).toEqual([
-      { id: 'r-chili', name: 'Chili', servings: 4, kcal_per_serving: 520 },
-    ]);
     const prompt = chat.buildSystemPrompt({ today: TODAY, snapshot } as never);
     expect(prompt).toContain('"id":"e-quark"');
     expect(prompt).toContain('ohne Werkzeuge');
 
     // a broken loader only drops its part
     const ctx = makeCtx();
-    ctx.load.recipes = () => {
+    ctx.load.weights = () => {
       throw new Error('db');
     };
     const partial = chat.buildSnapshot(ctx) as Record<string, unknown>;
-    expect(partial.rezepte).toBeUndefined();
+    expect(partial.gewicht).toBeUndefined();
     expect(partial.heute).toBeDefined();
   });
 
@@ -871,7 +814,7 @@ describe('mock transport (GEMINI_MOCK)', () => {
     });
   });
 
-  it('proposes entries at the named time and a recipe', () => {
+  it('proposes entries at the named time, no recipes (ADR-0086)', () => {
     const log = run('Ich hatte um 8:15 zwei Eier und ein Brot');
     expect(log.ok && log.proposals[0]).toMatchObject({ type: 'log', time: '08:15', date: TODAY });
     expect(log.ok && log.proposals[0]!.items.map((i) => i.name_de)).toEqual([
@@ -879,22 +822,13 @@ describe('mock transport (GEMINI_MOCK)', () => {
       'Roggenbrot',
     ]);
     const recipe = run('Ich will heute Abend kochen, hast du ein Rezept?');
-    expect(recipe.ok && recipe.proposals[0]).toMatchObject({
-      type: 'recipe',
-      name: 'Linsen-Curry',
-      servings: 2,
-    });
-    expect(recipe.ok && recipe.reply).toMatch(/Rezept unten/);
+    expect(recipe).toMatchObject({ ok: true, proposals: [] });
   });
 
-  it('proposes a weight, a recipe portion, a deletion and a correction', () => {
+  it('proposes a weight, a deletion and a correction', () => {
     expect(run('Ich wiege heute 81,4 kg')).toMatchObject({
       ok: true,
       proposals: [{ type: 'weight', weight_kg: 81.4 }],
-    });
-    expect(run('Ich hatte eine Portion von meinem Chili')).toMatchObject({
-      ok: true,
-      proposals: [{ type: 'recipe_portion', recipe_id: 'r-chili', servings: 1 }],
     });
     expect(run('Lösch bitte den Quark von heute')).toMatchObject({
       ok: true,

@@ -67,7 +67,6 @@ function entry(overrides: Partial<LoggedEntry> = {}): LoggedEntry {
     date: '2026-12-06',
     logged_at: combineDateTime('2026-12-06', '08:00') + seq,
     food: '',
-    recipe: '',
     name: 'Etwas',
     quantity: 100,
     unit: 'g',
@@ -102,7 +101,6 @@ describe('building entries', () => {
     );
     expect(e).toMatchObject({
       food: milk.id,
-      recipe: '',
       name: 'Milch 1,5 % (Hof)',
       quantity: 250,
       unit: 'ml',
@@ -232,16 +230,17 @@ describe('recent and frequent foods', () => {
       entry({ name: 'Kaffee', logged_at: 1 }),
       entry({ name: 'kaffee ', logged_at: 2 }),
       entry({ name: 'Kaffee', logged_at: 3 }),
-      entry({ recipe: 'recipe000000001', name: 'Eintopf', logged_at: 4 }),
-      entry({ recipe: 'recipe000000001', name: 'Eintopf', logged_at: 5 }),
+      entry({ food: 'food00000000001', name: 'Eintopf', logged_at: 4 }),
+      entry({ food: 'food00000000001', name: 'Eintopf (Rest)', logged_at: 5 }),
       entry({ name: 'Einmal', logged_at: 6 }),
     ];
     const frequent = frequentFoods(list);
     expect(frequent.map((f) => [f.key, f.count])).toEqual([
       ['name:kaffee', 3],
-      ['recipe:recipe000000001', 2],
+      ['food:food00000000001', 2],
     ]);
-    expect(entryFoodKey({ food: 'x', recipe: 'y', name: 'z' })).toBe('food:x');
+    expect(entryFoodKey({ food: 'x', name: 'z' })).toBe('food:x');
+    expect(entryFoodKey({ food: '', name: ' Z ' })).toBe('name:z');
   });
 
   it('re-logs an entry with the same quantity in a new context', () => {

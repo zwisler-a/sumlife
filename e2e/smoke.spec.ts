@@ -17,7 +17,7 @@ test.describe('app shell', () => {
     await expect(page).toHaveTitle('Heute – Sumlife');
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
     const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
-    for (const label of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
+    for (const label of ['Heute', 'Vorlagen', 'Fortschritt', 'Einstellungen']) {
       await expect(nav.getByRole('link', { name: label })).toBeVisible();
     }
     await expect(page.getByRole('heading', { level: 1, name: 'Heute' })).toBeVisible();
@@ -68,8 +68,8 @@ test.describe('app shell', () => {
   });
 
   test('reloads offline from the service worker cache', async ({ page, context }) => {
-    await page.goto('/rezepte');
-    await expect(page.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeVisible();
+    await page.goto('/vorlagen');
+    await expect(page.getByRole('heading', { level: 1, name: 'Vorlagen' })).toBeVisible();
     // wait until the service worker controls the page (clientsClaim)
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
@@ -83,7 +83,7 @@ test.describe('app shell', () => {
 
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Vorlagen' })).toBeVisible();
     await expect(page.getByTestId('sync-status')).toHaveAccessibleName(/Offline/);
 
     // client-side navigation and deep links work offline too

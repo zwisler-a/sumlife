@@ -13,7 +13,7 @@ import {
   sumNutrients,
 } from './nutrition';
 import { availableUnits, findPieceServing, toBaseAmount } from './units';
-import type { LogEntryDraft } from './recipes';
+import type { LogEntryDraft } from './templates';
 
 /** Minimal log entry shape used by the aggregation helpers. */
 export type LoggedEntry = LogEntryDraft & {
@@ -74,7 +74,6 @@ export function buildFoodEntry(
   return {
     ...context,
     food: food.id,
-    recipe: '',
     name: foodDisplayName(food),
     quantity: choice.quantity,
     unit: choice.unit,
@@ -108,7 +107,6 @@ export function buildQuickAddEntry(
     date: context.date,
     logged_at: context.logged_at,
     food: '',
-    recipe: '',
     name: context.name,
     quantity: 1,
     unit: 'serving',
@@ -299,10 +297,9 @@ export function daySummary(
 
 // ---------------------------------------------------------------- recent & frequent
 
-/** Identity of "the same food" across entries: food id, recipe id, or the name. */
-export function entryFoodKey(entry: Pick<LoggedEntry, 'food' | 'recipe' | 'name'>): string {
+/** Identity of "the same food" across entries: food id, or the name. */
+export function entryFoodKey(entry: Pick<LoggedEntry, 'food' | 'name'>): string {
   if (entry.food) return `food:${entry.food}`;
-  if (entry.recipe) return `recipe:${entry.recipe}`;
   return `name:${entry.name.trim().toLowerCase()}`;
 }
 
@@ -356,7 +353,6 @@ export function relogEntry(
   return {
     ...context,
     food: last.food,
-    recipe: last.recipe,
     name: last.name,
     quantity: last.quantity,
     unit: last.unit,
@@ -402,7 +398,6 @@ export function copyEntries(entries: readonly LoggedEntry[], toDate: string): Lo
       date: toDate,
       logged_at: moveToDate(e.logged_at, toDate),
       food: e.food,
-      recipe: e.recipe,
       name: e.name,
       quantity: e.quantity,
       unit: e.unit,

@@ -24,7 +24,6 @@ export const apiPaths = {
   pushSubscribe: '/push/subscribe',
   shareLinks: '/share-links',
   share: (token: string) => `/share/${encodeURIComponent(token)}`,
-  importRecipeUrl: '/import/recipe-url',
   household: '/household',
   householdMember: (id: string) => `/household/members/${encodeURIComponent(id)}`,
   householdMemberResetPassword: (id: string) =>
@@ -116,13 +115,6 @@ export const chatLogProposalSchema = z.object({
   time: z.string().regex(/^\d{2}:\d{2}$/),
   items: z.array(aiItemSchema).min(1),
 });
-/** A recipe the assistant suggests (ingredient grams for the whole recipe). */
-export const chatRecipeProposalSchema = z.object({
-  type: z.literal('recipe'),
-  name: z.string().min(1),
-  servings: z.number().int().positive(),
-  items: z.array(aiItemSchema).min(1),
-});
 const chatTimeSchema = z.string().regex(/^\d{2}:\d{2}$/);
 /** A weight measurement the assistant suggests (ADR-0077). */
 export const chatWeightProposalSchema = z.object({
@@ -130,16 +122,6 @@ export const chatWeightProposalSchema = z.object({
   date: localDateSchema,
   time: chatTimeSchema,
   weight_kg: z.number().positive(),
-});
-/** Servings of a saved recipe to log. */
-export const chatRecipePortionProposalSchema = z.object({
-  type: z.literal('recipe_portion'),
-  date: localDateSchema,
-  time: chatTimeSchema,
-  recipe_id: z.string().min(1),
-  recipe_name: z.string(),
-  servings: z.number().positive(),
-  kcal: z.number().nonnegative(),
 });
 const chatEntryRefSchema = z.object({
   id: z.string().min(1),
@@ -170,17 +152,13 @@ export const chatUpdateProposalSchema = z.object({
 });
 export const chatProposalSchema = z.discriminatedUnion('type', [
   chatLogProposalSchema,
-  chatRecipeProposalSchema,
   chatWeightProposalSchema,
-  chatRecipePortionProposalSchema,
   chatDeleteProposalSchema,
   chatUpdateProposalSchema,
 ]);
 export type ChatProposal = z.infer<typeof chatProposalSchema>;
 export type ChatLogProposal = z.infer<typeof chatLogProposalSchema>;
-export type ChatRecipeProposal = z.infer<typeof chatRecipeProposalSchema>;
 export type ChatWeightProposal = z.infer<typeof chatWeightProposalSchema>;
-export type ChatRecipePortionProposal = z.infer<typeof chatRecipePortionProposalSchema>;
 export type ChatDeleteProposal = z.infer<typeof chatDeleteProposalSchema>;
 export type ChatUpdateProposal = z.infer<typeof chatUpdateProposalSchema>;
 
@@ -340,11 +318,6 @@ export const shareLinkCreateRequestSchema = z.object({
 export type ShareLinkCreateRequest = z.infer<typeof shareLinkCreateRequestSchema>;
 export const shareLinkCreateResponseSchema = z.object({ url: z.string() });
 export type ShareLinkCreateResponse = z.infer<typeof shareLinkCreateResponseSchema>;
-
-// ---------------------------------------------------------------- recipe import (T16)
-
-export const recipeUrlImportRequestSchema = z.object({ url: z.string().url() });
-export type RecipeUrlImportRequest = z.infer<typeof recipeUrlImportRequestSchema>;
 
 // ---------------------------------------------------------------- errors
 

@@ -42,8 +42,7 @@ async function ensureAiFood(
 
 /**
  * The food each row links to: the matched catalog/own food (catalog foods are cached locally for
- * offline re-logging) or an own AI food with the row's name and nutrients. Used for diary
- * entries and for recipes suggested by the assistant (ADR-0076).
+ * offline re-logging) or an own AI food with the row's name and nutrients.
  */
 export async function resolveFoodIds(
   session: DataSession,

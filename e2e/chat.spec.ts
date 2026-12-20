@@ -74,18 +74,15 @@ test('logs proposed entries after confirmation', async ({ page }) => {
     .toEqual(['text', 'text']);
 });
 
-test('saves a proposed recipe', async ({ page }) => {
+test('proposes no recipes any more (ADR-0086)', async ({ page }) => {
   const user = await createOnboardedUser();
   await openChat(page, user);
+  await expect(page.getByRole('button', { name: /Rezept/ })).toHaveCount(0);
 
   await ask(page, 'Ich will heute Abend kochen, hast du ein Rezept?');
-  await expect(answers(page).last()).toContainText('Linsen-Curry');
-  const card = page.getByTestId('chat-recipe-proposal');
-  await expect(card).toContainText('2 Portionen');
-  await card.getByRole('button', { name: 'Rezept speichern' }).click();
-  await card.getByRole('link', { name: 'Rezept öffnen' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Rezept');
-  await expect(page.getByLabel('Name')).toHaveValue('Linsen-Curry');
+  await expect(answers(page).last()).not.toBeEmpty();
+  await expect(page.getByTestId('chat-recipe-proposal')).toHaveCount(0);
+  await expect(page.getByTestId('chat-portion-proposal')).toHaveCount(0);
 });
 
 test('shows a retry when the assistant is unavailable', async ({ page }) => {

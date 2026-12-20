@@ -38,6 +38,7 @@ import {
 } from './data';
 import { PhotoPanel } from '../photo';
 import { TextPanel } from '../text-logging';
+import { MealieRecipeForm, MealieRecipesPanel, useMealieEnabled } from '../mealie';
 
 /**
  * ARIA tabs keyboard pattern with manual activation (ADR-0057): Arrow keys, Home and End move
@@ -98,7 +99,10 @@ type Step =
       from?: LogEntryRecord;
       code?: string;
     }
-  | { kind: 'quickAdd' };
+  | { kind: 'quickAdd' }
+  /** Mealie recipes (ADR-0088): the list, opened from the Suche tab, and one picked recipe. */
+  | { kind: 'recipes' }
+  | { kind: 'recipe'; slug: string; name: string };
 
 function AddSheetContent({
   initialTab,
@@ -117,6 +121,8 @@ function AddSheetContent({
   const latest = useLatestEntries();
   const [tab, setTab] = useState<AddSheetTab>(initialTab);
   const [step, setStep] = useState<Step>({ kind: 'tabs' });
+  // recipes from Mealie (ADR-0088) are offered below the search when the server has Mealie
+  const mealie = useMealieEnabled();
   // Focus management (WCAG 2.4.3, ADR-0068): a step change swaps the sheet's content, which
   // would drop focus to <body> outside the dialog. Coming back via "Zurück" focuses the search
   // field on the Suche tab, otherwise the selected tab; the quantity form focuses its Menge
@@ -125,7 +131,12 @@ function AddSheetContent({
   const tablistRef = useRef<HTMLDivElement>(null);
   const tabpanelRef = useRef<HTMLDivElement>(null);
   const quickAddRef = useRef<HTMLDivElement>(null);
+  const recipeHeadingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
+    if (step.kind === 'recipe' || step.kind === 'recipes') {
+      recipeHeadingRef.current?.focus();
+      return;
+    }
     if (step.kind === 'quickAdd') {
       quickAddRef.current?.querySelector<HTMLElement>('input, select, textarea')?.focus();
       return;
@@ -208,9 +219,8 @@ function AddSheetContent({
       input_method: s.method,
     });
     if (s.from && !s.record) {
-      // derived from an entry: keep its name and recipe link
+      // derived from an entry: keep its name
       draft.name = s.from.name;
-      draft.recipe = s.from.recipe;
     }
     await addEntries([draft], s.record);
     finish(draft.name);
@@ -275,6 +285,40 @@ function AddSheetContent({
     );
   }
 
+  if (step.kind === 'recipes') {
+    return (
+      <div className="flex flex-col gap-3">
+        <h3 ref={recipeHeadingRef} tabIndex={-1} className="text-lg font-semibold">
+          {t('mealie.tab')}
+        </h3>
+        {dateLine}
+        <MealieRecipesPanel
+          onOpen={(r) => setStep({ kind: 'recipe', slug: r.slug, name: r.name })}
+        />
+        <div>{back}</div>
+      </div>
+    );
+  }
+
+  if (step.kind === 'recipe') {
+    return (
+      <div className="flex flex-col gap-3">
+        <h3 ref={recipeHeadingRef} tabIndex={-1} className="text-lg font-semibold">
+          {step.name}
+        </h3>
+        {dateLine}
+        <MealieRecipeForm
+          slug={step.slug}
+          date={date}
+          time={time}
+          onDone={onDone}
+          onCancel={() => setStep({ kind: 'recipes' })}
+          cancelLabel={t('logging.quantity.back')}
+        />
+      </div>
+    );
+  }
+
   return (
     <>
       {!aiDetail && (
@@ -332,7 +376,19 @@ function AddSheetContent({
             onQuickAdd={() => setStep({ kind: 'quickAdd' })}
           />
         ) : tab === 'search' ? (
-          <SearchPanel latest={latest} onSelect={(f) => selectFood(f, 'search')} />
+          <>
+            <SearchPanel latest={latest} onSelect={(f) => selectFood(f, 'search')} />
+            {mealie && (
+              <Button
+                variant="secondary"
+                block
+                className="mt-3"
+                onClick={() => setStep({ kind: 'recipes' })}
+              >
+                {t('mealie.fromSearch')}
+              </Button>
+            )}
+          </>
         ) : tab === 'barcode' ? (
           <BarcodePanel
             onFound={(food, code) => selectFood(food, 'barcode', code)}

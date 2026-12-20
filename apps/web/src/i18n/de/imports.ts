@@ -1,4 +1,4 @@
-// T16: CSV weight import (ACC-9) and recipe import from a URL (DB-6).
+// T16: CSV weight import (ACC-9).
 export const imports = {
   weight: {
     link: 'CSV importieren',
@@ -42,40 +42,5 @@ export const imports = {
     readError: 'Die Datei konnte nicht gelesen werden.',
     kg: '{value} kg',
     pct: '{value} %',
-  },
-  recipe: {
-    link: 'Aus Webadresse importieren',
-    title: 'Rezept importieren',
-    back: 'Rezepte',
-    intro:
-      'Füge die Adresse einer Rezeptseite ein. Sumlife liest das Rezept aus (schema.org) und schlägt zu jeder Zutat ein Lebensmittel vor – du bestätigst jede Zuordnung.',
-    url: 'Webadresse des Rezepts',
-    urlPlaceholder: 'https://…',
-    load: 'Rezept laden',
-    offline: 'Der Import braucht eine Internetverbindung.',
-    name: 'Name',
-    yield: 'Portionen',
-    source: 'Quelle: {url}',
-    ingredients: 'Zutaten',
-    ingredientsHint:
-      'Prüfe die vorgeschlagenen Lebensmittel und Mengen. Nicht zugeordnete Zutaten werden nicht übernommen.',
-    original: 'Original: {text}',
-    food: 'Lebensmittel für „{text}“',
-    skip: 'Nicht übernehmen',
-    noMatch: 'Kein passendes Lebensmittel gefunden',
-    searching: 'Suche passende Lebensmittel …',
-    grams: 'Menge',
-    gramsMissing: 'Bitte gib eine Menge in g ein',
-    search: 'Anderes Lebensmittel suchen',
-    searchFor: 'Suche für „{text}“',
-    confirmed: '{count} von {total} Zutaten übernommen',
-    save: 'Rezept speichern',
-    saved: 'Rezept „{name}“ importiert',
-    saveError: 'Das Rezept konnte nicht gespeichert werden.',
-    nameMissing: 'Bitte gib einen Namen ein.',
-    yieldInvalid: 'Bitte gib mindestens 1 Portion an.',
-    noneConfirmed: 'Bitte ordne mindestens eine Zutat zu.',
-    error: 'Das Rezept konnte nicht geladen werden.',
-    restart: 'Andere Adresse',
   },
 } as const;

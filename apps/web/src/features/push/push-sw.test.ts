@@ -167,7 +167,7 @@ describe('notificationclick', () => {
   });
 
   it('never opens foreign URLs and survives focus/navigate errors', async () => {
-    const open = client(`${ORIGIN}/rezepte`);
+    const open = client(`${ORIGIN}/vorlagen`);
     open.focus.mockRejectedValue(new DOMException('no gesture', 'InvalidAccessError'));
     const { listeners } = loadWorker([open]);
     const { event, settled } = clickEvent('https://evil.example/phish');
@@ -175,7 +175,7 @@ describe('notificationclick', () => {
     await expect(settled()).resolves.toBeDefined();
     expect(open.navigate).toHaveBeenCalledWith(`${ORIGIN}/`);
 
-    const broken = client(`${ORIGIN}/rezepte`);
+    const broken = client(`${ORIGIN}/vorlagen`);
     broken.navigate.mockRejectedValue(new TypeError('not controlled'));
     const second = loadWorker([broken]);
     const click = clickEvent('/fortschritt');

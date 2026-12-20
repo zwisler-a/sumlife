@@ -1,0 +1,41 @@
+// Vorlagen (templates) and own foods (T08, DB-3/DB-5). Recipes were removed (ADR-0086).
+export const templates = {
+  title: 'Vorlagen',
+  tabsLabel: 'Bereiche',
+  tabs: { templates: 'Vorlagen', foods: 'Lebensmittel' },
+  list: {
+    howTo: 'Wähle auf „Heute“ Einträge aus und tippe auf „Als Vorlage speichern“.',
+    emptyTitle: 'Noch keine Vorlagen',
+    emptyText:
+      'Speichere Lebensmittel, die du oft zusammen isst, als Vorlage und trage sie später mit einem Tipp wieder ein.',
+    summary: '{count} Lebensmittel · {kcal} kcal',
+    summaryNoNumbers: '{count} Lebensmittel',
+    log: 'Eintragen',
+    logLabel: '{name} eintragen',
+    logTitle: '{name} eintragen',
+    logSubmit: 'Eintragen',
+    date: 'Datum',
+    time: 'Uhrzeit',
+    logged: '{name} eingetragen.',
+    deleteLabel: '{name} löschen',
+    deleted: 'Vorlage gelöscht.',
+    saveTitle: 'Als Vorlage speichern',
+    name: 'Name',
+    defaultName: 'Vorlage vom {date}',
+    entries: 'Enthaltene Einträge',
+    noEntries: 'Keine Einträge ausgewählt.',
+    save: 'Vorlage speichern',
+    saved: 'Vorlage gespeichert.',
+    nameRequired: 'Bitte gib einen Namen ein.',
+  },
+  foods: {
+    newFood: 'Neues Lebensmittel',
+    emptyTitle: 'Noch keine eigenen Lebensmittel',
+    emptyText:
+      'Lege Lebensmittel mit den Werten vom Etikett an. Sie erscheinen in der Suche ganz oben.',
+    summary: '{kcal} kcal / 100 {unit}',
+    summaryNoNumbers: 'Werte pro 100 {unit}',
+    editLabel: '{name} bearbeiten',
+  },
+  entry: '{name} · {kcal} kcal',
+} as const;

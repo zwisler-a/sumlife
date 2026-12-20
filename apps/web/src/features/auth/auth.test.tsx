@@ -141,7 +141,7 @@ describe('session helpers', () => {
     expect(loginRedirect('/einstellungen/ziele', '?x=1')).toBe(
       '/login?next=%2Feinstellungen%2Fziele%3Fx%3D1',
     );
-    expect(safeNext('/rezepte')).toBe('/rezepte');
+    expect(safeNext('/vorlagen')).toBe('/vorlagen');
     expect(safeNext('//evil.example')).toBe('/');
     expect(safeNext('https://evil.example')).toBe('/');
     expect(safeNext(null)).toBe('/');

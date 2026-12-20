@@ -19,7 +19,7 @@ export type CustomFoodLocationState = {
   prefill?: CustomFoodDraft;
   /** True when the values come from a label photo (shows a "please check" hint). */
   fromLabel?: boolean;
-  /** Where to go after saving/cancelling (default: Rezepte → Lebensmittel). */
+  /** Where to go after saving/cancelling (default: Vorlagen → Lebensmittel). */
   returnTo?: string;
 };
 

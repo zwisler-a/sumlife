@@ -1,4 +1,4 @@
-// T16 (Release 3): training/rest days, CSV weight import, recipe ingredient parsing, share report.
+// T16 (Release 3): training/rest days, CSV weight import, share report.
 import { describe, expect, it } from 'vitest';
 import {
   automaticDayType,
@@ -8,7 +8,6 @@ import {
   targetForDay,
   workoutDates,
 } from './dayType';
-import { ingredientGrams, parseIngredientLine, cleanIngredientName } from './recipeImport';
 import { profileSchema } from './schemas';
 import { isShareLinkExpired, sharePath, shareReportSchema } from './share';
 import { weeklySummary, type InsightTarget } from './trends';
@@ -120,7 +119,6 @@ describe('training and rest days', () => {
           date: '2026-03-02',
           name: 'A',
           food: '',
-          recipe: '',
           nutrients: { ...emptyNutrients(), kcal: 2600 },
         },
       ],
@@ -143,7 +141,6 @@ describe('training and rest days', () => {
       date,
       name: 'A',
       food: '',
-      recipe: '',
       nutrients: { ...emptyNutrients(), kcal },
     });
     const bonus: Record<string, number> = { '2026-03-02': 300, '2026-03-06': 200 };
@@ -290,47 +287,6 @@ describe('CSV weight import', () => {
     const r = parseWeightCsv('\uFEFFdate,weight\r\n\r\n2026-03-01,80\r\n', [], '2026-03-10');
     expect(r.counts.new).toBe(1);
     expect(parseWeightCsv('', []).rows).toEqual([]);
-  });
-});
-
-describe('recipe ingredient parsing', () => {
-  it.each([
-    ['200 g Mehl', 200, 'g', 'Mehl'],
-    ['200g Weizenmehl (Type 405)', 200, 'g', 'Weizenmehl'],
-    ['1,5 kg Kartoffeln, festkochend', 1.5, 'kg', 'Kartoffeln'],
-    ['1/2 TL Salz', 0.5, 'tl', 'Salz'],
-    ['½ TL Zimt', 0.5, 'tl', 'Zimt'],
-    ['1 ½ EL Olivenöl', 1.5, 'el', 'Olivenöl'],
-    ['1 1/2 Tassen Milch', 1.5, 'tasse', 'Milch'],
-    ['2-3 Tomaten', 2.5, null, 'Tomaten'],
-    ['3 Eier', 3, null, 'Eier'],
-    ['2 Zehen Knoblauch', 2, 'piece', 'Knoblauch'],
-    ['1 Prise Salz', 1, 'prise', 'Salz'],
-    ['250 ml Milch (3,5 %)', 250, 'ml', 'Milch'],
-    ['2 cups flour', 2, 'tasse', 'flour'],
-    ['Salz und Pfeffer', null, null, 'Salz und Pfeffer'],
-    ['1 Stk. Zwiebel', 1, 'piece', 'Zwiebel'],
-  ])('%s', (line, quantity, unit, name) => {
-    const p = parseIngredientLine(line);
-    if (quantity === null) expect(p.quantity).toBeNull();
-    else expect(p.quantity).toBeCloseTo(quantity);
-    expect(p.unit).toBe(unit);
-    expect(p.name).toBe(name);
-  });
-
-  it('converts amounts to grams; counts use the food serving', () => {
-    expect(ingredientGrams(parseIngredientLine('200 g Mehl'))).toBe(200);
-    expect(ingredientGrams(parseIngredientLine('1,5 kg Kartoffeln'))).toBe(1500);
-    expect(ingredientGrams(parseIngredientLine('2 EL Öl'))).toBe(30);
-    expect(ingredientGrams(parseIngredientLine('1 Prise Salz'))).toBe(0.5);
-    expect(ingredientGrams(parseIngredientLine('3 Eier'))).toBeNull();
-    expect(ingredientGrams(parseIngredientLine('3 Eier'), { servings: [{ grams: 60 }] })).toBe(180);
-    expect(ingredientGrams(parseIngredientLine('Salz'))).toBeNull();
-  });
-
-  it('cleans names', () => {
-    expect(cleanIngredientName('Zwiebel, fein gehackt')).toBe('Zwiebel');
-    expect(cleanIngredientName('von 1 Zitrone [Bio]')).toBe('1 Zitrone');
   });
 });
 

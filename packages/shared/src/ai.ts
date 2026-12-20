@@ -6,7 +6,7 @@
 import type { AiItem, AiFoodsResult } from './api';
 import { AI_IMAGE_MAX_EDGE_PX } from './api';
 import { completeEnergy, roundNutrients, scaleNutrients, sumNutrients } from './nutrition';
-import type { LogEntryDraft } from './recipes';
+import type { LogEntryDraft } from './templates';
 import type { InputMethod, NutrientSet } from './types';
 
 export type AiConfidence = AiItem['confidence'];
@@ -128,7 +128,6 @@ export function buildAiEntry(
     date: context.date,
     logged_at: context.logged_at,
     food: foodId,
-    recipe: '',
     name: item.name.trim(),
     quantity: grams,
     unit: item.base_unit,

@@ -7,7 +7,7 @@ import { t } from '../../i18n';
 import { saveCustomFood, type CustomFoodLocationState } from './actions';
 import { CustomFoodForm } from './CustomFoodForm';
 
-const DEFAULT_RETURN = '/rezepte?tab=lebensmittel';
+const DEFAULT_RETURN = '/vorlagen?tab=lebensmittel';
 
 /** `/lebensmittel/neu` (optionally prefilled via location state) and `/lebensmittel/:id`. */
 export default function CustomFoodPage() {

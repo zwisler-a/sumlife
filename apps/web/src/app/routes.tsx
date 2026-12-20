@@ -1,6 +1,6 @@
 import type { RouteObject } from 'react-router';
 import TodayPage from '../features/today/TodayPage';
-import RecipesPage from '../features/recipes/RecipesPage';
+import TemplatesPage from '../features/templates/TemplatesPage';
 import ProgressPage from '../features/insights/ProgressPage';
 import SettingsPage from '../features/settings/SettingsPage';
 import LoginPage from '../features/auth/LoginPage';
@@ -9,7 +9,6 @@ import OnboardingPage from '../features/onboarding/OnboardingPage';
 import TargetsPage from '../features/settings/TargetsPage';
 import HouseholdPage from '../features/settings/HouseholdPage';
 import WeightPage from '../features/weight/WeightPage';
-import RecipeEditorPage from '../features/recipes/RecipeEditorPage';
 import CustomFoodPage from '../features/foods/CustomFoodPage';
 import AccountPage from '../features/account/AccountPage';
 import MembersPage from '../features/account/MembersPage';
@@ -19,10 +18,11 @@ import RemindersPage from '../features/push/RemindersPage';
 import ActivitySettingsPage from '../features/activity/ActivitySettingsPage';
 import TrainingDaysPage from '../features/training-days/TrainingDaysPage';
 import WeightImportPage from '../features/import/WeightImportPage';
-import RecipeImportPage from '../features/import/RecipeImportPage';
 import ShareLinksPage from '../features/share/ShareLinksPage';
 import ShareReportPage from '../features/share/ShareReportPage';
 import ChatPage from '../features/chat/ChatPage';
+import { LegacyRecipesRedirect } from './LegacyRecipesRedirect';
+import McpAccessPage from '../features/mcp/McpAccessPage';
 import type { RouteHandle } from './DocumentTitle';
 import type { Messages } from '../i18n/de';
 
@@ -39,14 +39,12 @@ export function title(page: Exclude<keyof Messages['titles'], 'format'>): RouteH
 /** Pages inside the main layout (header + bottom nav). */
 export const appRoutes: RouteObject[] = [
   { index: true, element: <TodayPage />, handle: title('today') },
-  { path: 'rezepte', element: <RecipesPage />, handle: title('recipes') },
+  { path: 'vorlagen', element: <TemplatesPage />, handle: title('templates') },
   { path: 'fortschritt', element: <ProgressPage />, handle: title('progress') },
   { path: 'einstellungen', element: <SettingsPage />, handle: title('settings') },
   { path: 'einstellungen/ziele', element: <TargetsPage />, handle: title('targets') },
   { path: 'einstellungen/haushalt', element: <HouseholdPage />, handle: title('household') },
   { path: 'fortschritt/gewicht', element: <WeightPage />, handle: title('weight') },
-  { path: 'rezepte/neu', element: <RecipeEditorPage />, handle: title('recipeNew') },
-  { path: 'rezepte/:id', element: <RecipeEditorPage />, handle: title('recipeEdit') },
   { path: 'lebensmittel/neu', element: <CustomFoodPage />, handle: title('foodNew') },
   { path: 'lebensmittel/:id', element: <CustomFoodPage />, handle: title('foodEdit') },
   { path: 'einstellungen/konto', element: <AccountPage />, handle: title('account') },
@@ -77,9 +75,15 @@ export const appRoutes: RouteObject[] = [
     element: <WeightImportPage />,
     handle: title('weightImport'),
   },
-  { path: 'rezepte/import', element: <RecipeImportPage />, handle: title('recipeImport') },
   { path: 'einstellungen/teilen', element: <ShareLinksPage />, handle: title('share') },
   { path: 'assistent', element: <ChatPage />, handle: title('chat') },
+  // recipes were removed (ADR-0086); old links land on Vorlagen
+  {
+    path: 'rezepte/*',
+    element: <LegacyRecipesRedirect />,
+    handle: { ...title('templates'), redirect: true },
+  },
+  { path: 'einstellungen/ki-zugang', element: <McpAccessPage />, handle: title('mcp') },
 ];
 
 /** Pages without navigation. */
@@ -94,7 +98,7 @@ export const bareRoutes: RouteObject[] = [
 export const paths = {
   today: '/',
   chat: '/assistent',
-  recipes: '/rezepte',
+  templates: '/vorlagen',
   progress: '/fortschritt',
   settings: '/einstellungen',
   login: '/login',
@@ -103,7 +107,6 @@ export const paths = {
   settingsTargets: '/einstellungen/ziele',
   settingsHousehold: '/einstellungen/haushalt',
   weight: '/fortschritt/gewicht',
-  recipeNew: '/rezepte/neu',
   customFoodNew: '/lebensmittel/neu',
   settingsAccount: '/einstellungen/konto',
   settingsMembers: '/einstellungen/haushalt/mitglieder',
@@ -113,6 +116,6 @@ export const paths = {
   settingsActivity: '/einstellungen/aktivitaet',
   settingsTrainingDays: '/einstellungen/trainingstage',
   weightImport: '/fortschritt/gewicht/import',
-  recipeImport: '/rezepte/import',
   settingsShare: '/einstellungen/teilen',
+  settingsMcp: '/einstellungen/ki-zugang',
 } as const;

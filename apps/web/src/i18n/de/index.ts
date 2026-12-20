@@ -12,7 +12,7 @@ import { search } from './search';
 import { weight } from './weight';
 import { insights } from './insights';
 import { foods } from './foods';
-import { recipes } from './recipes';
+import { templates } from './templates';
 import { account } from './account';
 import { today } from './today';
 import { logging } from './logging';
@@ -32,6 +32,8 @@ import { titles } from './titles';
 import { chat } from './chat';
 import { sso } from './sso';
 import { pushy } from './pushy';
+import { mcp } from './mcp';
+import { mealie } from './mealie';
 
 export const de = {
   common,
@@ -47,7 +49,7 @@ export const de = {
   weight,
   insights,
   foods,
-  recipes,
+  templates,
   account,
   today,
   logging,
@@ -67,6 +69,8 @@ export const de = {
   chat,
   sso,
   pushy,
+  mcp,
+  mealie,
 } as const;
 
 export type Messages = typeof de;

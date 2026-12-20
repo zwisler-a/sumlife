@@ -18,7 +18,6 @@ const OWNED = [
   'profiles',
   'targets',
   'foods',
-  'recipes',
   'meal_templates',
   'log_entries',
   'weight_entries',
@@ -58,12 +57,6 @@ async function seedUserData(user: TestUser): Promise<{ entryName: string; foodNa
     nutrients_per_100: { kcal: 250, protein_g: 4, carbs_g: 35, fat_g: 10 },
     servings: [{ label: '1 Stück', grams: 120 }],
   });
-  const recipe = await create(user, 'recipes', {
-    name: `Linsensuppe ${tag}`,
-    yield_servings: 4,
-    items: [],
-    nutrients_per_serving: { kcal: 320 },
-  });
   await create(user, 'log_entries', {
     date: toLocalDate(),
     logged_at: Date.now(),
@@ -78,7 +71,6 @@ async function seedUserData(user: TestUser): Promise<{ entryName: string; foodNa
     date: toLocalDate(),
     logged_at: Date.now(),
     food,
-    recipe,
     name: foodName,
     quantity: 120,
     unit: 'g',

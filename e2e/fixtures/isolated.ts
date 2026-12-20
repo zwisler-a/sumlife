@@ -27,7 +27,8 @@ export async function startIsolatedPocketBase(
   const url = `http://127.0.0.1:${port}`;
   const child: ChildProcess = spawn('node', ['e2e/scripts/start-pocketbase.mjs'], {
     cwd: repoRoot,
-    env: { ...process.env, ...env, SUMLIFE_PORT_BASE: String(port) },
+    // no mock Mealie (ADR-0088): its port (base + offset + 4) can be another instance's port
+    env: { ...process.env, E2E_MEALIE: 'off', ...env, SUMLIFE_PORT_BASE: String(port) },
     stdio: 'ignore',
   });
 

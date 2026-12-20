@@ -1530,3 +1530,99 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: the Hermes Assistent cannot search the food database or read days older than 30;
   HEIC photos depend on the Hermes model. The Hermes chat call is bounded by the 70 s chat
   budget, not by `HERMES_TIMEOUT_SECONDS`.
+
+## Post-build change — recipes removed (ADR-0086)
+- Status: done
+- Summary:
+  - Owner decision: recipes live in Mealie, so Sumlife drops them. Removed: Rezepte page, recipe
+    editor, logging a recipe portion, recipe import from a URL (route, `lib/recipeImport.js`,
+    shared `recipeImport.ts`, `RECIPE_IMPORT_ALLOW_PRIVATE`, curl in the runtime image), the
+    assistant's `list_recipes`/`propose_recipe`/`propose_recipe_portion` tools, recipe prompt
+    lines, the `rezepte` snapshot part and the Hermes `recipe`/`recipe_portion` proposals, recipes
+    in sync, export and account deletion. Spec DB-4 and DB-6 retired.
+  - Kept: Vorlagen and own foods, now on their own page **Vorlagen** (`/vorlagen`, tabs Vorlagen |
+    Lebensmittel; bottom nav "Vorlagen" instead of "Rezepte"). Old `/rezepte…` links redirect
+    there (`?tab=lebensmittel` kept). Logged entries keep their nutrients; old recipe entries
+    keep input method `recipe` (label "Rezept"). The generic portion step stays as shared
+    `portionEntry` (servings × per-serving nutrients, no collection) for the Mealie follow-up.
+  - Data: migration `1797300000_remove_recipes.js` drops every relation to `recipes`
+    (`log_entries.recipe`) and the collection; Dexie v3 drops the local table, strips `recipe`
+    from local entries and the recipes sync cursors. Old clients: `legacy_recipes.pb.js` answers
+    their recipes sync (empty list, pushes accepted and discarded), PocketBase ignores their
+    `recipe` field on entries, stale recipe chat proposals are dropped.
+  - Tests: server (migration on old data and on a fresh database, legacy answers, chat tool list
+    and prompts without recipes, Hermes rejects recipe proposals), web (Dexie v2→v3, nav and
+    `/rezepte` redirects, Vorlagen page, chat history/parse drop recipe proposals), e2e
+    (`legacy-recipes.spec.ts` old-client sync against PocketBase, `templates.spec.ts` replacing
+    `recipes.spec.ts`, offline/journey/a11y/security/chat adapted). The existing
+    `migration-no-meals` test got a larger `spawnSync` buffer (PocketBase's SQL log overflowed
+    the 1 MB default on some hosts). The Vorlagen card now wraps its buttons at 200 % text.
+  - Node 22: lint and typecheck clean; shared 292, server 273 (+5 skipped), web 408, e2e 216
+    (213 chromium + 3 perf) passing. Load flakes seen once and green on rerun: server
+    `push-schedule` weekly summary, web `healthConnect` install button, e2e
+    `push-notification` click (all known or unrelated to this change).
+- Known gaps: the upgrade deletes existing recipes (backup first, docs/operations.md).
+  `legacy_recipes.pb.js` can go once no pre-ADR-0086 client is left.
+
+## Post-build change — KI-Zugang: built-in MCP server (ADR-0087)
+- Status: done
+- Summary:
+  - `POST /api/sumlife/mcp`: MCP over Streamable HTTP with single JSON responses (stateless,
+    `GET`/`DELETE` → 405), protocol 2025-11-25/2025-06-18/2025-03-26, `initialize` (German +
+    English instructions), `ping`, `tools/list`, `tools/call`; Origin check; per-token rate limit
+    (`MCP_RATE_LIMIT_PER_MINUTE`, 120) plus a per-IP PocketBase rule.
+  - Auth only via personal access tokens (`sl_pat_…`): collection `api_tokens` (migration
+    `1797400000_mcp_api_tokens.js`, SHA-256 hash, all rules null, not synced), routes
+    `GET/POST /api/sumlife/mcp-tokens`, `DELETE /api/sumlife/mcp-tokens/{id}`, scope read/write,
+    `last_used`. UI: Einstellungen → KI-Zugang (MCP) (`apps/web/src/features/mcp`, strings in
+    `i18n/de/mcp.ts`).
+  - Tools: read `get_profile`, `get_day`, `get_summary`, `list_entries`, `search_foods`,
+    `list_templates`, `get_weights`, `get_activity`; write (scope `write`) `log_entries`,
+    `log_template`, `update_entry`, `delete_entries`, `log_weight`. No recipe tools. Read tools
+    reuse `lib/chat.js` (only change there: `pocketbaseLoaders` exported). Writes use ports of the
+    app's builders, so records sync like app writes.
+  - Tests: `server/tests/mcp.test.ts` (JSON-RPC, tokens/auth incl. PocketBase token rejected,
+    revoked, read-only, origin, rate limit, every tool, parity with `@sumlife/shared` builders and
+    zod schemas), `apps/web/src/features/mcp/mcp.test.tsx`, `e2e/mcp.spec.ts` (token in the UI →
+    initialize/tools/list/log_entries over HTTP → sync pull returns the records → entry on Heute
+    via realtime → delete → revoke). Interop checked with the MCP Inspector CLI and the official
+    TypeScript SDK client against a local PocketBase.
+- Known gaps: no OAuth (clients that insist on OAuth discovery need the header option); no
+  marker that an entry came from an agent; profile/targets/own foods/templates are read-only.
+
+## Post-build change — recipes from Mealie (ADR-0088)
+- Status: done
+- Summary:
+  - Read-only Mealie proxy (`server/pb_hooks/mealie.pb.js`, `lib/mealie.js`): env `MEALIE_URL`
+    (unset → off and hidden), `MEALIE_API_TOKEN`, optional `MEALIE_PUBLIC_URL`,
+    `MEALIE_GROUP_SLUG`, `MEALIE_RATE_LIMIT_PER_MINUTE` (240/user). Routes (signed in):
+    `GET /api/sumlife/mealie/config`, `…/recipes?q=&page=&per_page=`, `…/recipes/{slug}?servings=`,
+    `…/images/{id}?size=tiny|min|original` (UUID + fixed sizes only, ≤ 2 MB, content type checked
+    against the bytes, `private, max-age=86400`). Only GETs to Mealie, 8 s timeout, German errors.
+  - Servings: `recipeServings` → `recipeYieldQuantity` → number in `recipeYield` (a number before
+    „Portion/Person“ wins) → 1; user override. Nutrients: Mealie's nutrition (German/English
+    strings, kJ, mg, sodium → salt) or an AI estimate of the ingredient list via the text-logging
+    path (`gemini.js` `aiDeps`, Gemini or Hermes), summed to a recipe total and cached in the new
+    server-only collection `mealie_estimates` (migration `1797500000_mealie_estimates.js`, unique
+    recipe id + `updatedAt`; mock estimates not reused by a real provider).
+  - Web (`apps/web/src/features/mealie`, strings `i18n/de/mealie.ts`): Vorlagen tab „Rezepte
+    (Mealie)“ (only when configured) with search, thumbnails, dialog (image, ingredients, „Ergibt
+    Portionen“, „Gegessene Portionen“, date/time, source „Nährwerte aus Mealie“ / „geschätzt (KI)“,
+    „In Mealie öffnen“), logging locally via `portionEntry` (`mealieRecipeEntry` in
+    `packages/shared/src/mealie.ts`, unit Portion, input method `recipe`, undo). Add sheet: Suche →
+    „Rezept aus Mealie eintragen“ (tab row unchanged).
+  - MCP: `search_recipes`, `get_recipe` (read), `log_recipe` (write), listed only with Mealie.
+  - Tests: `server/tests/mealie.test.ts` (settings, number/yield/nutrition parsing, requests vs a
+    fake Mealie, cache keyed by updatedAt, image path/size/type checks, handlers + rate limit),
+    MCP tools in `server/tests/mcp.test.ts`, `packages/shared/src/mealie.test.ts`,
+    `apps/web/src/features/mealie/mealie.test.tsx`, `e2e/mealie.spec.ts` against the mock Mealie
+    (`e2e/scripts/mock-mealie.mjs`, port base + 4, started by `start-pocketbase.mjs`; asserts it
+    only received GETs). `templates.spec`/`mcp.spec`/`full-security.spec` updated for the tab, the
+    new tools and the routes.
+  - Live check (dev container, local PocketBase → real Mealie, Hermes): list of 9 recipes 128 ms;
+    „Bún chay“ (yield „2 Portionen“, nutrition empty, 18 ingredients) first open 29.2 s incl. the
+    Hermes estimate → 1972 kcal total, 986 kcal / 44.9 g protein per portion; second open 84 ms
+    from the cache; image proxied (78 KB webp).
+- Known gaps: the chat assistant has no recipe tools (MCP agents do); entries keep no link back to
+  the Mealie recipe (no reference field on `log_entries`); recipes need a connection; AI estimates
+  are approximate (filling in nutrition in Mealie wins automatically).

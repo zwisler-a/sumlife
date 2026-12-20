@@ -42,7 +42,7 @@ const n = (kcal: number, protein = 0) => ({
 });
 
 type Ctx = ReturnType<typeof makeCtx>;
-function makeCtx(opts: { weights?: Json[]; recipes?: Json[] } = {}) {
+function makeCtx(opts: { weights?: Json[] } = {}) {
   const entries: Json[] = [
     {
       id: 'e-old',
@@ -72,15 +72,6 @@ function makeCtx(opts: { weights?: Json[]; recipes?: Json[] } = {}) {
   const weights = opts.weights ?? [
     { measured_at: at('2026-10-01', '07:00'), weight_kg: 82.0 },
     { measured_at: at(TODAY, '07:00'), weight_kg: 79.6 },
-  ];
-  const recipes = opts.recipes ?? [
-    {
-      id: 'r-chili',
-      name: 'Chili',
-      yield_servings: 4,
-      items: [{ name: 'Bohnen' }, { name: 'Hack' }],
-      nutrients_per_serving: n(520, 30),
-    },
   ];
   return {
     proposals: [] as Proposal[],
@@ -112,7 +103,6 @@ function makeCtx(opts: { weights?: Json[]; recipes?: Json[] } = {}) {
         weights.filter((w) => (w.measured_at as number) >= a && (w.measured_at as number) <= b),
       workouts: () => [],
       activityDays: () => [],
-      recipes: () => recipes,
       searchFoods: () => [],
     },
   };
@@ -163,13 +153,12 @@ const input = (text: string, ctx: Ctx, extra: Json = {}) => ({
 });
 
 describe('Hermes snapshot', () => {
-  it('adds previous days with ids, 30 days of totals, weights and recipe ingredients', () => {
+  it('adds previous days with ids, 30 days of totals and weights, no recipes', () => {
     const s = chat.buildHermesSnapshot(makeCtx()) as {
       heute: { entries: { id: string }[] };
       eintraege_vortage: { date: string; entries: { id: string }[] }[];
       naehrwerte_30_tage: { days: unknown[][]; days_with_entries: number };
       gewicht: { messungen_90_tage: { date: string }[] };
-      rezepte: { id: string; zutaten: string[] }[];
       letzte_7_tage: unknown;
     };
     expect(s.heute.entries.map((e) => e.id)).toEqual(['e-quark']);
@@ -178,7 +167,7 @@ describe('Hermes snapshot', () => {
     expect(s.naehrwerte_30_tage.days_with_entries).toBe(3);
     expect(s.naehrwerte_30_tage.days[0]).toEqual(['2026-11-20', 240, 9, 10, 5, 2000]);
     expect(s.gewicht.messungen_90_tage.map((w) => w.date)).toEqual(['2026-10-01', TODAY]);
-    expect(s.rezepte[0]).toMatchObject({ id: 'r-chili', zutaten: ['Bohnen', 'Hack'] });
+    expect(s).not.toHaveProperty('rezepte');
     expect(s.letzte_7_tage).toBeTruthy();
   });
 
@@ -187,17 +176,19 @@ describe('Hermes snapshot', () => {
       measured_at: at(TODAY, '07:00') - i * 86400000,
       weight_kg: 80 + i / 10,
     }));
-    const recipes = Array.from({ length: 50 }, (_, i) => ({
-      id: 'r-' + i,
-      name: 'Rezept mit einem ziemlich langen Namen Nummer ' + i,
-      yield_servings: 2,
-      items: Array.from({ length: 20 }, (_, j) => ({ name: 'Zutat mit langem Namen ' + j })),
-      nutrients_per_serving: n(400, 20),
-    }));
-    const s = chat.buildHermesSnapshot(makeCtx({ weights, recipes }));
+    const s = chat.buildHermesSnapshot(makeCtx({ weights }));
     expect(JSON.stringify(s).length).toBeLessThanOrEqual(chat.MAX_HERMES_SNAPSHOT_CHARS);
     expect(s.heute).toBeTruthy();
-    const trimmed = chat.trimSnapshot({ heute: { x: 'y'.repeat(50) }, rezepte: [] }, 10);
+    // an oversized part is dropped, today's data stays
+    const big = {
+      ...s,
+      naehrwerte_30_tage: { days: Array.from({ length: 3000 }, (_, i) => ['2026-01-01', i]) },
+    };
+    const fitted = chat.trimSnapshot(big, chat.MAX_HERMES_SNAPSHOT_CHARS);
+    expect(JSON.stringify(fitted).length).toBeLessThanOrEqual(chat.MAX_HERMES_SNAPSHOT_CHARS);
+    expect(fitted).not.toHaveProperty('naehrwerte_30_tage');
+    expect(fitted).toHaveProperty('heute');
+    const trimmed = chat.trimSnapshot({ heute: { x: 'y'.repeat(50) } }, 10);
     expect(trimmed).toHaveProperty('heute');
   });
 });
@@ -207,9 +198,11 @@ describe('Hermes chat prompt', () => {
     const p = chat.buildHermesSystemPrompt({ today: TODAY, time: '12:34', snapshot: { a: 1 } });
     expect(p).toContain('Heute ist Montag, der 2026-12-07, 12:34 Uhr');
     expect(p).toContain('{"reply":');
-    for (const type of ['log', 'recipe', 'weight', 'recipe_portion', 'delete', 'update']) {
+    for (const type of ['log', 'weight', 'delete', 'update']) {
       expect(p).toContain(`"type": "${type}"`);
     }
+    // no recipe proposals any more (ADR-0086)
+    expect(p).not.toMatch(/"type": "recipe|rezept/i);
     expect(p).toContain('{"a":1}');
     expect(p).not.toMatch(/propose_|get_day|list_recipes/);
     expect(p).not.toContain('Keine Zahlen');
@@ -268,7 +261,6 @@ describe('runChat with the Hermes transport', () => {
             proposals: [
               { type: 'log', time: '08:15', items: [item('Roggenbrot', 45)] },
               { type: 'weight', weight_kg: 81.4 },
-              { type: 'recipe_portion', recipe_id: 'r-chili', servings: 1 },
               { type: 'delete', date: '2026-12-06', entry_ids: ['e-pasta'] },
               { type: 'update', date: TODAY, changes: [{ entry_id: 'e-quark', grams: 125 }] },
             ],
@@ -280,22 +272,15 @@ describe('runChat with the Hermes transport', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.reply).toBe('Ich habe alles vorbereitet.');
-    expect(r.proposals.map((p) => p.type)).toEqual([
-      'log',
-      'weight',
-      'recipe_portion',
-      'delete',
-      'update',
-    ]);
+    expect(r.proposals.map((p) => p.type)).toEqual(['log', 'weight', 'delete', 'update']);
     expect(r.proposals[0]).toMatchObject({
       date: TODAY,
       time: '08:15',
       items: [{ name_de: 'Roggenbrot', grams: 45, matched_food_id: 'food-roggen' }],
     });
     expect(r.proposals[1]).toMatchObject({ weight_kg: 81.4, date: TODAY, time: '12:34' });
-    expect(r.proposals[2]).toMatchObject({ recipe_name: 'Chili', kcal: 520 });
-    expect(r.proposals[3]).toMatchObject({ entries: [{ id: 'e-pasta', name: 'Pasta' }] });
-    expect(r.proposals[4]).toMatchObject({
+    expect(r.proposals[2]).toMatchObject({ entries: [{ id: 'e-pasta', name: 'Pasta' }] });
+    expect(r.proposals[3]).toMatchObject({
       changes: [{ id: 'e-quark', new_grams: 125, new_kcal: 85 }],
     });
   });
@@ -318,6 +303,25 @@ describe('runChat with the Hermes transport', () => {
     expect(r.proposals.map((p) => p.type)).toEqual(['weight']);
     expect(r.reply).toContain('81 kg');
     expect(r.reply).toContain('Einen Vorschlag konnte ich nicht vorbereiten');
+    expect(r.detail).toBe('rejected proposals: 2');
+  });
+
+  it('rejects the removed recipe proposal types (ADR-0086)', () => {
+    const ctx = makeCtx();
+    const t = scripted([
+      answer({
+        reply: 'Hier ist ein Rezept.',
+        proposals: [
+          { type: 'recipe', name: 'Dal', servings: 2, items: [item('Linsen', 150)] },
+          { type: 'recipe_portion', recipe_id: 'r-chili', servings: 1 },
+          { type: 'weight', weight_kg: 81 },
+        ],
+      }),
+    ]);
+    const r = chat.runChat(input('Rezept bitte', ctx), t.deps, ctx);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.proposals.map((p) => p.type)).toEqual(['weight']);
     expect(r.detail).toBe('rejected proposals: 2');
   });
 
@@ -372,24 +376,16 @@ describe('Hermes chat mock', () => {
     return chat.runChat(input(text, ctx), deps, ctx);
   };
 
-  it('answers questions from the snapshot and proposes entries, recipes and corrections', () => {
+  it('answers questions from the snapshot and proposes entries and corrections', () => {
     expect(run('Wie war meine Woche?')).toMatchObject({
       ok: true,
       reply: expect.stringMatching(/an 2 von 7 Tagen/),
     });
     const log = run('Ich hatte um 8:15 zwei Eier und Roggenbrot');
     expect(log.ok && log.proposals[0]).toMatchObject({ type: 'log', time: '08:15' });
-    const recipe = run('Schlag mir ein Rezept zum Kochen vor');
-    expect(recipe.ok && recipe.proposals[0]).toMatchObject({
-      type: 'recipe',
-      name: 'Linsen-Curry',
-    });
+    expect(run('Schlag mir ein Rezept zum Kochen vor')).toMatchObject({ ok: true, proposals: [] });
     expect(run('Lösch den Quark')).toMatchObject({ ok: true, proposals: [{ type: 'delete' }] });
     expect(run('Ich wiege 81,4 kg')).toMatchObject({ ok: true, proposals: [{ weight_kg: 81.4 }] });
-    expect(run('Eine Portion Chili')).toMatchObject({
-      ok: true,
-      proposals: [{ recipe_id: 'r-chili' }],
-    });
   });
 
   it('supports the error scenarios', () => {

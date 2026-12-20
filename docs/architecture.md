@@ -8,7 +8,7 @@ Every task builds against these contracts. Changing a contract requires an ADR (
 apps/web/                 React PWA
   src/app/                router, layout, bottom nav, providers
   src/components/ui/      shared UI kit (T01): Button, Input, NumberField, Select, Sheet, Dialog, Card, Toast, EmptyState, Spinner
-  src/features/<feature>/ one folder per feature (auth, onboarding, today, logging, search, barcode, photo, recipes, weight, insights, settings, account, push, activity, share)
+  src/features/<feature>/ one folder per feature (auth, onboarding, today, logging, search, barcode, photo, templates, weight, insights, settings, account, push, activity, share)
   src/data/               Dexie db, sync engine, repositories (T03)
   src/api/                PocketBase client + typed wrappers for custom routes
   src/i18n/de/            German strings, one file per feature + index.ts
@@ -37,12 +37,13 @@ export type NutrientSet = {
 };
 export type Unit = 'g' | 'ml' | 'piece' | 'serving';
 export type InputMethod = 'search' | 'barcode' | 'photo' | 'text' | 'voice' | 'quick_add' | 'copy' | 'recipe' | 'template';
+// 'recipe': portions of a recipe (old entries; Sumlife's own recipes were removed, ADR-0086)
 export type FoodSource = 'off' | 'usda' | 'user' | 'ai';
 export type Serving = { label: string; grams: number };
 export type SyncFields = { id: string; owner: string; modified_at: number; deleted: boolean };
 ```
 
-All nutrient math (scaling per 100 g → amount, summing, kcal↔kJ, recipe per serving) lives in `nutrition.ts` with unit tests. Dates: a log "date" is the user's local calendar date as `YYYY-MM-DD`.
+All nutrient math (scaling per 100 g → amount, summing, kcal↔kJ) lives in `nutrition.ts` with unit tests. Dates: a log "date" is the user's local calendar date as `YYYY-MM-DD`.
 
 ## PocketBase collections
 
@@ -57,9 +58,9 @@ Conventions for **synced user collections**: fields `owner` (relation → users,
 | profiles | birth_year, sex (female, male, diverse), height_cm, activity (sedentary, light, moderate, active, very_active), goal (lose, maintain, gain, balanced), pace_kg_week, show_calories (bool), no_numbers (bool), activity_adjust (off, half, full), macro_mode (grams, percent), sources (json: {weight: 'manual'\|'health_connect', activity: ...}), onboarded (bool), diet_prefs (json string[]: diet preferences + avoided allergens), training_days (bool), day_type_overrides (json { 'YYYY-MM-DD': 'training' \| 'rest' }) | yes | T01/T02/T12/T16 |
 | targets | valid_from (date), kcal, protein_g, carbs_g, fat_g, fibre_g, day_type (all, training, rest) | yes | T02 |
 | foods | owner (optional — empty = global catalog), source, source_id, barcode, name_de, brand, base_unit (g, ml), nutrients_per_100 (json NutrientSet), servings (json Serving[]), allergens (json string[]), diet_flags (json string[]), image_url, verified (bool), search_text | own custom foods + every food the user has logged (cached) | T01/T04 |
-| recipes | name, yield_servings, items (json [{food_id, name, grams, nutrients_per_100, allergens?, diet_flags?}]), nutrients_per_serving (json), source_url | yes | T08 |
+| ~~recipes~~ | removed with recipes (ADR-0086, migration `1797300000_remove_recipes.js`) | — | T08 |
 | meal_templates | Vorlagen (named sets of foods, ADR-0070): name, items (json [{food_id, name, quantity, unit, grams, nutrients}]) | yes | T08 |
-| log_entries | date, logged_at (orders the day, ADR-0070), food (relation, optional), recipe (relation, optional), name, quantity, unit, grams, nutrients (json NutrientSet for the logged amount), input_method | yes | T01/T07 |
+| log_entries | date, logged_at (orders the day, ADR-0070), food (relation, optional), name, quantity, unit, grams, nutrients (json NutrientSet for the logged amount), input_method | yes | T01/T07 |
 | weight_entries | measured_at, weight_kg, body_fat_pct, muscle_mass_kg, source (manual, health_connect, csv), external_id | yes | T09/T14 |
 | reminders | label (text ≤ 60, optional, '' = none), local_time (HH:MM), enabled | yes | T13 |
 | activity_days | date, active_kcal, total_kcal, steps, source, external_id | yes | T14 |
@@ -93,7 +94,7 @@ All require auth unless noted. Request/response types live in `packages/shared/s
 | POST `/ai/photo` | multipart `image` | `AiFoodsResult` | T05 |
 | POST `/ai/label` | multipart `image` | `AiLabelResult` | T05 |
 | POST `/ai/text` | `{ text }` | `AiFoodsResult` | T05 |
-| POST `/ai/chat` | `{ messages: {role,text}[] (≤30), today, tz }` | `{ reply, proposals: (log \| recipe)[] }`; Gemini function calling over the user's own data, proposals are never written by the server (ADR-0076) | POST-BUILD |
+| POST `/ai/chat` | `{ messages: {role,text}[] (≤30), today, tz }` | `{ reply, proposals: (log \| weight \| delete \| update)[] }`; Gemini function calling over the user's own data, proposals are never written by the server (ADR-0076) | POST-BUILD |
 | POST `/invites` | — (admin) | `{ code, url, expires_at }` | T02 |
 | POST `/register` | `{ email, password, name, invite_code? }` (no auth) | auth token; first user becomes admin, later users need a valid invite | T02 |
 | PocketBase POST `/api/collections/users/auth-with-oauth2` | `{ provider: "google", …, createData: { invite_code?, name? } }` | only when `GOOGLE_CLIENT_ID/SECRET` are set; new accounts follow the `/register` rules (ADR-0036) | INT-ACC1 |
@@ -104,7 +105,6 @@ All require auth unless noted. Request/response types live in `packages/shared/s
 | POST `/push/subscribe` | PushSubscription + tz | 204 | T13 |
 | POST `/share-links` | `{ from_date, to_date, days_valid, tz? }` | `{ url, id, token, expires_at, from_date, to_date }` | T16 |
 | GET `/share/:token` | — (no auth) | read-only report JSON (`shareReportSchema`); 404 unknown/revoked, 410 expired | T16 |
-| POST `/import/recipe-url` | `{ url }` | parsed recipe draft `{ name, yield_servings, ingredients, source_url, image_url }`; 422 no recipe, 502 page not loadable | T16 |
 
 ```ts
 type AiItem = { name_de: string; grams: number; confidence: 'high' | 'medium' | 'low';
@@ -118,7 +118,7 @@ Gemini: REST `generateContent` with a Flash model (configurable via `GEMINI_MODE
 
 ## UI conventions
 
-- Mobile-first, works on desktop (max content width ~640 px, centred). Bottom nav: **Heute**, **Rezepte**, **Fortschritt**, **Einstellungen**, plus a central **+** button opening the add sheet (Zuletzt · Suche · Barcode · Foto · Text).
+- Mobile-first, works on desktop (max content width ~640 px, centred). Bottom nav: **Heute**, **Vorlagen** (Vorlagen and own foods; recipes removed, ADR-0086), **Fortschritt**, **Einstellungen**, plus a central **+** button opening the add sheet (Zuletzt · Suche · Barcode · Foto · Text).
 - Tailwind with design tokens in `apps/web/src/app/theme.css` (CSS variables, light + dark via `prefers-color-scheme`). Use the UI kit; don't create new base components in feature folders.
 - Numbers via `Intl.NumberFormat('de-DE')`; dates via `Intl.DateTimeFormat('de-DE')`.
 - Accessibility: every control labelled; focus visible; tap targets ≥ 44 px; charts have a text summary.

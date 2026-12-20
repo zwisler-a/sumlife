@@ -54,7 +54,6 @@ async function seedDay(user: TestUser, date: string) {
     date,
     logged_at: Date.now(),
     food: '',
-    recipe: '',
     name: 'Nudeln',
     quantity: 1,
     unit: 'serving',

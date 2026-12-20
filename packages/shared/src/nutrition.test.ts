@@ -6,12 +6,9 @@ import {
   kjToKcal,
   macroEnergySplit,
   multiplyNutrients,
-  nutrientsPer100OfIngredients,
-  nutrientsPerServing,
   roundNutrients,
   scaleNutrients,
   sumNutrients,
-  totalOfIngredients,
 } from './nutrition';
 import type { NutrientSet } from './types';
 
@@ -84,28 +81,6 @@ describe('sumNutrients', () => {
   });
   it('returns empty set (no micros) for empty input', () => {
     expect(sumNutrients([])).toEqual(emptyNutrients());
-  });
-});
-
-describe('recipes', () => {
-  const items = [
-    { grams: 200, nutrients_per_100: apple },
-    { grams: 50, nutrients_per_100: oats },
-  ];
-  it('totals ingredients', () => {
-    expect(totalOfIngredients(items).kcal).toBeCloseTo(104 + 186);
-  });
-  it('computes per serving', () => {
-    const per = nutrientsPerServing(items, 2);
-    expect(per.kcal).toBeCloseTo(145);
-    expect(per.fibre_g).toBeCloseTo((4.8 + 5) / 2);
-  });
-  it('rejects invalid yields', () => {
-    expect(() => nutrientsPerServing(items, 0)).toThrow(RangeError);
-  });
-  it('computes per 100 g of the finished dish', () => {
-    expect(nutrientsPer100OfIngredients(items).kcal).toBeCloseTo(290 / 2.5);
-    expect(nutrientsPer100OfIngredients([])).toEqual(emptyNutrients());
   });
 });
 

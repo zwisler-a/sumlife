@@ -19,7 +19,6 @@ function putEntry(page: Page, name: string): Promise<Entry> {
         date: '2026-12-06',
         logged_at: Date.now(),
         food: '',
-        recipe: '',
         name: n,
         quantity: 50,
         unit: 'g',

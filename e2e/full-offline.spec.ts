@@ -1,5 +1,5 @@
 // T17: offline suite. After one online visit the whole app works without a network: every page
-// opens from the service worker cache (also after a cold reload), and custom foods, recipes,
+// opens from the service worker cache (also after a cold reload), and custom foods, Vorlagen,
 // diary entries and weights created offline sync to the server and to a second device once the
 // connection is back. Complements the focused offline tests in smoke, logging, sync and
 // ai-logging specs.
@@ -18,9 +18,7 @@ import {
 /** Every page inside the layout, with its level-1 heading (static paths only). */
 const PAGES: [path: string, heading: string | RegExp][] = [
   ['/', 'Heute'],
-  ['/rezepte', 'Rezepte'],
-  ['/rezepte/neu', /Rezept/],
-  ['/rezepte/import', /Rezept/],
+  ['/vorlagen', 'Vorlagen'],
   ['/lebensmittel/neu', 'Eigenes Lebensmittel'],
   ['/fortschritt', 'Fortschritt'],
   ['/fortschritt/gewicht', /Gewicht/],
@@ -72,7 +70,7 @@ test.describe('offline suite', () => {
       }
       // client-side navigation through the bottom nav
       const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
-      for (const label of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
+      for (const label of ['Heute', 'Vorlagen', 'Fortschritt', 'Einstellungen']) {
         await nav.getByRole('link', { name: label }).click();
         await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible();
       }
@@ -86,7 +84,7 @@ test.describe('offline suite', () => {
     }
   });
 
-  test('food, recipe, diary and weight created offline sync to the server and a second device', async ({
+  test('food, diary, Vorlage and weight created offline sync to the server and a second device', async ({
     page,
     context,
     browser,
@@ -109,30 +107,31 @@ test.describe('offline suite', () => {
       await page.getByLabel('Kohlenhydrate').fill('18');
       await page.getByLabel('Fett', { exact: true }).fill('0,2');
       await page.getByRole('button', { name: 'Lebensmittel speichern' }).click();
-      await expect(page).toHaveURL(/\/rezepte\?tab=lebensmittel$/);
+      await expect(page).toHaveURL(/\/vorlagen\?tab=lebensmittel$/);
 
-      // recipe from the offline food, logged once
-      await page.goto('/rezepte/neu');
-      await page.getByLabel('Name des Rezepts').fill('Apfelmus-Schale');
-      await page.getByLabel('Ergibt Portionen').fill('1');
-      await page.getByLabel('Lebensmittel suchen').fill('apfelmus');
-      await page.getByRole('button', { name: 'Omas Apfelmus (Hausgemacht) hinzufügen' }).click();
-      await page.getByLabel('Menge von Omas Apfelmus (Hausgemacht)').fill('250');
-      await page.getByRole('button', { name: 'Rezept speichern' }).click();
-      await expect(page).toHaveURL(/\/rezepte$/);
-      await page.getByRole('button', { name: 'Apfelmus-Schale eintragen' }).click();
-      const dialog = page.getByRole('dialog', { name: 'Apfelmus-Schale eintragen' });
-      await dialog.getByLabel('Uhrzeit').fill('16:30');
-      await dialog.getByRole('button', { name: 'Eintragen' }).click();
-      await expect(page.getByText('Apfelmus-Schale eingetragen.')).toBeVisible();
-
-      // quick add on Heute
+      // the offline food, found by the local search and logged once
       await page.goto('/');
       await page
         .getByTestId('day-entries')
         .getByRole('button', { name: 'Eintragen', exact: true })
         .click();
       const sheet = page.getByRole('dialog', { name: 'Hinzufügen' });
+      await sheet.getByLabel('Uhrzeit').fill('16:30');
+      await sheet.getByRole('tab', { name: 'Suche' }).click();
+      await sheet.getByLabel('Lebensmittel suchen').fill('apfelmus');
+      await sheet
+        .getByRole('region', { name: 'Deine Lebensmittel' })
+        .getByRole('button', { name: /^Omas Apfelmus/ })
+        .click();
+      await sheet.getByLabel('Menge', { exact: true }).fill('250');
+      await sheet.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+      await expect(sheet).toBeHidden();
+
+      // quick add on Heute
+      await page
+        .getByTestId('day-entries')
+        .getByRole('button', { name: 'Eintragen', exact: true })
+        .click();
       await sheet.getByRole('tab', { name: 'Zuletzt' }).click();
       await sheet.getByRole('button', { name: 'Kalorien schnell eintragen' }).click();
       await sheet.getByLabel('Kalorien').fill('450');
@@ -140,6 +139,16 @@ test.describe('offline suite', () => {
       await expect(sheet).toBeHidden();
       // 250 g × 80 kcal/100 g + 450 kcal
       await expect(page.getByTestId('day-summary').getByTestId('kcal-eaten')).toContainText('650 ');
+
+      // both as a Vorlage
+      const list = page.getByTestId('day-entries');
+      await list.getByRole('button', { name: 'Auswählen' }).click();
+      await list.getByRole('button', { name: 'Alle auswählen' }).click();
+      await list.getByRole('button', { name: 'Als Vorlage speichern' }).click();
+      const save = page.getByRole('dialog', { name: 'Als Vorlage speichern' });
+      await save.getByLabel('Name').fill('Offline-Teller');
+      await save.getByRole('button', { name: 'Vorlage speichern' }).click();
+      await expect(page.getByText('Vorlage gespeichert.')).toBeVisible();
 
       // weight
       await page.goto('/fortschritt/gewicht');
@@ -166,7 +175,9 @@ test.describe('offline suite', () => {
       .poll(
         async () => ({
           foods: (await serverList<{ name_de: string }>(user, 'foods')).map((f) => f.name_de),
-          recipes: (await serverList<{ name: string }>(user, 'recipes')).map((r) => r.name),
+          templates: (await serverList<{ name: string }>(user, 'meal_templates')).map(
+            (r) => r.name,
+          ),
           entries: (await serverList<{ input_method: string }>(user, 'log_entries'))
             .map((e) => e.input_method)
             .sort(),
@@ -178,8 +189,8 @@ test.describe('offline suite', () => {
       )
       .toEqual({
         foods: ['Omas Apfelmus'],
-        recipes: ['Apfelmus-Schale'],
-        entries: ['quick_add', 'recipe'],
+        templates: ['Offline-Teller'],
+        entries: ['quick_add', 'search'],
         weights: [68.4],
       });
     await expect(page.getByTestId('sync-status')).not.toHaveAccessibleName(/Offline/);
@@ -194,8 +205,8 @@ test.describe('offline suite', () => {
       await expect(second.getByTestId('day-summary').getByTestId('kcal-eaten')).toContainText(
         '650 ',
       );
-      await second.goto('/rezepte');
-      await expect(second.getByText('Apfelmus-Schale')).toBeVisible();
+      await second.goto('/vorlagen');
+      await expect(second.getByText('Offline-Teller')).toBeVisible();
     } finally {
       await other.close();
     }

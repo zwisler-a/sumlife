@@ -2,7 +2,6 @@
 // (e.g. de/today.ts) and register them in index.ts.
 export const pages = {
   today: { title: 'Heute', placeholder: 'Hier siehst du bald deine Mahlzeiten und Ziele.' },
-  recipes: { title: 'Rezepte', placeholder: 'Hier findest du bald deine Rezepte und Mahlzeiten.' },
   progress: {
     title: 'Fortschritt',
     placeholder: 'Hier siehst du bald Gewicht und Wochenrückblick.',

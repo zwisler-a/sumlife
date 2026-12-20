@@ -33,7 +33,6 @@ async function logEntry(
     date,
     logged_at: Date.parse(`${date}T12:00:00+01:00`),
     food: '',
-    recipe: '',
     name,
     quantity: 100,
     unit: 'g',

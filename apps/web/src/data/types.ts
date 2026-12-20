@@ -4,7 +4,6 @@ import {
   logEntrySchema,
   mealTemplateSchema,
   profileSchema,
-  recipeSchema,
   reminderSchema,
   targetSchema,
   weightEntrySchema,
@@ -14,7 +13,6 @@ import {
   type LogEntryRecord,
   type MealTemplateRecord,
   type ProfileRecord,
-  type RecipeRecord,
   type ReminderRecord,
   type SyncedCollection,
   type TargetRecord,
@@ -29,7 +27,6 @@ export type SyncedRecordMap = {
   profiles: ProfileRecord;
   targets: TargetRecord;
   foods: FoodRecord;
-  recipes: RecipeRecord;
   meal_templates: MealTemplateRecord;
   log_entries: LogEntryRecord;
   weight_entries: WeightEntryRecord;
@@ -63,7 +60,6 @@ export const RECORD_SCHEMAS = {
   profiles: profileSchema,
   targets: targetSchema,
   foods: foodSchema,
-  recipes: recipeSchema,
   meal_templates: mealTemplateSchema,
   log_entries: logEntrySchema,
   weight_entries: weightEntrySchema,
