@@ -53,7 +53,7 @@ export const today = {
       search: 'Suche',
       barcode: 'Barcode',
       quick_add: 'Schnell',
-      // entries logged from a recipe before recipes were removed (ADR-0086)
+      // entries logged from a recipe (Sumlife's own recipes were removed, ADR-0086)
       recipe: 'Rezept',
     },
   },

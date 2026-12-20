@@ -2,11 +2,17 @@
  * Vorlagen (saved food sets, collection `meal_templates`) and custom foods (T08, DB-3/DB-5).
  * Pure logic: building records and log entries from them. No I/O.
  */
-import { completeEnergy, emptyNutrients, sumNutrients, NUTRIENT_KEYS } from './nutrition';
+import {
+  completeEnergy,
+  emptyNutrients,
+  multiplyNutrients,
+  sumNutrients,
+  NUTRIENT_KEYS,
+} from './nutrition';
 import type { AiLabelResult } from './api';
 import { normalizeFoodFlags, type FlaggedFood } from './flags';
 import type { FoodRecord, LogEntryRecord, MealTemplateItem, MealTemplateRecord } from './schemas';
-import type { NutrientSet, Serving } from './types';
+import type { InputMethod, NutrientSet, Serving } from './types';
 
 /** Fields of a log entry that the caller supplies (everything except sync/system fields). */
 export type LogEntryDraft = Omit<
@@ -15,6 +21,44 @@ export type LogEntryDraft = Omit<
 >;
 
 export type LogTarget = { date: string; logged_at: number };
+
+// ------------------------------------------------------------------------------ portions
+
+/** Something eaten by the serving: a name and its nutrients (and weight) per serving. */
+export type PortionSource = {
+  name: string;
+  nutrients_per_serving: NutrientSet;
+  /** Weight of one serving in g/ml; 0 or missing = unknown. */
+  grams_per_serving?: number;
+};
+
+/**
+ * Log entry for `portions` servings of a dish with known per-serving nutrients (unit "serving",
+ * nutrients snapshotted on the entry). Not tied to a collection: Sumlife's own recipes were
+ * removed (ADR-0086); a dish from an external recipe source (Mealie) can be logged with it.
+ */
+export function portionEntry(
+  source: PortionSource,
+  portions: number,
+  target: LogTarget,
+  input_method: InputMethod = 'recipe',
+): LogEntryDraft {
+  if (!Number.isFinite(portions) || portions <= 0) {
+    throw new RangeError(`invalid portions: ${portions}`);
+  }
+  const grams = source.grams_per_serving;
+  return {
+    date: target.date,
+    logged_at: target.logged_at,
+    food: '',
+    name: source.name.trim(),
+    quantity: portions,
+    unit: 'serving',
+    grams: grams && grams > 0 ? grams * portions : 0,
+    nutrients: multiplyNutrients(source.nutrients_per_serving, portions),
+    input_method,
+  };
+}
 
 // --------------------------------------------------------------------------- Vorlagen (templates)
 

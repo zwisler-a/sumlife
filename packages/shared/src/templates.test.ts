@@ -7,6 +7,7 @@ import {
   customFoodNutrients,
   emptyCustomFoodDraft,
   entriesFromTemplate,
+  portionEntry,
   templateItemsFromEntries,
   templateTotals,
   validateCustomFood,
@@ -22,6 +23,42 @@ const n = (kcal: number, protein = 0, carbs = 0, fat = 0): NutrientSet => ({
   protein_g: protein,
   carbs_g: carbs,
   fat_g: fat,
+});
+
+describe('portions', () => {
+  const target = { date: '2026-12-06', logged_at: 1_000 };
+  const dish = {
+    name: ' Linsen-Curry ',
+    nutrients_per_serving: n(420, 20),
+    grams_per_serving: 300,
+  };
+
+  it('logs servings of a dish with per-serving nutrients', () => {
+    const entry = portionEntry(dish, 1.5, target);
+    expect(entry).toMatchObject({
+      date: '2026-12-06',
+      logged_at: 1_000,
+      food: '',
+      name: 'Linsen-Curry',
+      quantity: 1.5,
+      unit: 'serving',
+      grams: 450,
+      input_method: 'recipe',
+    });
+    expect(entry.nutrients.kcal).toBeCloseTo(630, 6);
+    expect(entry.nutrients.protein_g).toBeCloseTo(30, 6);
+    expect(entry).not.toHaveProperty('recipe');
+  });
+
+  it('handles an unknown serving weight, another input method and invalid amounts', () => {
+    const { grams_per_serving: _omit, ...noWeight } = dish;
+    expect(portionEntry(noWeight, 2, target, 'text')).toMatchObject({
+      grams: 0,
+      input_method: 'text',
+    });
+    expect(() => portionEntry(dish, 0, target)).toThrow(RangeError);
+    expect(() => portionEntry(dish, Number.NaN, target)).toThrow(RangeError);
+  });
 });
 
 describe('templates (Vorlagen)', () => {

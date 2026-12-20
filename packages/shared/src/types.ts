@@ -27,7 +27,7 @@ export type SyncFields = { id: string; owner: string; modified_at: number; delet
 export type LocalDate = string;
 
 export const UNITS: readonly Unit[] = ['g', 'ml', 'piece', 'serving'] as const;
-/** `recipe` only appears on entries logged before recipes were removed (ADR-0086). */
+/** `recipe`: entries logged from a recipe (Sumlife's own recipes were removed, ADR-0086). */
 export const INPUT_METHODS: readonly InputMethod[] = [
   'search',
   'barcode',

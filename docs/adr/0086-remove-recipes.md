@@ -14,15 +14,18 @@ assistant's recipe tools, sync/export/account deletion, and the `log_entries.rec
 The Rezepte page also hosted the Vorlagen and own-food lists as tabs, and both stay in use.
 
 ## Decision
-Recipes go; everything else stays.
+Sumlife's own recipes go; everything else stays. Recipes are to be read from Mealie instead
+(follow-up ADR).
 - **Removed:** the `recipes` collection and the `log_entries.recipe` relation, the Rezepte
   page, the recipe editor, logging a recipe portion, the import from a URL (route
   `/api/sumlife/import/recipe-url`, `lib/recipeImport.js`, shared `recipeImport.ts`,
   `RECIPE_IMPORT_ALLOW_PRIVATE`, curl in the runtime image), the assistant's `list_recipes`,
   `propose_recipe` and `propose_recipe_portion` tools, the recipe prompt lines, the `rezepte` part
   of the chat snapshot and the `recipe`/`recipe_portion` proposals in the Hermes JSON protocol.
-  Shared helpers only recipes used go too (recipe schemas, per-serving maths, combined
-  ingredient flags, `FoodPicker`).
+  Shared helpers only recipes used go too (recipe schemas, ingredient-based per-serving maths,
+  combined ingredient flags, `FoodPicker`). The generic "log N servings of a dish with
+  per-serving nutrients" step stays as `portionEntry` in `packages/shared/src/templates.ts`
+  (no collection behind it), for the Mealie follow-up.
 - **Kept:** Vorlagen (`meal_templates`, "Als Vorlage speichern" on Heute, logging a Vorlage) and
   own foods. They move to a page **Vorlagen** (`/vorlagen`, tabs Vorlagen | Lebensmittel); the
   bottom nav item "Rezepte" becomes "Vorlagen". Old `/rezepte…` URLs redirect there
@@ -31,7 +34,7 @@ Recipes go; everything else stays.
 - **Logged entries stay valid and keep their stored nutrients.** Entries made from a recipe keep
   name, amount (unit `serving`) and nutrient snapshot; only the link to the recipe goes. The
   input method `recipe` stays a valid value (and keeps its "Rezept" label on Heute) for those old
-  entries; nothing new uses it.
+  entries and is `portionEntry`'s default for recipe portions from Mealie later.
 - **Data:** migration `1797300000_remove_recipes.js` removes every relation field that points at
   `recipes` and then deletes the collection (idempotent; no down migration — the data cannot come
   back, restore a backup if needed). Dexie schema v3 drops the local `recipes` table, strips the

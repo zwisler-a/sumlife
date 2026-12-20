@@ -37,7 +37,7 @@ export type NutrientSet = {
 };
 export type Unit = 'g' | 'ml' | 'piece' | 'serving';
 export type InputMethod = 'search' | 'barcode' | 'photo' | 'text' | 'voice' | 'quick_add' | 'copy' | 'recipe' | 'template';
-// 'recipe' only on entries logged before recipes were removed (ADR-0086)
+// 'recipe': portions of a recipe (old entries; Sumlife's own recipes were removed, ADR-0086)
 export type FoodSource = 'off' | 'usda' | 'user' | 'ai';
 export type Serving = { label: string; grams: number };
 export type SyncFields = { id: string; owner: string; modified_at: number; deleted: boolean };

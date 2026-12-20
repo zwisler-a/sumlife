@@ -1543,7 +1543,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   - Kept: Vorlagen and own foods, now on their own page **Vorlagen** (`/vorlagen`, tabs Vorlagen |
     Lebensmittel; bottom nav "Vorlagen" instead of "Rezepte"). Old `/rezepte…` links redirect
     there (`?tab=lebensmittel` kept). Logged entries keep their nutrients; old recipe entries
-    keep input method `recipe` (label "Rezept").
+    keep input method `recipe` (label "Rezept"). The generic portion step stays as shared
+    `portionEntry` (servings × per-serving nutrients, no collection) for the Mealie follow-up.
   - Data: migration `1797300000_remove_recipes.js` drops every relation to `recipes`
     (`log_entries.recipe`) and the collection; Dexie v3 drops the local table, strips `recipe`
     from local entries and the recipes sync cursors. Old clients: `legacy_recipes.pb.js` answers
@@ -1556,7 +1557,7 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `recipes.spec.ts`, offline/journey/a11y/security/chat adapted). The existing
     `migration-no-meals` test got a larger `spawnSync` buffer (PocketBase's SQL log overflowed
     the 1 MB default on some hosts). The Vorlagen card now wraps its buttons at 200 % text.
-  - Node 22: lint and typecheck clean; shared 290, server 273 (+5 skipped), web 408, e2e 216
+  - Node 22: lint and typecheck clean; shared 292, server 273 (+5 skipped), web 408, e2e 216
     (213 chromium + 3 perf) passing. Load flakes seen once and green on rerun: server
     `push-schedule` weekly summary, web `healthConnect` install button, e2e
     `push-notification` click (all known or unrelated to this change).

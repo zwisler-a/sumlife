@@ -47,7 +47,7 @@ export const inputMethodSchema = z.enum([
   'voice',
   'quick_add',
   'copy',
-  // logged from a recipe before recipes were removed (ADR-0086); kept so old entries stay valid
+  // logged from a recipe (old entries from Sumlife's removed recipes, ADR-0086; `portionEntry`)
   'recipe',
   'template',
 ]);
