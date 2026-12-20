@@ -121,7 +121,7 @@ test.describe('AI logging', () => {
     const requests = await pinFixture(page, 'photo', 'photo-03-haehnchen-reis-brokkoli');
     const s = await openTab(page, 'Foto', '12:20');
 
-    // a 3000×2000 photo is downscaled to 1600×1067 JPEG before upload
+    // a 3000×2000 photo is downscaled to 1024×683 JPEG before upload
     const png = await makePng(page, 3000, 2000);
     await s
       .getByLabel('Bild der Mahlzeit auswählen')
@@ -130,7 +130,7 @@ test.describe('AI logging', () => {
     expect(requests).toHaveLength(1);
     const body = requests[0]!.postDataBuffer()!;
     expect(body.includes(Buffer.from('Content-Type: image/jpeg'))).toBe(true);
-    expect(jpegSize(body)).toEqual({ width: 1600, height: 1067 });
+    expect(jpegSize(body)).toEqual({ width: 1024, height: 683 });
 
     // 4 items with confidence badges; the low-confidence one is highlighted
     const items = reviewItems(s);
@@ -240,15 +240,17 @@ test.describe('AI logging', () => {
   test('label photo prefills the custom food form', async ({ page }) => {
     const user = await createOnboardedUser();
     await openToday(page, user);
-    await pinFixture(page, 'label', 'label-haferdrink');
+    const requests = await pinFixture(page, 'label', 'label-haferdrink');
     const s = await openTab(page, 'Foto');
     await s.getByLabel('Nährwert-Etikett fotografieren oder auswählen').setInputFiles({
       name: 'etikett.png',
       mimeType: 'image/png',
-      buffer: await makePng(page, 800, 1200),
+      buffer: await makePng(page, 1800, 2400),
     });
 
     await expect(page).toHaveURL(/\/lebensmittel\/neu$/, { timeout: 20_000 });
+    expect(requests).toHaveLength(1);
+    expect(jpegSize(requests[0]!.postDataBuffer()!)).toEqual({ width: 1200, height: 1600 });
     await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Haferdrink Barista');
     await expect(page.getByLabel('Marke (optional)')).toHaveValue('Beispielmarke');
     await expect(page.getByLabel('Energie (kcal)')).toHaveValue('59');

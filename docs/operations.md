@@ -36,8 +36,8 @@ sumlife.example.de {
 
 Realtime sync uses server-sent events (`/api/realtime`): proxies must not buffer responses
 (Caddy and Traefik don't; for nginx set `proxy_buffering off;` and `proxy_read_timeout 1h;` on
-that location). Uploads go up to 10 MB (food photos are downscaled to ~1600 px by the app before
-upload), so allow at least that body size (`client_max_body_size 10m;` in nginx).
+that location). Uploads go up to 10 MB (the app normally resizes meals to ≤1024 px and labels to
+≤1600 px before upload), so allow at least that body size (`client_max_body_size 10m;` in nginx).
 
 **Client IPs and rate limits:** logins, registration and share links are rate limited per
 client IP (ADR-0041: e.g. 10 login attempts per minute). Behind a reverse proxy PocketBase sees

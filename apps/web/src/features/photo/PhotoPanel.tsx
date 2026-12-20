@@ -67,7 +67,7 @@ export function PhotoPanel({
     setError(null);
     setPreparing(true);
     try {
-      const image = await prepareImage(file);
+      const image = await prepareImage(file, kind);
       const id = await enqueueAiRequest(session, kind, { image }, { date, time });
       setActiveId(id);
     } catch {
