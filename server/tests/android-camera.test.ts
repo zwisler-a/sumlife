@@ -36,4 +36,12 @@ describe('Android manifest: camera', () => {
   it('keeps the FileProvider that receives the captured photo', () => {
     expect(active).toContain('android:authorities="${applicationId}.fileprovider"');
   });
+
+  it('can see the speech app for voice input (ADR-0085), without needing RECORD_AUDIO', () => {
+    const queries = /<queries>([\s\S]*?)<\/queries>/.exec(active)?.[1] ?? '';
+    expect(queries).toMatch(
+      /<intent>\s*<action\s+android:name="android\.speech\.action\.RECOGNIZE_SPEECH"\s*\/>\s*<\/intent>/,
+    );
+    expect(active).not.toContain('android.permission.RECORD_AUDIO');
+  });
 });

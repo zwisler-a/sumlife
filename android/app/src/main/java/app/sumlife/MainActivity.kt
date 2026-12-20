@@ -4,6 +4,7 @@ import android.os.Bundle
 import app.sumlife.health.SumlifeHealthPlugin
 import app.sumlife.shell.ShellPrefs
 import app.sumlife.shell.SumlifeShellPlugin
+import app.sumlife.speech.SumlifeSpeechPlugin
 import com.getcapacitor.BridgeActivity
 import com.getcapacitor.CapConfig
 import org.json.JSONArray
@@ -19,6 +20,7 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(SumlifeHealthPlugin::class.java)
         registerPlugin(SumlifeShellPlugin::class.java)
+        registerPlugin(SumlifeSpeechPlugin::class.java)
         val serverUrl = ShellPrefs(this).serverUrl
         if (serverUrl.isNotEmpty()) config = remoteConfig(serverUrl)
         super.onCreate(savedInstanceState)

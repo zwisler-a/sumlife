@@ -1,5 +1,6 @@
 // Web Speech API (LOG-12, T16): minimal typings and feature detection. Chrome/Edge/Safari expose
 // `webkitSpeechRecognition`; Firefox has none, so the voice button stays hidden there.
+import { nativeSpeechRecognition } from './nativeSpeech';
 
 export type SpeechAlternative = { transcript: string; confidence?: number };
 export type SpeechResult = { isFinal: boolean; length: number; [index: number]: SpeechAlternative };
@@ -27,11 +28,14 @@ export type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 /** Language of recognition (German UI, ADR-0008). */
 export const SPEECH_LANG = 'de-DE';
 
-/** The browser's SpeechRecognition constructor, or null when voice input is unsupported. */
+/** The speech recognition constructor, or null when voice input is unsupported. Inside the
+ * Android shell the native plugin wins: the WebView's Web Speech API does not work (ADR-0085). */
 export function getSpeechRecognition(
   win: unknown = typeof window === 'undefined' ? undefined : window,
 ): SpeechRecognitionCtor | null {
   if (!win || typeof win !== 'object') return null;
+  const native = nativeSpeechRecognition(win);
+  if (native) return native;
   const w = win as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
   const ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
   return typeof ctor === 'function' ? (ctor as SpeechRecognitionCtor) : null;
