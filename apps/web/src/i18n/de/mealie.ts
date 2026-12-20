@@ -24,6 +24,7 @@ export const mealie = {
   openLabel: '{name} öffnen',
   detail: {
     loading: 'Rezept wird geladen …',
+    estimate: 'Nährwerte mit KI schätzen',
     estimating: 'Nährwerte werden aus den Zutaten geschätzt …',
     ingredients: 'Zutaten',
     noIngredients: 'Keine Zutaten in Mealie.',

@@ -910,11 +910,15 @@ const TOOLS = [
     title: 'Rezept ansehen (Mealie)',
     description:
       'Zutaten, Portionen und Nährwerte pro Portion eines Mealie-Rezepts (slug aus ' +
-      'search_recipes). Nährwerte aus Mealie oder, wenn Mealie keine hat, von der KI aus den ' +
-      'Zutaten geschätzt (nutrition_source). Recipe details with per-serving nutrients.',
+      'search_recipes). Nur Mealie oder vorhandene Schätzung. Neue KI-Schätzung nur auf ausdrücklichen Wunsch mit estimate=true.',
     inputSchema: {
       type: 'object',
       properties: {
+        estimate: {
+          type: 'boolean',
+          default: false,
+          description: 'Fehlende Nährwerte mit KI schätzen',
+        },
         slug: { type: 'string', minLength: 1, maxLength: 200 },
         servings: {
           type: 'number',
@@ -937,7 +941,7 @@ const TOOLS = [
     title: 'Rezept eintragen (Mealie)',
     description:
       'Trägt Portionen eines Mealie-Rezepts ein (ein Eintrag, Einheit Portion, Nährwerte pro ' +
-      'Portion × portions). Logs portions of a Mealie recipe.',
+      'Portion × portions). Fehlende Nährwerte werden beim Eintragen mit KI geschätzt.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -967,7 +971,7 @@ const TOOLS = [
       const portions = args.portions === undefined ? 1 : args.portions;
       positive(portions, MAX_PORTIONS, 'portions');
       const when = whenArgs(args, ctx);
-      const recipe = loadRecipe(args, ctx);
+      const recipe = loadRecipe({ ...args, estimate: true }, ctx);
       if (!recipe.nutrients_per_serving) {
         fail(recipe.estimate_error || 'Für dieses Rezept gibt es keine Nährwerte.');
       }
@@ -1006,7 +1010,7 @@ function mealieCall(ctx, fn) {
 function loadRecipe(args, ctx) {
   const slug = typeof args.slug === 'string' ? args.slug.trim() : '';
   if (!slug) fail('slug fehlt. Nutze einen slug aus search_recipes.');
-  const options = {};
+  const options = { estimate: args.estimate === true };
   if (args.servings !== undefined) options.servings = positive(args.servings, 100, 'servings');
   return mealieCall(ctx, (m) => m.recipe(slug, options));
 }

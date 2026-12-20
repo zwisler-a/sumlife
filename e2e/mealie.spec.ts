@@ -68,13 +68,16 @@ test.describe('Rezepte aus Mealie', () => {
     // Mealie has no nutrition and no servings number: "2 Portionen" from the yield text, the AI
     // mock estimates 2 eggs + rye bread (296 kcal) → 148 kcal per portion
     await expect(dialog.getByLabel('Ergibt Portionen')).toHaveValue('2');
+    await expect(dialog.getByRole('button', { name: 'Eintragen' })).toBeDisabled();
+    await dialog.getByLabel('Gegessene Portionen').fill('2');
+    await dialog.getByRole('button', { name: 'Nährwerte mit KI schätzen' }).click();
     await expect(dialog.getByTestId('mealie-source')).toHaveText('geschätzt (KI)');
     await expect(dialog.getByTestId('mealie-nutrients')).toContainText('148 kcal');
     await expect(dialog.getByRole('link', { name: 'In Mealie öffnen' })).toHaveAttribute(
       'href',
       'https://mealie.e2e.invalid/g/home/r/ruehrei-mit-roggenbrot',
     );
-    await dialog.getByLabel('Gegessene Portionen').fill('2');
+    await expect(dialog.getByLabel('Gegessene Portionen')).toHaveValue('2');
     await expect(dialog.getByTestId('mealie-total')).toContainText('296 kcal');
     await dialog.getByLabel('Uhrzeit').fill('08:15');
     await dialog.getByRole('button', { name: 'Eintragen' }).click();

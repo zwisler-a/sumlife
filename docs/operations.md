@@ -348,13 +348,12 @@ nutrients of the eaten portions.
    max 2 MB, only Mealie's recipe image paths, cached by the browser for a day).
 4. **Servings:** Mealie's servings number, else the number in the yield text („2 Portionen“),
    else 1; users can change it in the dialog.
-5. **Nutrients:** from Mealie's nutrition fields when they are filled in (per serving; sodium in
-   mg). Otherwise the configured AI (`AI_PROVIDER`) estimates the whole recipe from its ingredient
-   list once per recipe version; the result is stored in the server-only collection
-   `mealie_estimates` (recipe id + Mealie `updatedAt`) and shown as „geschätzt (KI)“. Editing the
-   recipe in Mealie triggers a new estimate on the next open; to force one, delete the record in
-   the PocketBase dashboard. The first open of a recipe without nutrition takes as long as an AI
-   text request.
+5. **Nutrients:** opening a recipe uses Mealie's per-serving values (sodium in mg) or a cached
+   estimate for this version (`mealie_estimates`, recipe id + `updatedAt`). Opening never starts AI.
+   If neither exists, choose „Nährwerte mit KI schätzen“ to estimate from the ingredients before
+   logging. Editing a recipe invalidates the old estimate without starting a new one. The detail
+   endpoint accepts `?estimate=true`; MCP `get_recipe` also requires explicit `estimate: true` for a
+   new estimate. MCP `log_recipe` can estimate missing values when asked to log portions.
 
 Troubleshooting: „Mealie ist gerade nicht erreichbar“ = `MEALIE_URL` wrong or Mealie down (logs:
 "Mealie request failed"); „Mealie hat den Zugriff abgelehnt“ = token missing/revoked; „Die
