@@ -87,3 +87,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0081](0081-oidc-sso-password-switch.md) | Single sign-on via a generic OIDC provider (env only), PASSWORD_LOGIN=false, OIDC_AUTO_JOIN into the oldest admin's household | Accepted | OIDC |
 | [0082](0082-pushy-reminder-channel.md) | Reminders via Pushy as a per-user second channel (PUSHY_URL, opt-in topic, default /sumlife/&lt;name&gt;) | Accepted | pushy |
 | [0083](0083-hermes-ai-provider.md) | Switchable AI provider AI_PROVIDER=gemini\|hermes: Hermes Agent via Chat Completions, chat as JSON reply protocol over a bounded snapshot | Accepted | hermes |
+| [0084](0084-android-camera-manifest.md) | Android shell declares CAMERA and queries IMAGE_CAPTURE, so the scanner and "Foto aufnehmen" work in the app | Accepted | POST-BUILD |
