@@ -89,3 +89,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0083](0083-hermes-ai-provider.md) | Switchable AI provider AI_PROVIDER=gemini\|hermes: Hermes Agent via Chat Completions, chat as JSON reply protocol over a bounded snapshot | Accepted | hermes |
 | [0084](0084-android-camera-manifest.md) | Android shell declares CAMERA and queries IMAGE_CAPTURE, so the scanner and "Foto aufnehmen" work in the app | Accepted | POST-BUILD |
 | [0085](0085-android-voice-system-dialog.md) | Voice input in the Android shell via the system speech dialog (SumlifeSpeech plugin), Web Speech API stays in browsers | Accepted | POST-BUILD |
+| [0087](0087-mcp-server.md) | Built-in MCP server (Streamable HTTP, JSON responses) at /api/sumlife/mcp with per-user access tokens (hashed, read/write scope), tools reuse the chat's data access and the app's record builders | Accepted | mcp |
