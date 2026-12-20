@@ -1213,7 +1213,10 @@ describe('Mealie tools', () => {
       },
     });
     expect(m.fake.sent.at(-1)!.url).toContain('perPage=5');
-    const r = m.call('get_recipe', { slug: 'airfryer-bruschetta' });
+    const preview = m.call('get_recipe', { slug: 'airfryer-bruschetta' });
+    expect(preview.value.nutrients_per_serving).toBeNull();
+    expect(m.ai.calls).toHaveLength(0);
+    const r = m.call('get_recipe', { slug: 'airfryer-bruschetta', estimate: true });
     expect(r.value).toMatchObject({
       name: 'Airfryer-Bruschetta',
       servings: 2,

@@ -37,17 +37,23 @@ export function searchMealieRecipes(
   });
 }
 
-/**
- * GET /api/sumlife/mealie/recipes/:slug — the recipe with per-serving nutrients. `servings`
- * overrides how many servings the recipe makes. May take a while when the AI estimates the
- * nutrients for the first time.
- */
-export function getMealieRecipe(slug: string, servings?: number): Promise<MealieRecipe> {
-  const query = servings ? `?servings=${encodeURIComponent(String(servings))}` : '';
-  return sumlifeRequest(`${mealiePaths.recipe(slug)}${query}`, mealieRecipeSchema, {
-    method: 'GET',
-    requestKey: null,
-  });
+/** Preview uses only Mealie or cached values; estimation requires an explicit request. */
+export function getMealieRecipe(
+  slug: string,
+  { servings, estimate = false }: { servings?: number; estimate?: boolean } = {},
+): Promise<MealieRecipe> {
+  const params = new URLSearchParams();
+  if (servings) params.set('servings', String(servings));
+  if (estimate) params.set('estimate', 'true');
+  const query = params.toString();
+  return sumlifeRequest(
+    `${mealiePaths.recipe(slug)}${query ? `?${query}` : ''}`,
+    mealieRecipeSchema,
+    {
+      method: 'GET',
+      requestKey: null,
+    },
+  );
 }
 
 /**

@@ -3,6 +3,12 @@
 One section per task (`docs/plan/tasks.md`). Each task updates only its own section: status
 (todo / in progress / done / partial / blocked), summary, known gaps.
 
+## Mealie estimates on demand
+
+- Done: recipe previews use Mealie or cache only. The recipe page and add sheet offer an explicit
+  AI button. MCP `get_recipe` defaults to preview; `log_recipe` still estimates when needed.
+- Tests: cache misses, edits, MCP opt-in and the browser flow with mock providers. No live AI call.
+
 ## T01 — Foundation
 - Status: done
 - Summary:

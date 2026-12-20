@@ -299,7 +299,11 @@ describe('recipe detail and nutrients', () => {
     const cache = memoryCache();
     const deps = { send: fake.send, estimate: ai.estimate, cache, aiMock: false };
     const s = settingsFor();
-    const first = mealie.recipeDetail(s, 'airfryer-bruschetta', {}, deps).value;
+    const preview = mealie.recipeDetail(s, 'airfryer-bruschetta', {}, deps).value;
+    expect(preview).toMatchObject({ nutrients_total: null, estimate: null, estimate_error: null });
+    expect(ai.calls).toHaveLength(0);
+    expect(cache.rows.size).toBe(0);
+    const first = mealie.recipeDetail(s, 'airfryer-bruschetta', { estimate: true }, deps).value;
     expect(first).toMatchObject({
       servings: 2,
       servings_source: 'yield',
@@ -328,16 +332,28 @@ describe('recipe detail and nutrients', () => {
 
     // the recipe was edited in Mealie → new version → new estimate, the old one is replaced
     fake.recipes[0]!.updatedAt = '2026-12-21T09:00:00+00:00';
-    const edited = mealie.recipeDetail(s, 'airfryer-bruschetta', {}, deps).value;
+    expect(mealie.recipeDetail(s, 'airfryer-bruschetta', {}, deps).value.estimate).toBeNull();
+    expect(ai.calls).toHaveLength(1);
+    const edited = mealie.recipeDetail(s, 'airfryer-bruschetta', { estimate: true }, deps).value;
     expect(edited.estimate.cached).toBe(false);
     expect(ai.calls).toHaveLength(2);
     expect([...cache.rows.keys()]).toEqual([`${BRUSCHETTA_ID}|2026-12-21T09:00:00+00:00`]);
 
     // an estimate made by the AI mock is not reused once a real provider is configured
     const mockCache = memoryCache();
-    mealie.recipeDetail(s, 'airfryer-bruschetta', {}, { ...deps, cache: mockCache, aiMock: true });
+    mealie.recipeDetail(
+      s,
+      'airfryer-bruschetta',
+      { estimate: true },
+      { ...deps, cache: mockCache, aiMock: true },
+    );
     expect(ai.calls).toHaveLength(3);
-    const real = mealie.recipeDetail(s, 'airfryer-bruschetta', {}, { ...deps, cache: mockCache });
+    const real = mealie.recipeDetail(
+      s,
+      'airfryer-bruschetta',
+      { estimate: true },
+      { ...deps, cache: mockCache },
+    );
     expect(real.value.estimate.cached).toBe(false);
     expect(ai.calls).toHaveLength(4);
   });
@@ -349,7 +365,7 @@ describe('recipe detail and nutrients', () => {
     const failed = mealie.recipeDetail(
       s,
       'airfryer-bruschetta',
-      {},
+      { estimate: true },
       {
         send: fake.send,
         cache,

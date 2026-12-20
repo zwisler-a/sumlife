@@ -78,6 +78,7 @@ export function MealieRecipeForm({
   const [date, setDate] = useState(() => fixedDate ?? toLocalDate());
   const [time, setTime] = useState(() => fixedTime ?? now);
   const [busy, setBusy] = useState(false);
+  const [estimating, setEstimating] = useState(false);
 
   // a retry bumps `attempt`; the spinner shows until that attempt has answered
   const load = useCallback(() => setAttempt((a) => a + 1), []);
@@ -116,10 +117,27 @@ export function MealieRecipeForm({
     return (
       <div className="flex flex-col items-center gap-2 py-8" role="status">
         <Spinner />
-        <p className="text-sm text-muted">{t('mealie.detail.estimating')}</p>
+        <p className="text-sm text-muted">{t('mealie.detail.loading')}</p>
       </div>
     );
   }
+
+  const estimate = async () => {
+    if (estimating) return;
+    setEstimating(true);
+    try {
+      const updated = await getMealieRecipe(slug, { estimate: true });
+      setLoaded({ attempt, recipe: updated, error: null });
+    } catch (err) {
+      setLoaded({
+        attempt,
+        recipe: { ...recipe, estimate_error: serverMessage(err) },
+        error: null,
+      });
+    } finally {
+      setEstimating(false);
+    }
+  };
 
   const nutrients = servings ? perServing(recipe, servings) : null;
   const canLog =
@@ -195,13 +213,21 @@ export function MealieRecipeForm({
         }
       />
       <div data-testid="mealie-nutrients" className="rounded-card bg-surface-2 p-3 text-sm">
-        {recipe.estimate_error && !nutrients ? (
-          <div className="flex flex-col items-start gap-2" role="alert">
-            <p className="text-danger">{recipe.estimate_error}</p>
-            <p className="text-muted">{t('mealie.detail.noNutrients')}</p>
-            <Button variant="secondary" onClick={load}>
-              {t('mealie.retry')}
-            </Button>
+        {!recipe.nutrients_total ? (
+          <div className="flex flex-col items-start gap-2">
+            {recipe.estimate_error && !estimating && (
+              <p role="alert" className="text-danger">
+                {recipe.estimate_error}
+              </p>
+            )}
+            <p className="text-muted" role="status">
+              {estimating ? t('mealie.detail.estimating') : t('mealie.detail.noNutrients')}
+            </p>
+            {recipe.ingredients.length > 0 && (
+              <Button type="button" variant="secondary" loading={estimating} onClick={estimate}>
+                {recipe.estimate_error ? t('mealie.retry') : t('mealie.detail.estimate')}
+              </Button>
+            )}
           </div>
         ) : (
           <>

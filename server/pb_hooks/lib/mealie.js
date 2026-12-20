@@ -521,7 +521,7 @@ function groupSlug(settings, deps) {
 
 /**
  * One recipe with servings and per-serving nutrients.
- * options: { servings?: number|string (override), estimate?: boolean (default true) }.
+ * options: { servings?: number|string (override), estimate?: boolean (default false; always reuse valid cache) }.
  * deps: { send, cache?: { get(id, version), put(record) }, estimate?(text) → { ok, items, notes }
  * | { ok: false, message }, aiMock?: boolean }.
  * Returns { ok, value } or { error } (Mealie failures). A failed estimate is not an error: the
@@ -562,7 +562,7 @@ function recipeDetail(settings, slug, options, deps) {
     // Mealie's values are per serving of the recipe's own yield
     total = roundNutrients(multiply(fromMealie, base.servings));
     out.nutrition_source = 'mealie';
-  } else if (opts.estimate !== false) {
+  } else {
     const cache = deps.cache;
     let cached = cache ? cache.get(raw.id, version) : null;
     // a mock estimate (dev/e2e) is never reused by a real AI provider and vice versa
@@ -572,10 +572,8 @@ function recipeDetail(settings, slug, options, deps) {
       out.estimate = { cached: true, notes: cached.notes || '', items: cached.items || [] };
     } else if (lines.length === 0) {
       out.estimate_error = ESTIMATE_ERRORS.no_ingredients;
-    } else if (!deps.estimate) {
-      out.estimate_error = ESTIMATE_ERRORS.failed;
-    } else {
-      const est = deps.estimate(buildEstimateText(raw.name, lines));
+    } else if (opts.estimate === true) {
+      const est = deps.estimate && deps.estimate(buildEstimateText(raw.name, lines));
       const estTotal = est && est.ok ? totalFromItems(est.items) : null;
       if (estTotal) {
         total = estTotal;
@@ -823,7 +821,10 @@ function handleDetail(e) {
   const result = recipeDetail(
     settings,
     e.request.pathValue('slug'),
-    { servings: e.request.url.query().get('servings') },
+    {
+      servings: e.request.url.query().get('servings'),
+      estimate: e.request.url.query().get('estimate') === 'true',
+    },
     pocketbaseDeps($app, e.auth.id),
   );
   if (result.error) {
