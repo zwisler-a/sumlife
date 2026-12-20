@@ -52,7 +52,7 @@ describe('document title per route', () => {
       // a redirect of old URLs carries its target's title
       return handle!.redirect ? [] : [handle!.title];
     });
-    expect(titles).toHaveLength(24);
+    expect(titles).toHaveLength(25);
     expect(new Set(titles).size).toBe(titles.length);
   });
 
