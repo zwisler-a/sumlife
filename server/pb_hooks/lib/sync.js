@@ -7,7 +7,6 @@ const SYNCED_COLLECTIONS = [
   'profiles',
   'targets',
   'foods',
-  'recipes',
   'meal_templates',
   'log_entries',
   'weight_entries',

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { recordIdSchema } from '@sumlife/shared';
 import Dexie from 'dexie';
-import { SCHEMA_V1, SumlifeDb, dbName, deleteUserDb } from './db';
+import { SCHEMA_V1, SCHEMA_V2_CHANGES, SumlifeDb, dbName, deleteUserDb } from './db';
 import { createRepoFactory, type RepoFactory } from './repository';
 import { logEntryInput } from './testing';
 import type { SyncedRecord } from './types';
@@ -36,14 +36,13 @@ describe('SumlifeDb', () => {
         'meal_templates',
         'meta',
         'profiles',
-        'recipes',
         'reminders',
         'targets',
         'weight_entries',
         'workouts',
       ].sort(),
     );
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(3);
   });
 
   it('upgrades a v1 database with meals and water to v2 (ADR-0070)', async () => {
@@ -115,7 +114,8 @@ describe('SumlifeDb', () => {
     db = new SumlifeDb(USER);
     repo = createRepoFactory(db, USER, () => clock);
     await db.open();
-    expect(db.verno).toBe(2);
+    // upgraded through v2 (and on to the current version)
+    expect(db.verno).toBe(3);
     expect(db.tables.map((t) => t.name)).not.toContain('water_entries');
     // entries keep logged_at (so the day stays in order) and lose the meal
     const entries = await db.records('log_entries').orderBy('logged_at').toArray();
@@ -142,6 +142,64 @@ describe('SumlifeDb', () => {
     // the upgraded records still validate and can be edited
     await repo('reminders').update('reminder0000002', { enabled: true });
     expect(await repo('reminders').get('reminder0000002')).toMatchObject({ enabled: true });
+  });
+
+  it('upgrades a v2 database with recipes to v3: drops recipes, keeps the entries (ADR-0086)', async () => {
+    db.close();
+    await deleteUserDb(USER);
+    // a database as the app created it before ADR-0086
+    const old = new Dexie(dbName(USER));
+    old.version(1).stores(SCHEMA_V1);
+    old.version(2).stores(SCHEMA_V2_CHANGES);
+    await old.open();
+    const sync = { owner: USER, deleted: false, dirty: 0, on_server: 1, modified_at: 1 };
+    await old.table('recipes').put({
+      id: 'recipe000000001',
+      name: 'Linsen-Curry',
+      yield_servings: 2,
+      items: [],
+      nutrients_per_serving: null,
+      source_url: '',
+      ...sync,
+    });
+    await old.table('log_entries').put({
+      ...logEntryInput({ name: 'Linsen-Curry', unit: 'serving', quantity: 1.5, grams: 300 }),
+      id: 'entry0000000001',
+      recipe: 'recipe000000001',
+      input_method: 'recipe',
+      ...sync,
+      dirty: 1,
+    });
+    await old.table('meta').bulkPut([
+      { key: 'cursor:recipes', value: '2026-12-01 10:00:00.000Z' },
+      { key: 'pulledAt:recipes', value: '1' },
+      { key: 'cursor:log_entries', value: '2026-12-01 10:00:00.000Z' },
+    ]);
+    old.close();
+
+    db = new SumlifeDb(USER);
+    repo = createRepoFactory(db, USER, () => clock);
+    await db.open();
+    expect(db.verno).toBe(3);
+    expect(db.tables.map((t) => t.name)).not.toContain('recipes');
+    const entry = await db.records('log_entries').get('entry0000000001');
+    expect(entry).not.toHaveProperty('recipe');
+    // name, amount, nutrients and the unpushed state survive
+    expect(entry).toMatchObject({
+      name: 'Linsen-Curry',
+      quantity: 1.5,
+      unit: 'serving',
+      grams: 300,
+      input_method: 'recipe',
+      nutrients: { kcal: 78 },
+      dirty: 1,
+    });
+    expect(await repo('log_entries').get('entry0000000001')).toMatchObject({
+      name: 'Linsen-Curry',
+    });
+    expect(await db.meta.get('cursor:recipes')).toBeUndefined();
+    expect(await db.meta.get('pulledAt:recipes')).toBeUndefined();
+    expect(await db.meta.get('cursor:log_entries')).toBeDefined();
   });
 });
 

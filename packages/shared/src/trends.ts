@@ -116,7 +116,6 @@ export type InsightLogEntry = {
   date: string;
   name: string;
   food?: string;
-  recipe?: string;
   nutrients: NutrientSet;
   deleted?: boolean;
 };
@@ -188,7 +187,6 @@ export const FOCUS_RULES = {
 
 function foodKey(e: InsightLogEntry): string {
   if (e.food) return `food:${e.food}`;
-  if (e.recipe) return `recipe:${e.recipe}`;
   return `name:${e.name.trim().toLocaleLowerCase('de-DE')}`;
 }
 

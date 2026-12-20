@@ -61,8 +61,6 @@ if (!env.PUSHY_URL) {
   mockPushy = await startMockPushy(port + 3);
   env.PUSHY_URL = mockPushy.url;
 }
-// T16: recipe import tests serve their pages from a local HTTP server (127.0.0.1).
-env.RECIPE_IMPORT_ALLOW_PRIVATE = '1';
 const quiet = process.env.E2E_PB_LOG === '1' ? 'inherit' : 'ignore';
 
 const cleanup = () => {

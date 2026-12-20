@@ -58,8 +58,9 @@ describe('Dockerfile stage platforms (ADR-0065)', () => {
     expect(runtime.platform).toBeNull();
     expect(runtime.body).toContain('COPY --from=pocketbase /out/pocketbase /pb/pocketbase');
     expect(runtime.body).toContain('COPY --from=web /app/apps/web/dist /pb/pb_public');
-    // recipe import fetches pages with curl (ADR-0040); getent ships with the Alpine base
-    expect(runtime.body).toMatch(/^RUN apk add --no-cache [^\n]*\bcurl\b/m);
+    // curl was only needed by the recipe import (ADR-0040), removed with recipes (ADR-0086)
+    expect(runtime.body).toMatch(/^RUN apk add --no-cache ca-certificates tzdata/m);
+    expect(runtime.body).not.toMatch(/^RUN apk add --no-cache [^\n]*\bcurl\b/m);
   });
 
   it('the release builds both architectures', () => {

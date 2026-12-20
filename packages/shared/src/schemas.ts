@@ -47,6 +47,7 @@ export const inputMethodSchema = z.enum([
   'voice',
   'quick_add',
   'copy',
+  // logged from a recipe before recipes were removed (ADR-0086); kept so old entries stay valid
   'recipe',
   'template',
 ]);
@@ -172,25 +173,6 @@ export const foodSchema = z.object({
   search_text: z.string(),
 });
 
-export const recipeItemSchema = z.object({
-  food_id: z.string(),
-  name: z.string().min(1),
-  grams: z.number().finite().positive(),
-  nutrients_per_100: nutrientSetSchema,
-  /** NUT-7 snapshot of the ingredient's flags; missing/null = unknown (older recipes). */
-  allergens: z.array(z.string()).nullable().optional(),
-  diet_flags: z.array(z.string()).nullable().optional(),
-});
-
-export const recipeSchema = z.object({
-  ...syncFields,
-  name: z.string().min(1),
-  yield_servings: z.number().positive(),
-  items: z.array(recipeItemSchema),
-  nutrients_per_serving: nutrientSetSchema.nullable(),
-  source_url: z.string(),
-});
-
 export const mealTemplateItemSchema = z.object({
   food_id: z.string(),
   name: z.string().min(1),
@@ -211,7 +193,6 @@ export const logEntrySchema = z.object({
   date: localDateSchema,
   logged_at: z.number().int().nonnegative(),
   food: optionalRelationSchema,
-  recipe: optionalRelationSchema,
   name: z.string().min(1),
   quantity: z.number().finite().nonnegative(),
   unit: unitSchema,
@@ -298,8 +279,6 @@ export type HouseholdRecord = z.infer<typeof householdSchema>;
 export type ProfileRecord = z.infer<typeof profileSchema>;
 export type TargetRecord = z.infer<typeof targetSchema>;
 export type FoodRecord = z.infer<typeof foodSchema>;
-export type RecipeRecord = z.infer<typeof recipeSchema>;
-export type RecipeItem = z.infer<typeof recipeItemSchema>;
 export type MealTemplateRecord = z.infer<typeof mealTemplateSchema>;
 export type MealTemplateItem = z.infer<typeof mealTemplateItemSchema>;
 export type LogEntryRecord = z.infer<typeof logEntrySchema>;
@@ -318,7 +297,6 @@ export const collectionSchemas = {
   profiles: profileSchema,
   targets: targetSchema,
   foods: foodSchema,
-  recipes: recipeSchema,
   meal_templates: mealTemplateSchema,
   log_entries: logEntrySchema,
   weight_entries: weightEntrySchema,

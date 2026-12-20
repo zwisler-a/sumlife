@@ -1,6 +1,6 @@
 # ADR-0040: Fetch recipe pages through curl with per-hop checks and a pinned address
 
-- Status: Accepted
+- Status: Superseded by ADR-0086 (recipe import removed)
 - Date: 2026-12-06
 - Task: INT-SSRF (integrator fix for T16 / DB-6)
 - Deciders: agent

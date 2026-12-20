@@ -2,7 +2,7 @@
 // Chat assistant (ADR-0076): POST /api/sumlife/ai/chat { messages, today, tz } →
 // { reply, proposals }. Gemini answers with function calling: read tools run here against the
 // user's own records (scoped by owner); "propose_*" tools never write — they return proposals
-// (log entries, a recipe) that the client shows for confirmation and saves locally.
+// (log entries, weights, corrections) that the client shows for confirmation and saves locally.
 // The conversation lives on the client; the server is stateless and logs no message text.
 
 const MAX_MESSAGES = 30;
@@ -119,7 +119,7 @@ function validateChatRequest(body) {
 function introLines(context) {
   return [
     'Du bist der Assistent der Ernährungs-App Sumlife. Du hilfst einer Person, ihre Ernährung, ' +
-      'ihr Training und ihr Gewicht zu verstehen, Mahlzeiten einzutragen und Rezepte anzulegen.',
+      'ihr Training und ihr Gewicht zu verstehen und Mahlzeiten einzutragen.',
     'Antworte immer auf Deutsch, freundlich, kurz und konkret (meist 2–6 Sätze oder eine kurze ' +
       'Liste). Duze die Person.',
     'Heute ist ' +
@@ -156,16 +156,10 @@ function buildSystemPrompt(context) {
       'propose_log_entries auf (eine Position pro Lebensmittel, Menge in Gramm bzw. ml, ' +
       'realistische Nährwerte pro 100 g für in Deutschland übliche Lebensmittel). ' +
       'Gespeichert wird erst, wenn die Person die Vorschau bestätigt — sag ihr das kurz.',
-    'Rezepte: Wenn die Person kochen will oder ein Rezept möchte, rufe propose_recipe mit den ' +
-      'Zutaten (Gramm für das ganze Rezept) und der Portionenzahl auf und beschreibe die ' +
-      'Zubereitung in deiner Antwort in wenigen Schritten. Prüfe vorher mit list_recipes, ob es ' +
-      'das Rezept schon gibt, wenn die Person danach fragt.',
     'Bewertungen: Vergleiche mit den Zielen der Person (get_profile), nenne Durchschnitte und ' +
       'Auffälligkeiten und gib ein bis drei konkrete, alltagstaugliche Tipps.',
     'Training: Nutze get_activity für Schritte, aktive Kalorien und Trainingseinheiten.',
     'Gewicht: Nennt die Person ihr Gewicht („ich wiege heute 81,5“), rufe propose_weight auf.',
-    'Gespeicherte Rezepte: Hat die Person eine Portion eines gespeicherten Rezepts gegessen, ' +
-      'hol die id mit list_recipes und rufe propose_recipe_portion auf.',
     'Korrekturen: Will die Person Einträge löschen oder eine Menge ändern, hol die ids mit ' +
       'get_day und rufe propose_delete_entries bzw. propose_update_entries auf.',
     'Arbeite zügig: Rufe alle Werkzeuge, die du brauchst, möglichst gleichzeitig in einem ' +
@@ -175,13 +169,13 @@ function buildSystemPrompt(context) {
     FORMAT_LINE,
   ]);
   lines.push(
-    'Vorschläge: Wenn du ein propose_-Werkzeug aufrufst, schreib deine Antwort (bei Rezepten mit ' +
-      'kurzer Zubereitung) im selben Schritt als Text dazu. Danach bekommst du keine weitere Runde.',
+    'Vorschläge: Wenn du ein propose_-Werkzeug aufrufst, schreib deine Antwort im selben ' +
+      'Schritt als Text dazu. Danach bekommst du keine weitere Runde.',
   );
   if (context.snapshot) {
     lines.push(
       'Aktuelle Daten der Person (JSON, gerade gelesen). Beantworte Fragen zu heute, den letzten ' +
-        '7 Tagen, Aktivität, Gewicht, Profil und Rezepten direkt damit, ohne Werkzeuge. Nutze ' +
+        '7 Tagen, Aktivität, Gewicht und Profil direkt damit, ohne Werkzeuge. Nutze ' +
         'Werkzeuge nur für andere Tage oder Zeiträume, die Lebensmittelsuche und Vorschläge. ' +
         'Einträge von heute (mit id) stehen unter heute.entries.\n' +
         JSON.stringify(context.snapshot),
@@ -267,11 +261,6 @@ function toolDeclarations() {
       parameters: { type: 'OBJECT', properties: {} },
     },
     {
-      name: 'list_recipes',
-      description: 'Die gespeicherten Rezepte der Person mit Portionen und Nährwerten pro Portion.',
-      parameters: { type: 'OBJECT', properties: {} },
-    },
-    {
       name: 'search_foods',
       description:
         'Sucht Lebensmittel in der Datenbank (eigene und Katalog) mit Nährwerten pro 100 g.',
@@ -297,21 +286,6 @@ function toolDeclarations() {
       },
     },
     {
-      name: 'propose_recipe',
-      description:
-        'Schlägt ein neues Rezept zum Speichern vor. Speichert NICHT: die Person sieht eine ' +
-        'Vorschau und bestätigt selbst. Die Zubereitung beschreibst du in deiner Antwort.',
-      parameters: {
-        type: 'OBJECT',
-        properties: {
-          name: { type: 'STRING', description: 'Name des Rezepts' },
-          servings: { type: 'NUMBER', description: 'Anzahl Portionen' },
-          items: foodItemsParam('Menge der Zutat für das ganze Rezept in g (Flüssigkeiten in ml)'),
-        },
-        required: ['name', 'servings', 'items'],
-      },
-    },
-    {
       name: 'propose_weight',
       description: 'Schlägt eine Gewichtsmessung zum Eintragen vor. Speichert NICHT.',
       parameters: {
@@ -322,22 +296,6 @@ function toolDeclarations() {
           time: { type: 'STRING', description: 'Uhrzeit HH:MM, Standard jetzt' },
         },
         required: ['weight_kg'],
-      },
-    },
-    {
-      name: 'propose_recipe_portion',
-      description:
-        'Schlägt vor, Portionen eines gespeicherten Rezepts einzutragen (id aus list_recipes). ' +
-        'Speichert NICHT.',
-      parameters: {
-        type: 'OBJECT',
-        properties: {
-          recipe_id: { type: 'STRING', description: 'id des Rezepts aus list_recipes' },
-          servings: { type: 'NUMBER', description: 'Anzahl Portionen, z. B. 1 oder 0.5' },
-          date: dateParam('Tag der Mahlzeit, Standard heute'),
-          time: { type: 'STRING', description: 'Uhrzeit HH:MM, Standard jetzt' },
-        },
-        required: ['recipe_id', 'servings'],
       },
     },
     {
@@ -645,21 +603,6 @@ const TOOLS = {
     };
   },
 
-  list_recipes(args, ctx) {
-    return {
-      recipes: ctx.load.recipes().map((r) => {
-        const n = r.nutrients_per_serving || {};
-        return {
-          id: String(r.id),
-          name: String(r.name || ''),
-          servings: num(r.yield_servings),
-          ingredients: (r.items || []).map((i) => String(i.name || '')).slice(0, 20),
-          per_serving: macroTotals(n),
-        };
-      }),
-    };
-  },
-
   search_foods(args, ctx) {
     const query = args && typeof args.query === 'string' ? args.query.trim().slice(0, 100) : '';
     if (!query) return { error: 'Suchbegriff fehlt' };
@@ -694,29 +637,6 @@ const TOOLS = {
       time: time,
       items: items.length,
       kcal_total: Math.round(kcal),
-    };
-  },
-
-  propose_recipe(args, ctx) {
-    if (ctx.proposals.length >= MAX_PROPOSALS) return { error: 'Zu viele Vorschläge auf einmal.' };
-    const gemini = lib('gemini.js');
-    const name = args && typeof args.name === 'string' ? args.name.trim().slice(0, 120) : '';
-    if (!name) return { error: 'Name fehlt' };
-    const servings = Math.round(num(args.servings));
-    if (servings < 1 || servings > 50)
-      return { error: 'Portionen müssen zwischen 1 und 50 liegen' };
-    const raw = foodItemsArg(args && args.items, { confidence: 'medium' });
-    const checked = gemini.validateFoodsResult({ items: raw });
-    if (!checked.ok || checked.value.items.length === 0) {
-      return { error: 'Keine gültigen Zutaten: ' + (checked.error || 'Liste leer') };
-    }
-    const items = ctx.matchItems(checked.value.items);
-    ctx.proposals.push({ type: 'recipe', name: name, servings: servings, items: items });
-    const kcal = items.reduce((s, i) => s + (num(i.nutrients_per_100.kcal) * i.grams) / 100, 0);
-    return {
-      status: 'Vorschau angezeigt, noch NICHT gespeichert. Die Person prüft und speichert sie.',
-      ingredients: items.length,
-      kcal_per_serving: Math.round(kcal / servings),
     };
   },
 };
@@ -760,28 +680,6 @@ TOOLS.propose_weight = function (args, ctx) {
   const when = proposalWhen(args, ctx);
   ctx.proposals.push({ type: 'weight', date: when.date, time: when.time, weight_kg: kg });
   return { status: PREVIEW_STATUS, date: when.date, time: when.time, weight_kg: kg };
-};
-
-TOOLS.propose_recipe_portion = function (args, ctx) {
-  if (ctx.proposals.length >= MAX_PROPOSALS) return { error: 'Zu viele Vorschläge auf einmal.' };
-  const id = String(args.recipe_id || '');
-  const recipe = ctx.load.recipes().filter((r) => String(r.id) === id)[0];
-  if (!recipe) return { error: 'Rezept nicht gefunden. Nutze eine id aus list_recipes.' };
-  const servings = Math.round(num(Number(args.servings)) * 100) / 100;
-  if (!(servings > 0 && servings <= 20))
-    return { error: 'Portionen müssen zwischen 0 und 20 liegen' };
-  const when = proposalWhen(args, ctx);
-  const kcal = Math.round(num((recipe.nutrients_per_serving || {}).kcal) * servings);
-  ctx.proposals.push({
-    type: 'recipe_portion',
-    date: when.date,
-    time: when.time,
-    recipe_id: id,
-    recipe_name: String(recipe.name || ''),
-    servings: servings,
-    kcal: kcal,
-  });
-  return { status: PREVIEW_STATUS, recipe: recipe.name, servings: servings, kcal: kcal };
 };
 
 TOOLS.propose_delete_entries = function (args, ctx) {
@@ -853,21 +751,10 @@ function proposalReply(proposals, noNumbers) {
           p.time +
           ' Uhr vorbereitet. Prüfe die Mengen und trag sie ein.'
         );
-      case 'recipe':
-        return (
-          'Hier ist mein Vorschlag für „' +
-          p.name +
-          '“ (' +
-          p.servings +
-          (p.servings === 1 ? ' Portion' : ' Portionen') +
-          '). Speichere das Rezept unten, wenn es dir gefällt.'
-        );
       case 'weight':
         return noNumbers
           ? 'Ich habe dein Gewicht zum Eintragen vorbereitet.'
           : 'Ich habe ' + fmtDe(p.weight_kg) + ' kg zum Eintragen vorbereitet.';
-      case 'recipe_portion':
-        return 'Ich habe ' + fmtDe(p.servings) + ' × ' + p.recipe_name + ' vorbereitet.';
       case 'delete':
         return 'Soll ich ' + p.entries.map((e) => e.name).join(', ') + ' löschen?';
       case 'update':
@@ -925,21 +812,12 @@ function buildSnapshot(ctx) {
       measurements_30_days: m.length,
     };
   });
-  const recipes = part(() =>
-    TOOLS.list_recipes({}, ctx).recipes.map((r) => ({
-      id: r.id,
-      name: r.name,
-      servings: r.servings,
-      kcal_per_serving: r.per_serving.kcal,
-    })),
-  );
   return {
     heute: part(() => TOOLS.get_day({ date: today }, ctx)),
     letzte_7_tage: nutrition,
     aktivitaet_7_tage: activity,
     gewicht: weight,
     profil: part(() => TOOLS.get_profile({}, ctx)),
-    rezepte: recipes,
   };
 }
 
@@ -1155,55 +1033,6 @@ const MOCK_LOG_ITEMS = [
   },
 ];
 
-const MOCK_RECIPE = {
-  name: 'Linsen-Curry',
-  servings: 2,
-  items: [
-    {
-      name_de: 'Rote Linsen, getrocknet',
-      grams: 150,
-      nutrients_per_100: {
-        kcal: 343,
-        protein_g: 24,
-        carbs_g: 50,
-        fat_g: 1.5,
-        sugar_g: 2,
-        sat_fat_g: 0.2,
-        fibre_g: 11,
-        salt_g: 0,
-      },
-    },
-    {
-      name_de: 'Kokosmilch',
-      grams: 200,
-      nutrients_per_100: {
-        kcal: 197,
-        protein_g: 2,
-        carbs_g: 3,
-        fat_g: 20,
-        sugar_g: 2.5,
-        sat_fat_g: 18,
-        fibre_g: 0,
-        salt_g: 0.05,
-      },
-    },
-    {
-      name_de: 'Tomaten, gehackt (Dose)',
-      grams: 400,
-      nutrients_per_100: {
-        kcal: 21,
-        protein_g: 1.1,
-        carbs_g: 3.5,
-        fat_g: 0.2,
-        sugar_g: 3,
-        sat_fat_g: 0,
-        fibre_g: 1,
-        salt_g: 0.1,
-      },
-    },
-  ],
-};
-
 function mockText(text) {
   return {
     statusCode: 200,
@@ -1239,8 +1068,6 @@ function mockAnswer(name, result) {
   switch (name) {
     case 'propose_weight':
       return 'Ich habe ' + fmt(result.weight_kg) + ' kg vorbereitet. Bestätige unten.';
-    case 'propose_recipe_portion':
-      return 'Ich habe ' + result.recipe + ' vorbereitet. Bestätige unten.';
     case 'propose_delete_entries':
       return 'Soll ich ' + result.entries.join(', ') + ' löschen? Bestätige unten.';
     case 'propose_update_entries':
@@ -1254,13 +1081,6 @@ function mockAnswer(name, result) {
         ' Uhr vorbereitet (zusammen etwa ' +
         fmt(result.kcal_total) +
         ' kcal). Prüfe die Vorschau und bestätige sie, dann wird alles eingetragen.'
-      );
-    case 'propose_recipe':
-      return (
-        'Hier ist ein Vorschlag für ein Linsen-Curry mit 2 Portionen (etwa ' +
-        fmt(result.kcal_per_serving) +
-        ' kcal pro Portion).\n\n- Linsen mit Tomaten und Kokosmilch 15 Minuten köcheln lassen\n' +
-        '- Mit Curry, Salz und Pfeffer abschmecken\n\nSpeichere das Rezept unten, wenn es dir gefällt.'
       );
     case 'get_activity':
       return (
@@ -1295,7 +1115,7 @@ function mockAnswer(name, result) {
 
 /**
  * Scripted transport for GEMINI_MOCK: the last user message picks one tool by keyword
- * (Rezept/kochen → propose_recipe, gegessen/hatte/eintragen → propose_log_entries,
+ * (gegessen/hatte/eintragen → propose_log_entries,
  * Training/Sport → get_activity, otherwise get_nutrition_summary for the last 7 days);
  * the tool result is turned into a German answer. Scenario header: rate_limited | unavailable.
  */
@@ -1332,12 +1152,6 @@ function createChatMockSend(today, scenario) {
           });
         }
       }
-      if (response.name === 'list_recipes' && result.recipes.length > 0) {
-        return mockCall('propose_recipe_portion', {
-          recipe_id: result.recipes[0].id,
-          servings: 1,
-        });
-      }
       return mockText(mockAnswer(response.name, result));
     }
     const text = asked;
@@ -1347,8 +1161,6 @@ function createChatMockSend(today, scenario) {
       return mockCall('propose_weight', { weight_kg: Number(kg[1].replace(',', '.')) });
     }
     if (/lösch|korrigier|waren nur/.test(text)) return mockCall('get_day', { date: today });
-    if (/portion/.test(text)) return mockCall('list_recipes', {});
-    if (/rezept|kochen/.test(text)) return mockCall('propose_recipe', MOCK_RECIPE);
     if (/gegessen|hatte|eintragen|trag /.test(text)) {
       const time = /(\d{1,2}):(\d{2})/.exec(text);
       return mockCall('propose_log_entries', {
@@ -1383,17 +1195,14 @@ const SNAPSHOT_HEADER =
 /** Proposal type in the JSON reply → the propose_* validator that builds it. */
 const PROPOSAL_TOOLS = {
   log: 'propose_log_entries',
-  recipe: 'propose_recipe',
   weight: 'propose_weight',
-  recipe_portion: 'propose_recipe_portion',
   delete: 'propose_delete_entries',
   update: 'propose_update_entries',
 };
 
 /**
  * buildSnapshot plus what the Gemini tools would otherwise fetch: entries (with ids) of the
- * previous days, 30 days of daily totals, 14 days of activity, 90 days of weights and recipe
- * ingredients. Trimmed to MAX_HERMES_SNAPSHOT_CHARS.
+ * previous days, 30 days of daily totals, 14 days of activity, 90 days of weights. Trimmed to MAX_HERMES_SNAPSHOT_CHARS.
  */
 function buildHermesSnapshot(ctx) {
   const part = (fn) => {
@@ -1442,23 +1251,12 @@ function buildHermesSnapshot(ctx) {
     ).measurements.slice(-HERMES_MAX_WEIGHTS),
   );
   if (snapshot.gewicht && weights) snapshot.gewicht.messungen_90_tage = weights;
-  const ingredients = part(() => {
-    const byId = {};
-    for (const r of TOOLS.list_recipes({}, ctx).recipes) byId[r.id] = r.ingredients.slice(0, 10);
-    return byId;
-  });
-  if (Array.isArray(snapshot.rezepte) && ingredients) {
-    for (const r of snapshot.rezepte) r.zutaten = ingredients[r.id] || [];
-  }
   return trimSnapshot(snapshot, MAX_HERMES_SNAPSHOT_CHARS);
 }
 
 /** Drops the least important parts until the JSON fits (each step is one smaller variant). */
 function trimSnapshot(snapshot, maxChars) {
   const steps = [
-    (s) => {
-      if (Array.isArray(s.rezepte)) for (const r of s.rezepte) delete r.zutaten;
-    },
     (s) => {
       if (s.gewicht && s.gewicht.messungen_90_tage) {
         s.gewicht.messungen_90_tage = s.gewicht.messungen_90_tage.slice(-20);
@@ -1472,9 +1270,6 @@ function trimSnapshot(snapshot, maxChars) {
     },
     (s) => {
       delete s.eintraege_vortage;
-    },
-    (s) => {
-      if (Array.isArray(s.rezepte)) s.rezepte = s.rezepte.slice(0, 20);
     },
   ];
   for (const step of steps) {
@@ -1501,14 +1296,8 @@ const HERMES_PROTOCOL_LINES = [
     '"items": [{"name_de": "Ei, gekocht", "grams": 116, "confidence": "high|medium|low", ' +
     '"nutrients_per_100": {"kcal": 155, "protein_g": 12.6, "carbs_g": 1.1, "sugar_g": 1.1, ' +
     '"fat_g": 10.6, "sat_fat_g": 3.3, "fibre_g": 0, "salt_g": 0.3}}]}',
-  '- Neues Rezept (die Person will kochen oder ein Rezept; Zutatenmengen für das ganze Rezept; ' +
-    'die Zubereitung beschreibst du in wenigen Schritten in "reply"):\n' +
-    '{"type": "recipe", "name": "Linsen-Curry", "servings": 2, "items": [wie bei log]}',
   '- Gewicht (die Person nennt ihr Gewicht):\n' +
     '{"type": "weight", "weight_kg": 81.5, "date": "JJJJ-MM-TT", "time": "HH:MM"}',
-  '- Portion eines gespeicherten Rezepts (id aus rezepte):\n' +
-    '{"type": "recipe_portion", "recipe_id": "…", "servings": 1, "date": "JJJJ-MM-TT", ' +
-    '"time": "HH:MM"}',
   '- Einträge löschen (ids aus heute.entries bzw. eintraege_vortage):\n' +
     '{"type": "delete", "date": "JJJJ-MM-TT", "entry_ids": ["…"]}',
   '- Mengen ändern (ids wie beim Löschen; Nährwerte werden anteilig angepasst):\n' +
@@ -1694,21 +1483,6 @@ function createHermesChatMockSend(today, scenario) {
         ],
       });
     }
-    if (/portion/.test(asked) && Array.isArray(data.rezepte) && data.rezepte.length > 0) {
-      return answer({
-        reply: '',
-        proposals: [{ type: 'recipe_portion', recipe_id: data.rezepte[0].id, servings: 1 }],
-      });
-    }
-    if (/rezept|kochen/.test(asked)) {
-      return answer({
-        reply:
-          'Hier ist ein Vorschlag für ein Linsen-Curry mit 2 Portionen.\n\n- Linsen mit Tomaten ' +
-          'und Kokosmilch 15 Minuten köcheln lassen\n- Mit Curry, Salz und Pfeffer abschmecken\n\n' +
-          'Speichere das Rezept unten, wenn es dir gefällt.',
-        proposals: [Object.assign({ type: 'recipe' }, MOCK_RECIPE)],
-      });
-    }
     if (/gegessen|hatte|eintragen|trag /.test(asked)) {
       const time = /(\d{1,2}):(\d{2})/.exec(asked);
       return answer(
@@ -1794,7 +1568,6 @@ function pocketbaseLoaders(app, userId) {
         from: from,
         to: to,
       }),
-    recipes: () => list('recipes', 'owner = {:o} && deleted = false', {}, '-modified_at', 50),
     searchFoods: (q) => lib('foods.js').searchFoods(app, userId, q, 8),
   };
 }

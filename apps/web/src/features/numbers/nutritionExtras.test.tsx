@@ -18,10 +18,10 @@ import genericFoodsJson from '../../../../../server/data/generic-foods.de.json?r
 import { MICRO_ORDER, parseMicroKey } from '@sumlife/shared';
 import { de } from '../../i18n';
 import { numbersVisibleFor } from './useNumbersVisible';
-import RecipesPage from '../recipes/RecipesPage';
-import { saveRecipe, saveTemplate } from '../recipes/actions';
+import TemplatesPage from '../templates/TemplatesPage';
+import { saveTemplate } from '../templates/actions';
 import { saveCustomFood } from '../foods/actions';
-import { customFoodDraftFromLabel, recipeItemFromFood } from '@sumlife/shared';
+import { customFoodDraftFromLabel } from '@sumlife/shared';
 
 vi.mock('../../data/session', async (importOriginal) => {
   const mod = await importOriginal<typeof SessionModule>();
@@ -159,13 +159,8 @@ describe('Keine Zahlen', () => {
   });
 });
 
-async function seedRecipesTab() {
+async function seedTemplatesPage() {
   const session = sessionManager().get()!;
-  await saveRecipe(session.repo, {
-    name: 'Apfel-Quark',
-    yield_servings: 2,
-    items: [{ food_id: 'a', name: 'Apfelmus', grams: 200, nutrients_per_100: n({ kcal: 80 }) }],
-  });
   await saveTemplate(session.repo, {
     name: 'Brotzeit',
     entries: [
@@ -191,29 +186,21 @@ async function seedRecipesTab() {
   await saveCustomFood(session.repo, { ...draft, name_de: 'Mein Müsli' });
 }
 
-describe('Keine Zahlen on Rezepte', () => {
+describe('Keine Zahlen on Vorlagen', () => {
   it.each([
     [true, 'shows'],
     [false, 'hides'],
-  ])('numbers=%s %s kcal on all tabs and in the log dialog', async (numbers) => {
+  ])('numbers=%s %s kcal on both tabs', async (numbers) => {
     await seedProfile(numbers ? {} : { no_numbers: true, show_calories: false });
-    await seedRecipesTab();
+    await seedTemplatesPage();
     const user = userEvent.setup();
-    renderAt(<RecipesPage />, '/rezepte');
+    renderAt(<TemplatesPage />, '/vorlagen');
     const kcal = numbers ? /kcal/ : /^(?![\s\S]*kcal)/;
 
-    await screen.findByText('Apfel-Quark');
-    await waitFor(() => expect(document.body.textContent).toMatch(kcal));
-    expect(screen.getByText(/ergibt 2 Portionen/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Apfel-Quark eintragen' }));
-    await screen.findByRole('dialog', { name: 'Apfel-Quark eintragen' });
-    if (numbers) expect(screen.getByTestId('recipe-log-preview')).toBeInTheDocument();
-    else expect(screen.queryByTestId('recipe-log-preview')).toBeNull();
-    expect(document.body.textContent).toMatch(kcal);
-    await user.keyboard('{Escape}');
-
-    await user.click(screen.getByRole('tab', { name: 'Vorlagen' }));
+    expect(screen.getByRole('tab', { name: 'Vorlagen' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab', { name: 'Rezepte' })).toBeNull();
     await screen.findByText('Brotzeit');
+    await waitFor(() => expect(document.body.textContent).toMatch(kcal));
     expect(screen.getByText(/1 Lebensmittel/)).toBeInTheDocument();
     expect(document.body.textContent).toMatch(kcal);
 
@@ -266,8 +253,8 @@ describe('flags', () => {
   });
 });
 
-describe('flags on own foods and recipes', () => {
-  it('warns when logging a recipe whose own food conflicts with a diet preference', async () => {
+describe('flags on own foods', () => {
+  it('stores the allergens and diet flags of an own food', async () => {
     await seedProfile({ diet_prefs: ['vegan'] });
     const session = sessionManager().get()!;
     const quark = await saveCustomFood(session.repo, {
@@ -277,24 +264,7 @@ describe('flags on own foods and recipes', () => {
       diet_flags: ['vegetarisch'],
     });
     expect(quark).toMatchObject({ allergens: ['milch'], diet_flags: ['vegetarisch'] });
-    const oats = await saveCustomFood(session.repo, {
-      ...customFoodDraftFromLabel({ base_unit: 'g', nutrients_per_100: n({ kcal: 370 }) }),
-      name_de: 'Meine Haferflocken',
-      allergens: ['gluten'],
-      diet_flags: ['vegan'],
-    });
-    await saveRecipe(session.repo, {
-      name: 'Overnight Oats',
-      yield_servings: 1,
-      items: [recipeItemFromFood(quark, 150), recipeItemFromFood(oats, 50)],
-    });
-    const user = userEvent.setup();
-    renderAt(<RecipesPage />, '/rezepte');
-    await user.click(await screen.findByRole('button', { name: 'Overnight Oats eintragen' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Overnight Oats eintragen' });
-    expect(within(dialog).getByTestId('food-flags')).toHaveTextContent('vegetarisch');
-    expect(within(dialog).getByTestId('food-flags')).toHaveTextContent('Enthält: Gluten, Milch');
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('Nicht vegan – enthält Milch.');
+    expect(await session.repo('foods').get(quark.id)).toMatchObject({ allergens: ['milch'] });
   });
 });
 

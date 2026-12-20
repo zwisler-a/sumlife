@@ -2,13 +2,11 @@ import {
   multiplyNutrients,
   roundNutrients,
   type ChatDeleteProposal,
-  type ChatRecipePortionProposal,
   type ChatUpdateProposal,
   type ChatWeightProposal,
 } from '@sumlife/shared';
 import type { RepoFactory } from '../../data';
 import { loggedAt } from '../logging/data';
-import { logRecipePortion, logTarget } from '../recipes/actions';
 
 // Applying assistant proposals after the user confirmed them (ADR-0077). Everything goes
 // through the local repository, so it works like a manual change (offline-first, synced later).
@@ -22,13 +20,6 @@ export async function saveWeightProposal(repo: RepoFactory, p: ChatWeightProposa
     source: 'manual',
     external_id: '',
   });
-}
-
-/** Logs the servings; throws when the recipe no longer exists. */
-export async function logRecipePortionProposal(repo: RepoFactory, p: ChatRecipePortionProposal) {
-  const recipe = await repo('recipes').get(p.recipe_id);
-  if (!recipe) throw new Error('recipe not found');
-  return logRecipePortion(repo, recipe, p.servings, logTarget(p.date, p.time));
 }
 
 /** Soft-deletes the entries that still exist; returns how many were deleted. */

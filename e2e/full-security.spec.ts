@@ -385,7 +385,14 @@ const ROUTES: { method: string; path: string; body?: unknown; public?: boolean }
     path: '/api/sumlife/share-links',
     body: { from_date: '2026-12-01', to_date: '2026-12-06', days_valid: 7 },
   },
-  { method: 'POST', path: '/api/sumlife/import/recipe-url', body: { url: 'https://x.invalid' } },
+  // answers for clients that still sync the removed recipes (ADR-0086)
+  { method: 'GET', path: '/api/collections/recipes/records' },
+  { method: 'POST', path: '/api/collections/recipes/records', body: { name: 'x' } },
+  {
+    method: 'PATCH',
+    path: '/api/collections/recipes/records/aaaaaaaaaaaaaaa',
+    body: { name: 'x' },
+  },
   { method: 'POST', path: '/api/sumlife/admin/purge-deleted', body: {} },
   { method: 'POST', path: '/api/sumlife/admin/push/run', body: {} },
   // public
@@ -437,7 +444,7 @@ test.describe('security: custom routes', () => {
   test('routes never expose or change another user’s data', async () => {
     const a = await createOnboardedUser({ name: 'Routen Rosa' });
     const b = await createOnboardedUser({ name: 'Routen Rudi' });
-    const marker = `Geheimrezept${Date.now()}`;
+    const marker = `Geheimsache${Date.now()}`;
     const food = await api<{ id: string }>('/api/collections/foods/records', {
       token: a.token,
       body: { ...(await sampleRecord('foods', a.id)), name_de: marker, search_text: marker },

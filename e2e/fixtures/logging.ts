@@ -46,7 +46,6 @@ export async function seedLogEntry(
       modified_at: Date.now(),
       deleted: false,
       food: '',
-      recipe: '',
       quantity: 100,
       unit: 'g',
       grams: 100,

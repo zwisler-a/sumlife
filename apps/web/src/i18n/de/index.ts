@@ -12,7 +12,7 @@ import { search } from './search';
 import { weight } from './weight';
 import { insights } from './insights';
 import { foods } from './foods';
-import { recipes } from './recipes';
+import { templates } from './templates';
 import { account } from './account';
 import { today } from './today';
 import { logging } from './logging';
@@ -47,7 +47,7 @@ export const de = {
   weight,
   insights,
   foods,
-  recipes,
+  templates,
   account,
   today,
   logging,

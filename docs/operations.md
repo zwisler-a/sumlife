@@ -82,6 +82,12 @@ all water entries are deleted (entries keep their time; reminders keep time and 
 Take a backup first if you might want that data back. The app upgrades each device's local
 database on the next start.
 
+Upgrading past migration `1797300000_remove_recipes` (ADR-0086) deletes all recipes (they live
+in Mealie now). Diary entries logged from a recipe stay with their name, amount and nutrients;
+Vorlagen and own foods are not touched and are found under **Vorlagen** in the bottom nav. Take
+a backup first if you want the recipes. Devices that still run the old app version keep syncing
+without errors until they load the new one.
+
 ## Creating the superuser
 
 The PocketBase superuser administers the server (dashboard at `https://<host>/_/`). It is **not**
@@ -213,7 +219,6 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | `PUSH_ALLOW_HTTP` | unset | `1` accepts plain-http push endpoints on any host (tests with a mock push service only). Unset, only the browser push services' hosts are accepted (ADR-0043). |
 | `AI_RATE_LIMIT_PER_MINUTE` | `10` | AI requests (photo/label/text) per user and minute; protects the Gemini free tier. |
 | `GEMINI_API_BASE` | Google endpoint | Override the Gemini REST base URL (proxies, tests). |
-| `RECIPE_IMPORT_ALLOW_PRIVATE` | unset | `1` lets recipe import fetch private/loopback addresses. Tests only — keep unset in production (SSRF protection: resolved addresses are checked and every redirect hop is re-checked, see ADR-0040). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Google OAuth client. Both set → "Mit Google anmelden" is offered; empty → off. See "Google sign-in". |
 | `GOOGLE_AUTH_URL`, `GOOGLE_TOKEN_URL`, `GOOGLE_USERINFO_URL` | Google endpoints | Override the Google OAuth endpoints. Tests with a mock provider only — keep unset in production. |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | empty | OIDC client (e.g. Authelia). With all three `OIDC_*_URL` set → "Mit <Name> anmelden" is offered; any missing → off. See "Single sign-on with OIDC". |

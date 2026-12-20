@@ -26,7 +26,6 @@ function entryInput(overrides: Record<string, unknown> = {}) {
     date: '2026-12-06',
     logged_at: Date.now(),
     food: '',
-    recipe: '',
     name: 'Haferflocken',
     quantity: 50,
     unit: 'g',

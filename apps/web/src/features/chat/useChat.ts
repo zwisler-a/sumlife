@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CHAT_MAX_MESSAGES,
+  chatProposalSchema,
   toLocalDate,
   type ChatMessage,
   type ChatProposal,
@@ -11,9 +12,7 @@ import { t } from '../../i18n';
 
 /** What happened to a proposal in this chat (shown on its card). */
 export type ProposalState =
-  | { status: 'open' }
-  | { status: 'saved'; count?: number; recipeId?: string; name?: string }
-  | { status: 'discarded' };
+  { status: 'open' } | { status: 'saved'; count?: number } | { status: 'discarded' };
 
 export type ChatProposalEntry = { proposal: ChatProposal; state: ProposalState };
 
@@ -37,7 +36,16 @@ export function loadChat(userId: string): ChatEntry[] {
   try {
     const raw = sessionStorage.getItem(STORAGE_PREFIX + userId);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? (parsed as ChatEntry[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    // proposal types this version no longer has (e.g. recipes, ADR-0086) are dropped
+    return (parsed as ChatEntry[]).map((e) =>
+      e.proposals
+        ? {
+            ...e,
+            proposals: e.proposals.filter((p) => chatProposalSchema.safeParse(p.proposal).success),
+          }
+        : e,
+    );
   } catch {
     return [];
   }

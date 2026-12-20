@@ -87,31 +87,6 @@ export function sumNutrients(sets: readonly NutrientSet[]): NutrientSet {
   return total;
 }
 
-export type IngredientAmount = { grams: number; nutrients_per_100: NutrientSet };
-
-/** Total nutrients of a list of ingredients (each given per 100 g plus grams used). */
-export function totalOfIngredients(items: readonly IngredientAmount[]): NutrientSet {
-  return sumNutrients(items.map((i) => scaleNutrients(i.nutrients_per_100, i.grams)));
-}
-
-/** Nutrients per serving for a recipe with `yieldServings` servings. */
-export function nutrientsPerServing(
-  items: readonly IngredientAmount[],
-  yieldServings: number,
-): NutrientSet {
-  if (!Number.isFinite(yieldServings) || yieldServings <= 0) {
-    throw new RangeError(`invalid yield: ${yieldServings}`);
-  }
-  return multiplyNutrients(totalOfIngredients(items), 1 / yieldServings);
-}
-
-/** Nutrients per 100 g of a finished recipe (useful to treat a recipe like a food). */
-export function nutrientsPer100OfIngredients(items: readonly IngredientAmount[]): NutrientSet {
-  const grams = items.reduce((sum, i) => sum + i.grams, 0);
-  if (grams <= 0) return emptyNutrients();
-  return multiplyNutrients(totalOfIngredients(items), 100 / grams);
-}
-
 /** Rounds for display/storage: energy to integers, grams to 1 decimal, salt to 2 decimals. */
 export function roundNutrients(n: NutrientSet): NutrientSet {
   const r = (v: number, digits: number) => {

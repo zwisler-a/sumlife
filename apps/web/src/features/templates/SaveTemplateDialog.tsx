@@ -17,7 +17,7 @@ export type SaveTemplateDialogProps = {
 /** "Als Vorlage speichern" (DB-5, ADR-0070): names the selected Heute entries as a Vorlage. */
 export function SaveTemplateDialog({ open, onClose, ...rest }: SaveTemplateDialogProps) {
   return (
-    <Dialog open={open} onClose={onClose} title={t('recipes.templates.saveTitle')}>
+    <Dialog open={open} onClose={onClose} title={t('templates.list.saveTitle')}>
       {open && <SaveTemplateForm onClose={onClose} {...rest} />}
     </Dialog>
   );
@@ -33,7 +33,7 @@ function SaveTemplateForm({
   const entries = [...unsorted].sort((a, b) => a.logged_at - b.logged_at);
   const date = entries[0]?.date;
   const [name, setName] = useState(() =>
-    date ? t('recipes.templates.defaultName', { date: formatDateDe(date) }) : '',
+    date ? t('templates.list.defaultName', { date: formatDateDe(date) }) : '',
   );
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -43,13 +43,13 @@ function SaveTemplateForm({
   const submit = async () => {
     if (!session || entries.length === 0) return;
     if (name.trim() === '') {
-      setError(t('recipes.templates.nameRequired'));
+      setError(t('templates.list.nameRequired'));
       return;
     }
     setSaving(true);
     try {
       const saved = await saveTemplate(session.repo, { name, entries });
-      toast.show({ message: t('recipes.templates.saved'), variant: 'success' });
+      toast.show({ message: t('templates.list.saved'), variant: 'success' });
       onSaved?.(saved.id);
       onClose();
     } finally {
@@ -66,17 +66,17 @@ function SaveTemplateForm({
       }}
       noValidate
     >
-      <section aria-label={t('recipes.templates.entries')}>
-        <h3 className="mb-1 text-sm font-semibold">{t('recipes.templates.entries')}</h3>
+      <section aria-label={t('templates.list.entries')}>
+        <h3 className="mb-1 text-sm font-semibold">{t('templates.list.entries')}</h3>
         {entries.length === 0 ? (
-          <p className="text-sm text-muted">{t('recipes.templates.noEntries')}</p>
+          <p className="text-sm text-muted">{t('templates.list.noEntries')}</p>
         ) : (
           <ul className="flex flex-col gap-1 text-sm">
             {entries.map((e) => (
               <li key={e.id}>
                 <span className="text-muted">{timeOfDay(e.logged_at)}</span>{' '}
                 {numbers
-                  ? t('recipes.entry', {
+                  ? t('templates.entry', {
                       name: e.name,
                       kcal: formatNumber(Math.round(e.nutrients.kcal)),
                     })
@@ -88,16 +88,16 @@ function SaveTemplateForm({
         {entries.length > 0 && (
           <p className="mt-1 text-sm font-medium">
             {numbers
-              ? t('recipes.templates.summary', {
+              ? t('templates.list.summary', {
                   count: entries.length,
                   kcal: formatNumber(Math.round(kcal)),
                 })
-              : t('recipes.templates.summaryNoNumbers', { count: entries.length })}
+              : t('templates.list.summaryNoNumbers', { count: entries.length })}
           </p>
         )}
       </section>
       <Input
-        label={t('recipes.templates.name')}
+        label={t('templates.list.name')}
         value={name}
         onChange={(e) => {
           setName(e.target.value);
@@ -108,7 +108,7 @@ function SaveTemplateForm({
       />
       <div className="flex gap-2">
         <Button type="submit" className="flex-1" loading={saving} disabled={entries.length === 0}>
-          {t('recipes.templates.save')}
+          {t('templates.list.save')}
         </Button>
         <Button variant="secondary" onClick={onClose}>
           {t('common.cancel')}

@@ -104,6 +104,29 @@ export async function upgradeToV2(tx: Transaction): Promise<void> {
     });
 }
 
+/**
+ * Schema v3 (ADR-0086, recipes removed): drops the `recipes` table. Only the changed table is
+ * listed; the others keep their v2 definition.
+ */
+export const SCHEMA_V3_CHANGES: Record<string, string | null> = {
+  recipes: null,
+};
+
+/**
+ * v2 → v3 data upgrade: strips the stale `recipe` link from log entries (the entries keep their
+ * name, amount and stored nutrients) and drops the sync cursors of the removed collection. Rows
+ * are rewritten locally only (`dirty` unchanged): the server migration drops the same field.
+ */
+export async function upgradeToV3(tx: Transaction): Promise<void> {
+  await tx
+    .table('log_entries')
+    .toCollection()
+    .modify((row: Record<string, unknown>) => {
+      delete row.recipe;
+    });
+  await tx.table('meta').bulkDelete(['cursor:recipes', 'pulledAt:recipes']);
+}
+
 export class SumlifeDb extends Dexie {
   meta!: Table<MetaRow, string>;
   ai_queue!: Table<AiQueueItem, string>;
@@ -115,6 +138,7 @@ export class SumlifeDb extends Dexie {
     super(dbName(userId), options);
     this.version(1).stores(SCHEMA_V1);
     this.version(2).stores(SCHEMA_V2_CHANGES).upgrade(upgradeToV2);
+    this.version(3).stores(SCHEMA_V3_CHANGES).upgrade(upgradeToV3);
   }
 
   /** Typed access to the table of a synced collection. */

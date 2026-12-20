@@ -5,7 +5,7 @@ export const account = {
   title: 'Konto & Daten',
   export: {
     title: 'Daten exportieren',
-    hint: 'Lade alle deine Daten herunter: Einträge, Lebensmittel, Rezepte, Gewicht, Ziele und Einstellungen.',
+    hint: 'Lade alle deine Daten herunter: Einträge, Lebensmittel, Vorlagen, Gewicht, Ziele und Einstellungen.',
     json: 'Als JSON exportieren',
     csv: 'Als CSV exportieren (ZIP)',
     csvHint: 'Die ZIP-Datei enthält eine CSV-Datei pro Datenart.',

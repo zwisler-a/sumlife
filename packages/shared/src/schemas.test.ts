@@ -46,7 +46,6 @@ describe('schemas', () => {
       date: '2026-12-06',
       logged_at: Date.now(),
       food: '',
-      recipe: '',
       name: 'Apfel',
       quantity: 150,
       unit: 'g',
@@ -85,6 +84,26 @@ describe('schemas', () => {
     });
     expect(tpl).not.toHaveProperty('meal');
     expect(tpl.name).toBe('Haferbrei');
+  });
+
+  it('keeps entries logged from a recipe before ADR-0086, without the recipe link', () => {
+    const old = {
+      ...base,
+      date: '2026-12-06',
+      logged_at: 1,
+      food: '',
+      recipe: 'abcdefghijklmno',
+      name: 'Linsen-Curry',
+      quantity: 1.5,
+      unit: 'serving',
+      grams: 300,
+      nutrients: { ...emptyNutrients(), kcal: 630 },
+      input_method: 'recipe',
+    };
+    const parsed = logEntrySchema.parse(old);
+    expect(parsed).not.toHaveProperty('recipe');
+    expect(parsed).toMatchObject({ input_method: 'recipe', name: 'Linsen-Curry', grams: 300 });
+    expect(parsed.nutrients.kcal).toBe(630);
   });
 
   it('reminders are a time with an optional label (old per-meal records parse label-less)', () => {

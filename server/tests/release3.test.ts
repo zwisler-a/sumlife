@@ -1,4 +1,4 @@
-// Unit tests for server/pb_hooks/lib/share.js and lib/recipeImport.js (T16).
+// Unit tests for server/pb_hooks/lib/share.js (T16).
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { shareReportSchema } from '@sumlife/shared';
@@ -26,17 +26,9 @@ type ShareLib = {
   TOKEN_LENGTH: number;
   TOKEN_ALPHABET: string;
 };
-type ImportLib = {
-  checkUrl: (url: unknown, allowPrivate: boolean) => { ok: boolean; code?: string; url?: string };
-  cleanText: (v: unknown) => string;
-  extractJsonLd: (html: string) => unknown[];
-  parseYield: (v: unknown) => number;
-  recipeFromHtml: (html: string, url: string) => Row | null;
-};
 
 const require = createRequire(import.meta.url);
 const share = require('../pb_hooks/lib/share.js') as ShareLib;
-const recipeImport = require('../pb_hooks/lib/recipeImport.js') as ImportLib;
 
 const utcDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
@@ -247,91 +239,5 @@ describe('per-day targets for the weekly push (INT-4, NUT-9)', () => {
     expect(byDate).toEqual({ '2025-12-31': null, '2026-01-01': 2000 });
     expect(share.averageTargetKcal(['2025-12-31', '2026-01-01'], byDate)).toBe(2000);
     expect(share.averageTargetKcal(['2025-12-31'], byDate)).toBe(0);
-  });
-});
-
-describe('recipe import', () => {
-  it('accepts http(s) URLs and blocks local hosts unless allowed', () => {
-    expect(recipeImport.checkUrl('https://www.chefkoch.de/rezepte/1', false)).toMatchObject({
-      ok: true,
-    });
-    const codes = [
-      'ftp://example.com/x',
-      'kein link',
-      'http://localhost:8090/x',
-      'http://127.0.0.1/x',
-      'http://192.168.1.10/x',
-      'http://10.0.0.1/',
-      'http://172.20.0.1/',
-      'http://169.254.169.254/latest',
-      'http://[::1]/',
-      'http://nas/',
-      'http://drucker.local/',
-    ].map((u) => recipeImport.checkUrl(u, false).code);
-    expect(codes).toEqual([
-      'invalid_url',
-      'invalid_url',
-      'blocked_url',
-      'blocked_url',
-      'blocked_url',
-      'blocked_url',
-      'blocked_url',
-      'blocked_url',
-      'blocked_url',
-      'blocked_url',
-      'blocked_url',
-    ]);
-    expect(recipeImport.checkUrl('http://127.0.0.1:9000/r.html', true).ok).toBe(true);
-    expect(recipeImport.checkUrl('http://172.32.0.1/', false).ok).toBe(true);
-  });
-
-  it('cleans text and parses yields', () => {
-    expect(recipeImport.cleanText(' <b>K&auml;se</b>&nbsp;&amp; Brot &#8211; x ')).toBe(
-      'Käse & Brot – x',
-    );
-    expect(recipeImport.parseYield(4)).toBe(4);
-    expect(recipeImport.parseYield('4 Portionen')).toBe(4);
-    expect(recipeImport.parseYield(['6', '6 servings'])).toBe(6);
-    expect(recipeImport.parseYield('eine Form')).toBe(1);
-    expect(recipeImport.parseYield(undefined)).toBe(1);
-    expect(recipeImport.parseYield(500)).toBe(100);
-  });
-
-  it('finds a Recipe in @graph, arrays and type lists and maps it', () => {
-    const graph = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        { '@type': 'WebPage', name: 'Seite' },
-        {
-          '@type': ['Recipe', 'NewsArticle'],
-          name: 'Pfannkuchen &amp; Sirup',
-          recipeYield: ['4', '4 Portionen'],
-          recipeIngredient: ['200 g Mehl', ' 3 Eier ', '', '500 ml Milch'],
-          image: [{ '@type': 'ImageObject', url: 'https://img.example/p.jpg' }],
-        },
-      ],
-    };
-    const html = `<html><head>
-      <script type="application/ld+json">{ broken json </script>
-      <script type='application/ld+json'>${JSON.stringify({ '@type': 'Organization' })}</script>
-      <script type="application/ld+json">
-        ${JSON.stringify(graph)}
-      </script></head><body></body></html>`;
-    expect(recipeImport.extractJsonLd(html)).toHaveLength(2);
-    expect(recipeImport.recipeFromHtml(html, 'https://r.example/p')).toEqual({
-      name: 'Pfannkuchen & Sirup',
-      yield_servings: 4,
-      ingredients: ['200 g Mehl', '3 Eier', '500 ml Milch'],
-      source_url: 'https://r.example/p',
-      image_url: 'https://img.example/p.jpg',
-    });
-    const list = `<script type="application/ld+json">[{"@type":"BreadcrumbList"},{"@type":"http://schema.org/Recipe","name":"Suppe","recipeYield":2,"recipeIngredient":["1 l Brühe"]}]</script>`;
-    expect(recipeImport.recipeFromHtml(list, 'u')).toMatchObject({
-      name: 'Suppe',
-      yield_servings: 2,
-      ingredients: ['1 l Brühe'],
-      image_url: '',
-    });
-    expect(recipeImport.recipeFromHtml('<html>kein Rezept</html>', 'u')).toBeNull();
   });
 });

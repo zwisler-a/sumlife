@@ -1,6 +1,6 @@
 # ADR-0037: Let users set allergen/diet flags on own foods; derive recipe flags from ingredients
 
-- Status: Accepted
+- Status: Accepted; partly superseded by ADR-0086 (recipes removed; flags on own foods stay)
 - Date: 2026-12-06
 - Task: INT-NUT7
 - Deciders: agent

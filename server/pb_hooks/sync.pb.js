@@ -18,7 +18,6 @@ onRecordUpdateRequest(
   'profiles',
   'targets',
   'foods',
-  'recipes',
   'meal_templates',
   'log_entries',
   'weight_entries',

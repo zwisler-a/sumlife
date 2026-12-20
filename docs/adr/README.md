@@ -27,7 +27,7 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0021](0021-generic-food-seed.md) | Curated USDA seed (SR Legacy + Foundation) with a committed translation table | Accepted | T04 |
 | [0022](0022-open-food-facts.md) | Open Food Facts access, mapping and recorded fixtures | Accepted | T04 |
 | [0023](0023-weight-trend-weekly-summary.md) | Weight trend by time-aware exponential smoothing; rule-based weekly summary | Accepted | T09 |
-| [0024](0024-recipes-saved-meals-custom-foods.md) | Snapshot recipes and saved meals; integrate with Heute through exported components | Accepted; partly superseded by ADR-0070 | T08 |
+| [0024](0024-recipes-saved-meals-custom-foods.md) | Snapshot recipes and saved meals; integrate with Heute through exported components | Accepted; partly superseded by ADR-0070 and ADR-0086 | T08 |
 | [0025](0025-account-export-deletion-members.md) | Export as JSON or CSV ZIP, hard account deletion, admin member management without email | Accepted | T10 |
 | [0026](0026-logging-ui.md) | Logging UI conventions (Heute view and add sheet) | Accepted; partly superseded by ADR-0070 | T07 |
 | [0027](0027-ai-logging-ui.md) | Route every AI request through the offline queue and log confirmed items as AI foods | Accepted | T11 |
@@ -40,10 +40,10 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0034](0034-isolated-perf-tests.md) | Run latency budgets in an isolated Playwright project; wait for loaded data in tests | Accepted | INT-4 |
 | [0035](0035-show-total-kcal.md) | Show total kcal on Heute and Fortschritt; 0 means "not reported" | Accepted | INT-3 |
 | [0036](0036-optional-google-sign-in.md) | Optional Google sign-in, configured by environment variables, with invite rules | Accepted | INT-ACC1 |
-| [0037](0037-flags-on-own-foods-and-recipes.md) | Let users set allergen/diet flags on own foods; derive recipe flags from ingredients | Accepted | INT-NUT7 |
+| [0037](0037-flags-on-own-foods-and-recipes.md) | Let users set allergen/diet flags on own foods; derive recipe flags from ingredients | Accepted; partly superseded by ADR-0086 | INT-NUT7 |
 | [0038](0038-one-day-target-rule-for-weekly-views.md) | Use Heute's per-day target (versions, day types, activity bonus) in Fortschritt and the Monday push | Accepted | INT-INT4-NUT9 |
 | [0039](0039-save-meal-from-heute.md) | Save a meal as a template from its Heute meal section | Accepted; partly superseded by ADR-0070 | INT-DB5 |
-| [0040](0040-recipe-import-fetch-via-curl.md) | Fetch recipe pages through curl with per-hop checks, resolved-address checks and a pinned address | Accepted | INT-SSRF |
+| [0040](0040-recipe-import-fetch-via-curl.md) | Fetch recipe pages through curl with per-hop checks, resolved-address checks and a pinned address | Superseded by ADR-0086 | INT-SSRF |
 | [0041](0041-login-rate-limits.md) | Switch on PocketBase rate limits for logins, registration and share links | Accepted | INT-BRUTEFORCE |
 | [0042](0042-registration-invite-before-email.md) | Check the invite before the email on registration (no account enumeration) | Accepted | INT-ENUM |
 | [0043](0043-push-endpoint-allowlist.md) | Only send Web Push to an allowlist of browser push-service hosts | Accepted | INT-SSRF-PUSH |
@@ -89,3 +89,4 @@ New ADRs: copy `template.md`. Agents in parallel worktrees name the file `pendin
 | [0083](0083-hermes-ai-provider.md) | Switchable AI provider AI_PROVIDER=gemini\|hermes: Hermes Agent via Chat Completions, chat as JSON reply protocol over a bounded snapshot | Accepted | hermes |
 | [0084](0084-android-camera-manifest.md) | Android shell declares CAMERA and queries IMAGE_CAPTURE, so the scanner and "Foto aufnehmen" work in the app | Accepted | POST-BUILD |
 | [0085](0085-android-voice-system-dialog.md) | Voice input in the Android shell via the system speech dialog (SumlifeSpeech plugin), Web Speech API stays in browsers | Accepted | POST-BUILD |
+| [0086](0086-remove-recipes.md) | Remove recipes (Rezepte, recipe import, assistant recipe tools); Vorlagen and own foods move to /vorlagen, old clients answered | Accepted | POST-BUILD |

@@ -208,9 +208,8 @@ function AddSheetContent({
       input_method: s.method,
     });
     if (s.from && !s.record) {
-      // derived from an entry: keep its name and recipe link
+      // derived from an entry: keep its name
       draft.name = s.from.name;
-      draft.recipe = s.from.recipe;
     }
     await addEntries([draft], s.record);
     finish(draft.name);

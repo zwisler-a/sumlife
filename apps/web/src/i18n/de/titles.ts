@@ -2,10 +2,7 @@
 export const titles = {
   format: '{page} – Sumlife',
   today: 'Heute',
-  recipes: 'Rezepte',
-  recipeNew: 'Neues Rezept',
-  recipeEdit: 'Rezept bearbeiten',
-  recipeImport: 'Rezept importieren',
+  templates: 'Vorlagen',
   foodNew: 'Eigenes Lebensmittel',
   foodEdit: 'Lebensmittel bearbeiten',
   progress: 'Fortschritt',

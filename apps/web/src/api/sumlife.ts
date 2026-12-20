@@ -52,14 +52,10 @@ import {
   type PushySettingsRequest,
 } from '@sumlife/shared';
 import {
-  recipeUrlImportRequestSchema,
-  recipeUrlImportResponseSchema,
   shareLinkCreateRequestSchema,
   shareLinkCreatedSchema,
   shareLinkSchema,
   shareReportSchema,
-  type RecipeUrlImportRequest,
-  type RecipeUrlImportResponse,
   type ShareLinkCreateRequest,
   type ShareLinkCreated,
   type ShareLinkRecord,
@@ -322,14 +318,4 @@ export async function listShareLinks(userId: string): Promise<ShareLinkRecord[]>
 /** Revokes a share link (deletes it; the URL answers 404 afterwards). */
 export async function revokeShareLink(id: string): Promise<void> {
   await pb.collection('share_links').delete(id, { requestKey: null });
-}
-
-/** POST /api/sumlife/import/recipe-url — recipe draft from a page's schema.org JSON-LD. */
-export function importRecipeFromUrl(url: string): Promise<RecipeUrlImportResponse> {
-  const body: RecipeUrlImportRequest = recipeUrlImportRequestSchema.parse({ url });
-  return sumlifeRequest(apiPaths.importRecipeUrl, recipeUrlImportResponseSchema, {
-    method: 'POST',
-    body,
-    requestKey: null,
-  });
 }

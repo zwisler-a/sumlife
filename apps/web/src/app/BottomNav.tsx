@@ -30,8 +30,8 @@ const left: NavItem[] = [
     ),
   },
   {
-    to: '/rezepte',
-    label: 'nav.recipes',
+    to: '/vorlagen',
+    label: 'nav.templates',
     icon: (
       <svg {...iconProps}>
         <path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2Z" />

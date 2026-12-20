@@ -174,7 +174,6 @@ export function logEntryInput(
     date: '2026-12-06',
     logged_at: 1_765_000_000_000,
     food: '',
-    recipe: '',
     name: 'Apfel',
     quantity: 150,
     unit: 'g',

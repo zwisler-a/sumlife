@@ -16,7 +16,7 @@ export function LogTemplateDialog({ template, onClose }: LogTemplateDialogProps)
     <Dialog
       open={template !== null}
       onClose={onClose}
-      title={template ? t('recipes.templates.logTitle', { name: template.name }) : ''}
+      title={template ? t('templates.list.logTitle', { name: template.name }) : ''}
     >
       {template && <LogTemplateForm key={template.id} template={template} onClose={onClose} />}
     </Dialog>
@@ -43,7 +43,7 @@ function LogTemplateForm({
     try {
       const created = await logTemplate(session.repo, template, logTarget(date, time));
       toast.show({
-        message: t('recipes.templates.logged', { name: template.name }),
+        message: t('templates.list.logged', { name: template.name }),
         variant: 'success',
         action: {
           label: t('common.undo'),
@@ -68,14 +68,14 @@ function LogTemplateForm({
       <div className="grid grid-cols-2 gap-3">
         <Input
           type="date"
-          label={t('recipes.templates.date')}
+          label={t('templates.list.date')}
           value={date}
           required
           onChange={(e) => setDate(e.target.value)}
         />
         <Input
           type="time"
-          label={t('recipes.templates.time')}
+          label={t('templates.list.time')}
           value={time}
           required
           onChange={(e) => setTime(e.target.value || now)}
@@ -83,7 +83,7 @@ function LogTemplateForm({
       </div>
       <div className="flex gap-2">
         <Button type="submit" className="flex-1" loading={busy}>
-          {t('recipes.templates.logSubmit')}
+          {t('templates.list.logSubmit')}
         </Button>
         <Button variant="secondary" onClick={onClose}>
           {t('common.cancel')}

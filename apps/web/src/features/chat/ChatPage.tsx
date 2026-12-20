@@ -16,14 +16,12 @@ import { VoiceButton, appendTranscript } from '../voice';
 import {
   DeleteProposalCard,
   LogProposalCard,
-  RecipePortionProposalCard,
-  RecipeProposalCard,
   UpdateProposalCard,
   WeightProposalCard,
 } from './ProposalCards';
 import { useChat, type ChatEntry, type ProposalState } from './useChat';
 
-const EXAMPLES = ['week', 'training', 'log', 'recipe'] as const;
+const EXAMPLES = ['week', 'training', 'log'] as const;
 
 /** **bold** inside a line. */
 function inline(text: string): ReactNode[] {
@@ -93,12 +91,8 @@ function ProposalCard({
   switch (proposal.type) {
     case 'log':
       return <LogProposalCard proposal={proposal} keyPrefix={keyPrefix} {...props} />;
-    case 'recipe':
-      return <RecipeProposalCard proposal={proposal} keyPrefix={keyPrefix} {...props} />;
     case 'weight':
       return <WeightProposalCard proposal={proposal} {...props} />;
-    case 'recipe_portion':
-      return <RecipePortionProposalCard proposal={proposal} {...props} />;
     case 'delete':
       return <DeleteProposalCard proposal={proposal} {...props} />;
     case 'update':
@@ -137,7 +131,7 @@ function Bubble({ entry, children }: { entry: ChatEntry; children?: ReactNode })
 
 /**
  * Assistent (ADR-0076): a chat with Gemini about the user's own data. Answers may carry
- * proposals (entries, a recipe) that are saved only after confirmation.
+ * proposals (entries, weights, corrections) that are saved only after confirmation.
  */
 export default function ChatPage() {
   const user = useSessionUser();

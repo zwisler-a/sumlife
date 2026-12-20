@@ -1,51 +1,16 @@
-// Data actions for recipes and Vorlagen (templates, T08). All writes go through the local repositories
+// Data actions for Vorlagen (templates, T08). All writes go through the local repositories
 // (Dexie first, synced by the engine). Exported so other features (T07 Heute, add sheet) can reuse
 // them without the UI.
 import {
   combineDateTime,
   entriesFromTemplate,
-  recipePerServing,
-  recipePortionEntry,
   templateItemsFromEntries,
   toLocalDate,
   type LogEntryRecord,
   type LogTarget,
   type MealTemplateRecord,
-  type RecipeItem,
-  type RecipeRecord,
 } from '@sumlife/shared';
 import type { RepoFactory } from '../../data';
-
-export type RecipeInput = {
-  id?: string;
-  name: string;
-  yield_servings: number;
-  items: RecipeItem[];
-  source_url?: string;
-};
-
-/** Creates or updates a recipe; stores the per-serving nutrients alongside the ingredients. */
-export async function saveRecipe(repo: RepoFactory, input: RecipeInput): Promise<RecipeRecord> {
-  const existing = input.id ? await repo('recipes').get(input.id) : undefined;
-  return repo('recipes').put({
-    ...(input.id ? { id: input.id } : {}),
-    name: input.name.trim(),
-    yield_servings: input.yield_servings,
-    items: input.items,
-    nutrients_per_serving: recipePerServing(input.items, input.yield_servings),
-    source_url: input.source_url ?? existing?.source_url ?? '',
-  });
-}
-
-/** Logs `portions` servings of a recipe into the diary. */
-export function logRecipePortion(
-  repo: RepoFactory,
-  recipe: RecipeRecord,
-  portions: number,
-  target: LogTarget,
-): Promise<LogEntryRecord> {
-  return repo('log_entries').put(recipePortionEntry(recipe, portions, target));
-}
 
 /**
  * Saves selected diary entries as a Vorlage (DB-5, ADR-0070): a named set of foods, picked on

@@ -61,8 +61,14 @@ beforeAll(() => {
       // earlier migrations load helpers from the hooks (e.g. the food seed)
       `--hooksDir=${join(server, 'pb_hooks')}`,
     ],
-    { encoding: 'utf8', env: { ...process.env, MIGRATION_TEST_OUT: out } },
+    {
+      encoding: 'utf8',
+      env: { ...process.env, MIGRATION_TEST_OUT: out },
+      // the food seed can log a lot of SQL; the default 1 MB buffer would abort the run
+      maxBuffer: 512 * 1024 * 1024,
+    },
   );
+  if (res.error) throw res.error;
   if (res.status !== 0) throw new Error(`migrate up failed:\n${res.stdout}\n${res.stderr}`);
   report = JSON.parse(readFileSync(out, 'utf8')) as Report;
 }, 60_000);

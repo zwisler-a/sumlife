@@ -28,9 +28,11 @@ describe('app shell', () => {
   it('renders the bottom nav with German labels and the + button', () => {
     renderAt('/');
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
-    for (const label of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
+    for (const label of ['Heute', 'Vorlagen', 'Fortschritt', 'Einstellungen']) {
       expect(within(nav).getByRole('link', { name: label })).toBeInTheDocument();
     }
+    // recipes were removed (ADR-0086)
+    expect(within(nav).queryByRole('link', { name: 'Rezepte' })).not.toBeInTheDocument();
     expect(within(nav).getByRole('button', { name: 'Hinzufügen' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Heute' })).toBeInTheDocument();
     expect(screen.getByTestId('sync-status')).toHaveAccessibleName(/Synchronisierungsstatus/);
@@ -38,9 +40,24 @@ describe('app shell', () => {
 
   it('navigates between placeholder pages', async () => {
     const router = renderAt('/');
-    await userEvent.click(screen.getByRole('link', { name: 'Rezepte' }));
-    expect(router.state.location.pathname).toBe('/rezepte');
-    expect(screen.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Vorlagen' }));
+    expect(router.state.location.pathname).toBe('/vorlagen');
+    expect(screen.getByRole('heading', { level: 1, name: 'Vorlagen' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['/rezepte', '/vorlagen', ''],
+    ['/rezepte?tab=vorlagen', '/vorlagen', ''],
+    ['/rezepte?tab=lebensmittel', '/vorlagen', '?tab=lebensmittel'],
+    ['/rezepte/neu', '/vorlagen', ''],
+    ['/rezepte/import', '/vorlagen', ''],
+    ['/rezepte/abc123', '/vorlagen', ''],
+  ])('old recipe URL %s lands on Vorlagen (ADR-0086)', async (from, pathname, search) => {
+    const router = renderAt(from);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Vorlagen' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(pathname);
+    expect(router.state.location.search).toBe(search);
+    expect(screen.queryByText(/Rezept/)).not.toBeInTheDocument();
   });
 
   it.each([

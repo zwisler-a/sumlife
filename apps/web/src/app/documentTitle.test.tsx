@@ -44,22 +44,21 @@ function stubTree(routes: RouteObject[]): RouteObject[] {
 describe('document title per route', () => {
   const leaves = leafRoutes(routeTree);
 
-  it('gives every route a title key, and no two routes the same title', () => {
-    expect(leaves).toHaveLength(27);
-    const titles = leaves.map(({ path, route }) => {
+  it('gives every route a title key, and no two pages the same title', () => {
+    expect(leaves).toHaveLength(25);
+    const titles = leaves.flatMap(({ path, route }) => {
       const handle = route.handle as RouteHandle | undefined;
       expect(handle?.title, path).toMatch(/^titles\./);
-      return handle!.title;
+      // a redirect of old URLs carries its target's title
+      return handle!.redirect ? [] : [handle!.title];
     });
+    expect(titles).toHaveLength(24);
     expect(new Set(titles).size).toBe(titles.length);
   });
 
   it.each([
     ['/', 'Heute – Sumlife'],
-    ['/rezepte', 'Rezepte – Sumlife'],
-    ['/rezepte/neu', 'Neues Rezept – Sumlife'],
-    ['/rezepte/import', 'Rezept importieren – Sumlife'],
-    ['/rezepte/abc123', 'Rezept bearbeiten – Sumlife'],
+    ['/vorlagen', 'Vorlagen – Sumlife'],
     ['/lebensmittel/neu', 'Eigenes Lebensmittel – Sumlife'],
     ['/lebensmittel/abc123', 'Lebensmittel bearbeiten – Sumlife'],
     ['/fortschritt', 'Fortschritt – Sumlife'],

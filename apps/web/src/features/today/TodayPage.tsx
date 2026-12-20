@@ -27,7 +27,7 @@ import { DayMicros } from '../micros/DayMicros';
 import { useActivityAdjustedTarget } from '../activity/data';
 import { ActivityBonusNote, ActivityCard } from '../activity/ActivityCard';
 import { DayTypeToggle } from '../training-days/DayTypeToggle';
-import { SaveTemplateDialog } from '../recipes/SaveTemplateDialog';
+import { SaveTemplateDialog } from '../templates/SaveTemplateDialog';
 
 /**
  * Heute view (NUT-3, LOG-4): date switcher, remaining kcal + macros and one chronological list

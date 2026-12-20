@@ -31,7 +31,7 @@ function entry(
   nutrients: Partial<NutrientSet>,
   food = '',
 ): InsightLogEntry {
-  return { date, name, food, recipe: '', nutrients: n(nutrients) };
+  return { date, name, food, nutrients: n(nutrients) };
 }
 
 const target: InsightTarget = {

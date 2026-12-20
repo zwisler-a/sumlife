@@ -1,7 +1,7 @@
 export const nav = {
   label: 'Hauptnavigation',
   today: 'Heute',
-  recipes: 'Rezepte',
+  templates: 'Vorlagen',
   progress: 'Fortschritt',
   settings: 'Einstellungen',
   add: 'Hinzufügen',

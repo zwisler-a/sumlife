@@ -1,11 +1,11 @@
-// T16 (Release 3) web unit tests: voice input, CSV weight import, recipe import helpers,
-// training-day toggle/targets and the share report page.
+// T16 (Release 3) web unit tests: voice input, CSV weight import, training-day toggle/targets
+// and the share report page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as SessionModule from '../../data/session';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { emptyNutrients, toLocalDate, type FoodRecord } from '@sumlife/shared';
+import { toLocalDate } from '@sumlife/shared';
 import { ToastProvider } from '../../components/ui';
 import { sessionManager } from '../../data';
 import { VoiceButton } from '../voice';
@@ -17,13 +17,6 @@ import {
   type SpeechRecognitionLike,
 } from '../voice/speech';
 import WeightImportPage from '../import/WeightImportPage';
-import {
-  confirmedItems,
-  findCandidates,
-  initialRows,
-  selectFood,
-  withCandidates,
-} from '../import/recipeImport';
 import { DayTypeToggle } from '../training-days/DayTypeToggle';
 import ShareReportPage from './ShareReportPage';
 
@@ -49,28 +42,6 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
-
-function food(id: string, name: string, servings: { label: string; grams: number }[] = []) {
-  return {
-    id: id.padEnd(15, '0'),
-    owner: '',
-    modified_at: 1,
-    deleted: false,
-    source: 'usda',
-    source_id: id,
-    barcode: '',
-    name_de: name,
-    brand: '',
-    base_unit: 'g',
-    nutrients_per_100: { ...emptyNutrients(), kcal: 100 },
-    servings,
-    allergens: [],
-    diet_flags: [],
-    image_url: '',
-    verified: true,
-    search_text: name.toLowerCase(),
-  } as unknown as FoodRecord;
-}
 
 // ---------------------------------------------------------------- voice
 
@@ -216,50 +187,6 @@ describe('CSV weight import page', () => {
     expect(
       await screen.findByRole('button', { name: 'Keine neuen Einträge zum Importieren.' }),
     ).toBeDisabled();
-  });
-});
-
-// ---------------------------------------------------------------- recipe import
-
-describe('recipe import helpers', () => {
-  const mehl = food('mehl', 'Weizenmehl');
-  const ei = food('ei', 'Ei', [{ label: '1 Stück', grams: 60 }]);
-
-  it('preselects the best match and converts amounts', () => {
-    const [r1, r2, r3] = initialRows(['200 g Mehl', '3 Eier', 'Salz']);
-    const a = withCandidates(r1!, [mehl]);
-    expect(a).toMatchObject({ foodId: mehl.id, grams: 200 });
-    const b = withCandidates(r2!, [ei]);
-    expect(b.grams).toBe(180);
-    const c = withCandidates(r3!, []);
-    expect(c).toMatchObject({ foodId: '', grams: null });
-    expect(confirmedItems([a, b, c]).map((i) => [i.name, i.grams])).toEqual([
-      ['Weizenmehl', 200],
-      ['Ei', 180],
-    ]);
-  });
-
-  it('lets the user skip, switch foods and keeps edited grams', () => {
-    const [row] = initialRows(['2 Eier']);
-    let r = withCandidates(row!, [mehl]);
-    expect(r.grams).toBeNull(); // count without serving → user enters grams
-    r = selectFood(r, ei);
-    expect(r).toMatchObject({ foodId: ei.id, grams: 120 });
-    expect(r.candidates!.map((c) => c.id)).toEqual([ei.id, mehl.id]);
-    r = { ...r, grams: 110, gramsEdited: true };
-    r = selectFood(r, mehl);
-    expect(r.grams).toBe(110);
-    r = selectFood(r, null);
-    expect(confirmedItems([r])).toEqual([]);
-  });
-
-  it('searches the cleaned ingredient name and falls back to local foods offline', async () => {
-    const [row] = initialRows(['200 g Weizenmehl (Type 405), gesiebt']);
-    const search = vi.fn().mockResolvedValue([mehl]);
-    expect(await findCandidates(row!.parsed, [], 'u', search)).toEqual([mehl]);
-    expect(search).toHaveBeenCalledWith('Weizenmehl', 5);
-    const offline = vi.fn().mockRejectedValue(new TypeError('offline'));
-    expect(await findCandidates(row!.parsed, [mehl], 'u', offline)).toEqual([mehl]);
   });
 });
 

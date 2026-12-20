@@ -13,7 +13,7 @@ A private, installable web app (PWA) for logging food in under 10 seconds per it
 - Private by default: data lives on the user's devices and a self-hosted server; only Gemini and Open Food Facts are called externally.
 - Run at €0/month (existing VPS, Gemini free tier).
 
-**Non-goals:** monetisation, native app-store apps, medical advice, social features, exercise tracking beyond importing data, meal categories (Frühstück/Mittagessen/…), water tracking (owner decision, ADR-0070).
+**Non-goals:** monetisation, native app-store apps, medical advice, social features, exercise tracking beyond importing data, meal categories (Frühstück/Mittagessen/…), water tracking (owner decision, ADR-0070), recipes (kept in Mealie, ADR-0086).
 
 ## Users
 
@@ -39,15 +39,15 @@ Priorities: **Must** = MVP, **Should** = Release 2, **Could** = Release 3. All t
 | ~~LOG-11~~ | ~~Water intake tracking~~ — removed (non-goal, ADR-0070); the ID stays retired | — |
 | LOG-12 | Voice logging via the Web Speech API (de-DE), feeding LOG-10 | Could |
 
-### Food database and recipes
+### Food database and Vorlagen
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | DB-1 | Packaged products from the Open Food Facts API by barcode or name; cached in the app's database after first lookup | Must |
 | DB-2 | Generic foods (Apfel, Reis, Eier) from USDA FoodData Central (public domain), with German names | Must |
 | DB-3 | Create custom foods with nutrition label values; a label photo read by Gemini pre-fills the form | Must |
-| DB-4 | Recipes from ingredients with yield; nutrition per serving calculated | Must |
+| ~~DB-4~~ | ~~Recipes from ingredients with yield~~ — removed (recipes live in Mealie, ADR-0086); the ID stays retired | — |
 | DB-5 | Vorlagen: named sets of foods, saved from selected entries and logged again at a chosen time | Must |
-| DB-6 | Import a recipe from a URL (schema.org Recipe JSON-LD) | Could |
+| ~~DB-6~~ | ~~Import a recipe from a URL~~ — removed with recipes (ADR-0086); the ID stays retired | — |
 
 ### Nutrition, goals and insights
 | ID | Requirement | Priority |
@@ -95,7 +95,7 @@ Garmin writes after each watch sync: steps, active/total calories, heart rate, s
 
 **Log a food (< 10 s known food):** tap + (time defaults to now, editable) → recent list (default) / search / barcode / photo → select (last quantity pre-filled) → confirm; totals update instantly, offline too. Unknown barcode → photograph the nutrition label → Gemini pre-fills a custom food.
 
-**Copy or reuse entries:** Heute → Auswählen → tick entries → Kopieren (pick a date; times kept) or Als Vorlage speichern (name it). "Tag kopieren" copies the whole day. A Vorlage is logged from Rezepte → Vorlagen → Eintragen at a chosen date and time.
+**Copy or reuse entries:** Heute → Auswählen → tick entries → Kopieren (pick a date; times kept) or Als Vorlage speichern (name it). "Tag kopieren" copies the whole day. A Vorlage is logged from Vorlagen → Eintragen at a chosen date and time.
 
 **Photo logging:** photo → server hook sends to Gemini with structured output → list of foods with grams, nutrition, confidence → user corrects, low-confidence flagged → confirmed items logged at the chosen time; image discarded. Offline: photo queued, analysed on reconnect.
 
@@ -103,7 +103,7 @@ Garmin writes after each watch sync: steps, active/total calories, heart rate, s
 
 ## Data model (summary — exact schema in docs/architecture.md)
 
-Nutrition stored per 100 g/ml; log entries keep a nutrient snapshot. Entities: users, profiles, targets (versioned by valid_from), foods (source: off, usda, user, ai), servings, recipes, meal_templates (Vorlagen), log_entries, weight_entries (source: manual, health_connect, csv), reminders, activity_days, workouts, push_subscriptions, households/invites, share_links.
+Nutrition stored per 100 g/ml; log entries keep a nutrient snapshot. Entities: users, profiles, targets (versioned by valid_from), foods (source: off, usda, user, ai), servings, meal_templates (Vorlagen), log_entries, weight_entries (source: manual, health_connect, csv), reminders, activity_days, workouts, push_subscriptions, households/invites, share_links.
 
 Nutrients from day one: energy (kcal, kJ), protein, carbohydrates, sugars, fat, saturates, fibre, salt (EU label, Reg. 1169/2011).
 

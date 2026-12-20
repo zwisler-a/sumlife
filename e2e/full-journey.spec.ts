@@ -1,6 +1,6 @@
 // T17: the full user journey in one pass, on a phone (Pixel 7 profile) and on desktop:
 // register (invite) → onboarding → log via every input (search, recent, quick add, barcode,
-// photo, text, voice, recipe, Vorlage) → recipe → weight → weekly summary → export.
+// photo, text, voice, Vorlage) → weight → weekly summary → export.
 import { readFileSync } from 'node:fs';
 import { expect, test, devices, type Page } from '@playwright/test';
 import { addDays, toLocalDateInZone } from '@sumlife/shared';
@@ -245,39 +245,20 @@ async function journey(page: Page, label: string) {
   await s.getByRole('button', { name: '2 Lebensmittel eintragen' }).click();
   await expect(s).toBeHidden();
 
-  // ---- recipe: create and log one portion
-  await nav(page).getByRole('link', { name: 'Rezepte' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeVisible();
-  await page.getByRole('link', { name: 'Neues Rezept' }).click();
-  await page.getByLabel('Name des Rezepts').fill('Quark mit Haferflocken');
-  await page.getByLabel('Ergibt Portionen').fill('2');
-  await page.getByLabel('Lebensmittel suchen').fill('Magerquark');
-  await page.getByRole('button', { name: 'Magerquark hinzufügen', exact: true }).first().click();
-  await page.getByLabel('Menge von Magerquark').fill('250');
-  await page.getByLabel('Lebensmittel suchen').fill('Haferflocken');
-  await page.getByRole('button', { name: 'Haferflocken hinzufügen', exact: true }).first().click();
-  await page.getByLabel('Menge von Haferflocken').fill('100');
-  await page.getByRole('button', { name: 'Rezept speichern' }).click();
-  await expect(page).toHaveURL(/\/rezepte$/);
-  await page.getByRole('button', { name: 'Quark mit Haferflocken eintragen' }).click();
-  const recipeDialog = page.getByRole('dialog', { name: 'Quark mit Haferflocken eintragen' });
-  await recipeDialog.getByLabel('Uhrzeit').fill('19:30');
-  await recipeDialog.getByRole('button', { name: 'Eintragen' }).click();
-  await expect(page.getByText('Quark mit Haferflocken eingetragen.')).toBeVisible();
-
   // ---- Vorlage: log the saved template again
-  await page.getByRole('tab', { name: 'Vorlagen' }).click();
+  await nav(page).getByRole('link', { name: 'Vorlagen' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Vorlagen' })).toBeVisible();
   await page.getByRole('button', { name: 'Mein Teller eintragen' }).click();
   const logTemplate = page.getByRole('dialog', { name: 'Mein Teller eintragen' });
   await logTemplate.getByRole('button', { name: 'Eintragen' }).click();
   await expect(page.getByText('Mein Teller eingetragen.')).toBeVisible();
 
   // every input method reached the server:
-  // 2× search (incl. recent) + quick add + barcode + 4 photo + 2 text + 2 voice + recipe + 4 template
-  await expect.poll(async () => (await liveEntries(token)).length, { timeout: 20_000 }).toBe(17);
+  // 2× search (incl. recent) + quick add + barcode + 4 photo + 2 text + 2 voice + 4 template
+  await expect.poll(async () => (await liveEntries(token)).length, { timeout: 20_000 }).toBe(16);
   const entries = await liveEntries(token);
   expect([...new Set(entries.map((e) => e.input_method))].sort()).toEqual(
-    ['barcode', 'photo', 'quick_add', 'recipe', 'search', 'template', 'text', 'voice'].sort(),
+    ['barcode', 'photo', 'quick_add', 'search', 'template', 'text', 'voice'].sort(),
   );
   const today = toLocalDateInZone(Date.now(), 'Europe/Berlin');
   expect(entries.every((e) => e.date === today)).toBe(true);
@@ -340,8 +321,9 @@ async function journey(page: Page, label: string) {
   };
   expect(doc.user.email).toBe(email);
   const live = <T extends { deleted?: boolean }>(rows: T[] = []) => rows.filter((r) => !r.deleted);
-  expect(live(doc.collections.log_entries)).toHaveLength(17);
-  expect(live(doc.collections.recipes).map((r) => r.name)).toEqual(['Quark mit Haferflocken']);
+  expect(live(doc.collections.log_entries)).toHaveLength(16);
+  // recipes were removed (ADR-0086)
+  expect(doc.collections).not.toHaveProperty('recipes');
   expect(live(doc.collections.meal_templates).map((r) => r.name)).toEqual(['Mein Teller']);
   expect(
     live(doc.collections.weight_entries)
@@ -361,7 +343,7 @@ test.describe('full journey on a phone (Pixel 7)', () => {
   const { defaultBrowserType, ...pixel7 } = devices['Pixel 7'];
   test.use(pixel7);
 
-  test('register → onboarding → every input → recipe → weight → summary → export', async ({
+  test('register → onboarding → every input → Vorlage → weight → summary → export', async ({
     page,
   }) => {
     await journey(page, 'mobil');
@@ -373,7 +355,7 @@ test.describe('full journey on a phone (Pixel 7)', () => {
 test.describe('full journey on desktop', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('register → onboarding → every input → recipe → weight → summary → export', async ({
+  test('register → onboarding → every input → Vorlage → weight → summary → export', async ({
     page,
   }) => {
     await journey(page, 'desktop');

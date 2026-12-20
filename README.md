@@ -81,7 +81,7 @@ with the freshly built image).
 
 Besides the per-feature specs, `e2e/full-*.spec.ts` hold the release hardening suites:
 
-- `full-journey` — register → onboarding → log via every input → recipe → weight → weekly
+- `full-journey` — register → onboarding → log via every input → Vorlage → weight → weekly
   summary → export, on a Pixel 7 profile and on desktop.
 - `full-security` — for every collection and custom route: another user cannot read or change
   your data; requests without a session are rejected (except register and share links).

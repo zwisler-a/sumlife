@@ -48,9 +48,8 @@ vi.mock('../../api/sumlife', async (importOriginal) => {
 // imported after the mocks
 const { default: ChatPage, MessageText } = await import('./ChatPage');
 const { loadChat, requestMessages } = await import('./useChat');
-const { saveWeightProposal, logRecipePortionProposal, deleteEntriesProposal, applyUpdateProposal } =
+const { saveWeightProposal, deleteEntriesProposal, applyUpdateProposal } =
   await import('./actions');
-const { saveRecipe } = await import('../recipes/actions');
 const { logEntryInput } = await import('../../data/testing');
 
 const per100 = (kcal: number, protein = 0) => ({ ...emptyNutrients(), kcal, protein_g: protein });
@@ -138,6 +137,31 @@ describe('chat history', () => {
     sessionStorage.setItem(`sumlife.chat.${USER}`, '{"a":1}');
     expect(loadChat(USER)).toEqual([]);
   });
+
+  it('drops stored recipe proposals from before ADR-0086', () => {
+    const weight = { type: 'weight', date: '2026-12-07', time: '07:30', weight_kg: 80.5 };
+    sessionStorage.setItem(
+      `sumlife.chat.${USER}`,
+      JSON.stringify([
+        { id: '1', role: 'user', text: 'Rezept?' },
+        {
+          id: '2',
+          role: 'assistant',
+          text: 'Hier.',
+          proposals: [
+            {
+              proposal: { type: 'recipe', name: 'Dal', servings: 2, items: [] },
+              state: { status: 'open' },
+            },
+            { proposal: weight, state: { status: 'open' } },
+          ],
+        },
+      ]),
+    );
+    const entries = loadChat(USER);
+    expect(entries.map((e) => e.text)).toEqual(['Rezept?', 'Hier.']);
+    expect(entries[1]!.proposals!.map((p) => p.proposal)).toEqual([weight]);
+  });
 });
 
 describe('ChatPage', () => {
@@ -218,67 +242,37 @@ describe('ChatPage', () => {
     expect(saved[0]).toMatchObject({ date: '2026-12-06', input_method: 'text' });
   });
 
-  it('saves a proposed recipe, or discards it', async () => {
-    const recipe = {
-      type: 'recipe' as const,
-      name: 'Linsen-Curry',
-      servings: 2,
-      items: [
-        {
-          name_de: 'Rote Linsen',
-          grams: 200,
-          confidence: 'high' as const,
-          nutrients_per_100: per100(340, 24),
-        },
-        {
-          name_de: 'Kokosmilch',
-          grams: 200,
-          confidence: 'high' as const,
-          nutrients_per_100: per100(180, 2),
-        },
-      ],
-    };
-    sendChat.mockResolvedValueOnce({ reply: 'Hier ist ein Rezept.', proposals: [recipe, recipe] });
+  it('shows no example or card for recipes any more (ADR-0086)', async () => {
     renderChat();
-    const user = await ask('Ich will Curry kochen');
-    const [first, second] = await screen.findAllByTestId('chat-recipe-proposal');
-    expect(first!.textContent).toContain('2 Portionen');
-    expect(first!.textContent).toContain('520 kcal');
-
-    await user.click(within(second!).getByRole('button', { name: 'Verwerfen' }));
-    await user.click(within(first!).getByRole('button', { name: 'Rezept speichern' }));
-    await within(first!).findByRole('link', { name: 'Rezept öffnen' });
-    const recipes = await session.repo('recipes').query();
-    expect(recipes).toHaveLength(1);
-    expect(recipes[0]).toMatchObject({ name: 'Linsen-Curry', yield_servings: 2 });
-    expect(recipes[0]!.items).toHaveLength(2);
-    expect(recipes[0]!.nutrients_per_serving!.kcal).toBeCloseTo(520, 6);
-    expect(await session.repo('foods').query()).toHaveLength(2);
+    expect(screen.queryByText(/Rezept/)).toBeNull();
+    // an older server's recipe proposals are dropped when the answer is parsed
+    const parsed = chatResponseSchema.parse({
+      reply: 'Hier ist ein Rezept.',
+      proposals: [
+        { type: 'recipe', name: 'Dal', servings: 2, items: [] },
+        { type: 'recipe_portion', date: '2026-12-07', time: '19:00', recipe_id: 'r1' },
+        { type: 'weight', date: '2026-12-07', time: '07:30', weight_kg: 80.5 },
+      ],
+    });
+    expect(parsed.proposals.map((p) => p.type)).toEqual(['weight']);
   });
 
   it('hides calories in no-numbers mode', async () => {
     profileState.current = { no_numbers: true, show_calories: false };
     sendChat.mockResolvedValueOnce({
-      reply: 'Rezept',
+      reply: 'Soll ich das löschen?',
       proposals: [
         {
-          type: 'recipe',
-          name: 'Suppe',
-          servings: 1,
-          items: [
-            {
-              name_de: 'Karotte',
-              grams: 300,
-              confidence: 'high',
-              nutrients_per_100: per100(40),
-            },
-          ],
+          type: 'delete',
+          date: '2026-12-07',
+          entries: [{ id: 'e1', name: 'Suppe', time: '12:00', grams: 300, kcal: 120 }],
         },
       ],
     });
     renderChat();
-    await ask('Suppe');
-    const card = await screen.findByTestId('chat-recipe-proposal');
+    await ask('Lösch die Suppe');
+    const card = await screen.findByTestId('chat-delete-proposal');
+    expect(card.textContent).toContain('Suppe');
     expect(card.textContent).not.toContain('kcal');
   });
 });
@@ -293,29 +287,6 @@ describe('applying the new proposals', () => {
     });
     expect(saved).toMatchObject({ weight_kg: 80.5, source: 'manual', body_fat_pct: 0 });
     expect(saved.measured_at).toBe(new Date(2026, 11, 7, 7, 30).getTime());
-  });
-
-  it('logs servings of a saved recipe and fails for a missing one', async () => {
-    const recipe = await saveRecipe(session.repo, {
-      name: 'Chili',
-      yield_servings: 4,
-      items: [{ food_id: 'b', name: 'Bohnen', grams: 800, nutrients_per_100: per100(100, 7) }],
-    });
-    const proposal = {
-      type: 'recipe_portion' as const,
-      date: '2026-12-07',
-      time: '19:00',
-      recipe_id: recipe.id,
-      recipe_name: 'Chili',
-      servings: 1.5,
-      kcal: 300,
-    };
-    const entry = await logRecipePortionProposal(session.repo, proposal);
-    expect(entry).toMatchObject({ recipe: recipe.id, quantity: 1.5, date: '2026-12-07' });
-    expect(entry.nutrients.kcal).toBeCloseTo(300, 6);
-    await expect(
-      logRecipePortionProposal(session.repo, { ...proposal, recipe_id: 'gibtesnicht0000' }),
-    ).rejects.toThrow('recipe not found');
   });
 
   it('deletes and scales only entries that still exist', async () => {

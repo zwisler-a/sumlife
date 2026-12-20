@@ -9,12 +9,11 @@ const EXPORT_VERSION = 1;
 
 /**
  * Collections that belong to one user, with the field that points at the owner. Order matters
- * for deletion: records that reference others (log entries → foods/recipes) go first.
+ * for deletion: records that reference others (log entries → foods) go first.
  */
 const OWNED_COLLECTIONS = [
   { name: 'log_entries', field: 'owner' },
   { name: 'meal_templates', field: 'owner' },
-  { name: 'recipes', field: 'owner' },
   { name: 'foods', field: 'owner' },
   { name: 'profiles', field: 'owner' },
   { name: 'targets', field: 'owner' },

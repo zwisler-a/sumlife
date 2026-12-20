@@ -14,7 +14,8 @@ import {
   type TestUser,
 } from './fixtures';
 
-// T08: custom foods (DB-3), recipes (DB-4) and Vorlagen (DB-5, ADR-0070).
+// T08: custom foods (DB-3) and Vorlagen (DB-5, ADR-0070) on the Vorlagen page (recipes were
+// removed, ADR-0086).
 
 type Repo = {
   query(): Promise<Record<string, unknown>[]>;
@@ -55,7 +56,7 @@ async function serverEntries(user: TestUser, date: string): Promise<LogEntryReco
   return res.body.items;
 }
 
-async function openApp(page: Page, user: TestUser, path = '/rezepte') {
+async function openApp(page: Page, user: TestUser, path = '/vorlagen') {
   await signInContext(page.context(), user);
   await page.goto(path);
   await waitForSyncReady(page, user.id);
@@ -63,7 +64,7 @@ async function openApp(page: Page, user: TestUser, path = '/rezepte') {
 
 /** Creates the custom food "Omas Apfelmus" through the form (80 kcal, 0.4/18/0.2 per 100 g). */
 async function createApfelmus(page: Page) {
-  await page.goto('/rezepte?tab=lebensmittel');
+  await page.goto('/vorlagen?tab=lebensmittel');
   await page.getByRole('link', { name: 'Neues Lebensmittel' }).click();
   await expect(page.getByRole('heading', { name: 'Eigenes Lebensmittel' })).toBeVisible();
   await page.getByLabel('Name', { exact: true }).fill('Omas Apfelmus');
@@ -77,7 +78,7 @@ async function createApfelmus(page: Page) {
   await page.getByLabel('Bezeichnung der Portion 1').fill('1 Glas');
   await page.getByLabel('Menge der Portion 1').fill('350');
   await page.getByRole('button', { name: 'Lebensmittel speichern' }).click();
-  await expect(page).toHaveURL(/\/rezepte\?tab=lebensmittel$/);
+  await expect(page).toHaveURL(/\/vorlagen\?tab=lebensmittel$/);
   await expect(page.getByRole('link', { name: 'Omas Apfelmus bearbeiten' })).toBeVisible();
 }
 
@@ -130,15 +131,20 @@ test.describe('Eigene Lebensmittel', () => {
       })
       .toBe(food.id);
 
-    // in-app search (recipe ingredient picker): first result is the own food
-    await page.goto('/rezepte/neu');
-    await page.getByLabel('Lebensmittel suchen').fill('apfel');
-    const results = page.getByRole('list', { name: 'Suchergebnisse' }).getByRole('button');
-    await expect(results.first()).toHaveAccessibleName('Omas Apfelmus (Hausgemacht) hinzufügen');
-    await expect(results.nth(1)).toBeVisible(); // catalog results follow
+    // in-app search (add sheet): the own food is offered
+    await page.goto('/');
+    await page
+      .getByTestId('day-entries')
+      .getByRole('button', { name: 'Eintragen', exact: true })
+      .click();
+    const sheet = page.getByRole('dialog', { name: 'Hinzufügen' });
+    await sheet.getByRole('tab', { name: 'Suche' }).click();
+    await sheet.getByLabel('Lebensmittel suchen').fill('apfel');
+    await expect(sheet.getByRole('button', { name: /^Omas Apfelmus/ }).first()).toBeVisible();
+    await page.keyboard.press('Escape');
 
     // edit later
-    await page.goto('/rezepte?tab=lebensmittel');
+    await page.goto('/vorlagen?tab=lebensmittel');
     await page.getByRole('link', { name: 'Omas Apfelmus bearbeiten' }).click();
     await expect(page.getByRole('heading', { name: 'Lebensmittel bearbeiten' })).toBeVisible();
     await expect(page.getByLabel('Energie (kcal)')).toHaveValue('80');
@@ -156,99 +162,49 @@ test.describe('Eigene Lebensmittel', () => {
   });
 });
 
-test.describe('Rezepte und Vorlagen', () => {
-  test('create recipe → log 1 portion → day totals match per-serving math; save a Vorlage from Heute and re-log', async ({
+test.describe('Vorlagen', () => {
+  test('save a Vorlage from Heute and re-log it from the Vorlagen page; no recipes', async ({
     page,
   }) => {
-    const user = await createOnboardedUser({ name: 'Rezept Rita' });
+    const user = await createOnboardedUser({ name: 'Vorlagen Vera' });
     await openApp(page, user);
-    await createApfelmus(page);
     const today = await browserToday(page);
 
-    // --- create recipe: 200 g Omas Apfelmus + 250 g Magerquark, yields 2 portions
-    await page.goto('/rezepte');
-    await expect(page.getByText('Noch keine Rezepte')).toBeVisible();
-    await page.getByRole('link', { name: 'Neues Rezept' }).click();
-    await page.getByLabel('Name des Rezepts').fill('Apfel-Quark');
-    await page.getByLabel('Ergibt Portionen').fill('2');
-
-    await page.getByLabel('Lebensmittel suchen').fill('apfel');
-    await page.getByRole('button', { name: 'Omas Apfelmus (Hausgemacht) hinzufügen' }).click();
-    await page.getByLabel('Menge von Omas Apfelmus (Hausgemacht)').fill('200');
-
-    await page.getByLabel('Lebensmittel suchen').fill('Magerquark');
-    await page.getByRole('button', { name: 'Magerquark hinzufügen', exact: true }).first().click();
-    await page.getByLabel('Menge von Magerquark').fill('250');
-
-    // per serving: (80·2 + 67·2.5) / 2 = 163.75 kcal; protein (0.4·2 + 12·2.5) / 2 = 15.4 g
-    const perServing = page.getByTestId('recipe-per-serving');
-    await expect(perServing).toContainText('164 kcal');
-    await expect(perServing).toContainText('15,4 g');
-    await expect(page.getByText('Gesamtgewicht: 450 g')).toBeVisible();
-    await page.getByRole('button', { name: 'Rezept speichern' }).click();
-
-    await expect(page).toHaveURL(/\/rezepte$/);
-    await expect(page.getByText('164 kcal pro Portion · ergibt 2 Portionen')).toBeVisible();
-
-    // --- log 1 portion today at 07:30
-    await page.getByRole('button', { name: 'Apfel-Quark eintragen' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Apfel-Quark eintragen' });
-    await expect(dialog.getByLabel('Portionen')).toHaveValue('1');
-    await expect(dialog.getByLabel('Datum')).toHaveValue(today);
-    await dialog.getByLabel('Uhrzeit').fill('07:30');
-    await expect(dialog.getByTestId('recipe-log-preview')).toContainText('164 kcal');
-    await dialog.getByRole('button', { name: 'Eintragen' }).click();
-    await expect(page.getByText('Apfel-Quark eingetragen.')).toBeVisible();
-
-    const entries = await localEntries(page, today);
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({
-      name: 'Apfel-Quark',
-      quantity: 1,
-      unit: 'serving',
-      grams: 225,
-      input_method: 'recipe',
-    });
-    expect(entries[0]!.recipe).not.toBe('');
-    let totals = await dayTotals(page, today);
-    expect(totals.kcal).toBeCloseTo(163.75, 6);
-    expect(totals.protein_g).toBeCloseTo(15.4, 6);
-    expect(totals.carbs_g).toBeCloseTo((18 * 2 + 4 * 2.5) / 2, 6);
-
-    // synced: the server has the same entry (recipe relation pushed after the recipe)
-    await expect.poll(async () => (await serverEntries(user, today)).length).toBe(1);
-    expect((await serverEntries(user, today))[0]!.nutrients.kcal).toBeCloseTo(163.75, 6);
-
-    // --- a second entry today, then save both as a Vorlage
-    await page.evaluate(
-      ([date]) =>
-        (window.__sumlife!.repo('log_entries') as unknown as Repo).put({
-          date,
-          logged_at: Date.now(),
-          food: '',
-          recipe: '',
-          name: 'Kaffee mit Milch',
-          quantity: 1,
-          unit: 'serving',
-          grams: 250,
-          nutrients: {
-            kcal: 40,
-            kj: 167.4,
-            protein_g: 2.5,
-            carbs_g: 3,
-            sugar_g: 3,
-            fat_g: 1.8,
-            sat_fat_g: 1,
-            fibre_g: 0,
-            salt_g: 0.1,
-          },
-          input_method: 'quick_add',
-        }),
-      [today],
-    );
-
-    await page.getByRole('tab', { name: 'Vorlagen' }).click();
+    // the page has Vorlagen and own foods, no recipes any more (ADR-0086)
+    await expect(page.getByRole('heading', { level: 1, name: 'Vorlagen' })).toBeVisible();
+    await expect(page.getByRole('tab')).toHaveText(['Vorlagen', 'Lebensmittel']);
     await expect(page.getByText('Noch keine Vorlagen')).toBeVisible();
+    await expect(page.getByText(/Rezept/)).toHaveCount(0);
+
+    // --- two entries today, then save both as a Vorlage
+    const entry = (name: string, kcal: number, protein_g: number) =>
+      page.evaluate(
+        ([date, n, k, p]) =>
+          (window.__sumlife!.repo('log_entries') as unknown as Repo).put({
+            date,
+            logged_at: Date.now(),
+            food: '',
+            name: n,
+            quantity: 1,
+            unit: 'serving',
+            grams: 250,
+            nutrients: {
+              kcal: k,
+              kj: k * 4.184,
+              protein_g: p,
+              carbs_g: 3,
+              sugar_g: 3,
+              fat_g: 1.8,
+              sat_fat_g: 1,
+              fibre_g: 0,
+              salt_g: 0.1,
+            },
+            input_method: 'quick_add',
+          }),
+        [today, name, kcal, protein_g] as const,
+      );
+    await entry('Apfel-Quark', 163.75, 15.4);
+    await entry('Kaffee mit Milch', 40, 2.5);
 
     // --- on Heute: select both entries → "Als Vorlage speichern"
     await page.goto('/');
@@ -265,8 +221,12 @@ test.describe('Rezepte und Vorlagen', () => {
     await save.getByRole('button', { name: 'Vorlage speichern' }).click();
     await expect(page.getByText('Vorlage gespeichert.')).toBeVisible();
 
-    // --- the Vorlage is listed under Rezepte → Vorlagen; log it at a chosen time
-    await page.goto('/rezepte?tab=vorlagen');
+    // --- the Vorlage is listed in the nav's Vorlagen page; log it at a chosen time
+    await page
+      .getByRole('navigation', { name: 'Hauptnavigation' })
+      .getByRole('link', { name: 'Vorlagen' })
+      .click();
+    await expect(page).toHaveURL(/\/vorlagen$/);
     await expect(page.getByText('2 Lebensmittel · 204 kcal')).toBeVisible();
     await page.getByRole('button', { name: 'Mein Start eintragen' }).click();
     const logDialog = page.getByRole('dialog', { name: 'Mein Start eintragen' });
@@ -282,28 +242,27 @@ test.describe('Rezepte und Vorlagen', () => {
       '09:45',
       '09:45',
     ]);
-    totals = await dayTotals(page, today);
+    const totals = await dayTotals(page, today);
     expect(totals.kcal).toBeCloseTo(2 * (163.75 + 40), 6);
+    expect(totals.protein_g).toBeCloseTo(2 * (15.4 + 2.5), 6);
     await expect.poll(async () => (await serverEntries(user, today)).length).toBe(4);
+  });
 
-    // --- edit the recipe (yield 2 → 4) and delete it; diary entries stay
-    await page.getByRole('tab', { name: 'Rezepte' }).click();
-    await page.getByRole('link', { name: 'Apfel-Quark bearbeiten' }).click();
-    await expect(page.getByLabel('Name des Rezepts')).toHaveValue('Apfel-Quark');
-    await page.getByLabel('Ergibt Portionen').fill('4');
-    await expect(page.getByTestId('recipe-per-serving')).toContainText('82 kcal');
-    await page.getByRole('button', { name: 'Rezept speichern' }).click();
-    await expect(page.getByText('82 kcal pro Portion · ergibt 4 Portionen')).toBeVisible();
-
-    await page.getByRole('link', { name: 'Apfel-Quark bearbeiten' }).click();
-    await page.getByRole('button', { name: 'Rezept löschen' }).click();
-    await page
-      .getByRole('dialog', { name: 'Rezept löschen?' })
-      .getByRole('button', { name: 'Löschen' })
-      .click();
-    await expect(page).toHaveURL(/\/rezepte$/);
-    await expect(page.getByText('Noch keine Rezepte')).toBeVisible();
-    expect(await localEntries(page, today)).toHaveLength(4);
+  test('old /rezepte links land on Vorlagen (ADR-0086)', async ({ page }) => {
+    const user = await createOnboardedUser({ name: 'Link Lars' });
+    await openApp(page, user, '/rezepte');
+    await expect(page).toHaveURL(/\/vorlagen$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Vorlagen' })).toBeVisible();
+    await page.goto('/rezepte?tab=lebensmittel');
+    await expect(page).toHaveURL(/\/vorlagen\?tab=lebensmittel$/);
+    await expect(page.getByRole('tab', { name: 'Lebensmittel' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    for (const old of ['/rezepte/neu', '/rezepte/import', '/rezepte/abcdefghijklmno']) {
+      await page.goto(old);
+      await expect(page).toHaveURL(/\/vorlagen$/);
+    }
   });
 
   test('undo removes a logged Vorlage', async ({ page }) => {
@@ -335,7 +294,7 @@ test.describe('Rezepte und Vorlagen', () => {
         ],
       }),
     );
-    await page.goto('/rezepte?tab=vorlagen');
+    await page.goto('/vorlagen');
     await page.getByRole('button', { name: 'Nussteller eintragen' }).click();
     await page
       .getByRole('dialog', { name: 'Nussteller eintragen' })

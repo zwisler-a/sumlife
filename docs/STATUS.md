@@ -1530,3 +1530,35 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 - Known gaps: the Hermes Assistent cannot search the food database or read days older than 30;
   HEIC photos depend on the Hermes model. The Hermes chat call is bounded by the 70 s chat
   budget, not by `HERMES_TIMEOUT_SECONDS`.
+
+## Post-build change — recipes removed (ADR-0086)
+- Status: done
+- Summary:
+  - Owner decision: recipes live in Mealie, so Sumlife drops them. Removed: Rezepte page, recipe
+    editor, logging a recipe portion, recipe import from a URL (route, `lib/recipeImport.js`,
+    shared `recipeImport.ts`, `RECIPE_IMPORT_ALLOW_PRIVATE`, curl in the runtime image), the
+    assistant's `list_recipes`/`propose_recipe`/`propose_recipe_portion` tools, recipe prompt
+    lines, the `rezepte` snapshot part and the Hermes `recipe`/`recipe_portion` proposals, recipes
+    in sync, export and account deletion. Spec DB-4 and DB-6 retired.
+  - Kept: Vorlagen and own foods, now on their own page **Vorlagen** (`/vorlagen`, tabs Vorlagen |
+    Lebensmittel; bottom nav "Vorlagen" instead of "Rezepte"). Old `/rezepte…` links redirect
+    there (`?tab=lebensmittel` kept). Logged entries keep their nutrients; old recipe entries
+    keep input method `recipe` (label "Rezept").
+  - Data: migration `1797300000_remove_recipes.js` drops every relation to `recipes`
+    (`log_entries.recipe`) and the collection; Dexie v3 drops the local table, strips `recipe`
+    from local entries and the recipes sync cursors. Old clients: `legacy_recipes.pb.js` answers
+    their recipes sync (empty list, pushes accepted and discarded), PocketBase ignores their
+    `recipe` field on entries, stale recipe chat proposals are dropped.
+  - Tests: server (migration on old data and on a fresh database, legacy answers, chat tool list
+    and prompts without recipes, Hermes rejects recipe proposals), web (Dexie v2→v3, nav and
+    `/rezepte` redirects, Vorlagen page, chat history/parse drop recipe proposals), e2e
+    (`legacy-recipes.spec.ts` old-client sync against PocketBase, `templates.spec.ts` replacing
+    `recipes.spec.ts`, offline/journey/a11y/security/chat adapted). The existing
+    `migration-no-meals` test got a larger `spawnSync` buffer (PocketBase's SQL log overflowed
+    the 1 MB default on some hosts). The Vorlagen card now wraps its buttons at 200 % text.
+  - Node 22: lint and typecheck clean; shared 290, server 273 (+5 skipped), web 408, e2e 216
+    (213 chromium + 3 perf) passing. Load flakes seen once and green on rerun: server
+    `push-schedule` weekly summary, web `healthConnect` install button, e2e
+    `push-notification` click (all known or unrelated to this change).
+- Known gaps: the upgrade deletes existing recipes (backup first, docs/operations.md).
+  `legacy_recipes.pb.js` can go once no pre-ADR-0086 client is left.

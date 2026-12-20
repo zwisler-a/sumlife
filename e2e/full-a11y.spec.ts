@@ -72,24 +72,24 @@ async function seedContent(user: TestUser) {
     },
   });
   expect(foodRes.status).toBe(200);
-  const recipe = { ...sync(), name: 'Apfel-Quark', yield_servings: 2 };
-  const recipeRes = await api('/api/collections/recipes/records', {
+  const templateRes = await api('/api/collections/meal_templates/records', {
     token: user.token,
     body: {
-      ...recipe,
+      ...sync(),
+      name: 'Apfel-Teller',
       items: [
         {
           food_id: food.id,
           name: 'Omas Apfelmus',
+          quantity: 200,
+          unit: 'g',
           grams: 200,
-          nutrients_per_100: kcalNutrients(80, 0.4, 18, 0.2),
+          nutrients: kcalNutrients(160, 0.8, 36, 0.4),
         },
       ],
-      nutrients_per_serving: kcalNutrients(80, 0.4, 18, 0.2),
-      source_url: '',
     },
   });
-  expect(recipeRes.status).toBe(200);
+  expect(templateRes.status).toBe(200);
   for (const [days, kg] of [
     [0, 71.8],
     [3, 72.4],
@@ -109,17 +109,14 @@ async function seedContent(user: TestUser) {
     });
     expect(res.status).toBe(200);
   }
-  return { foodId: food.id, recipeId: recipe.id };
+  return { foodId: food.id };
 }
 
 // path → document title (WCAG 2.4.2 Page Titled, ADR-0056)
 const APP_PAGE_TITLES: Record<string, string> = {
   '/': 'Heute',
-  '/rezepte': 'Rezepte',
-  '/rezepte?tab=mahlzeiten': 'Rezepte',
-  '/rezepte?tab=lebensmittel': 'Rezepte',
-  '/rezepte/neu': 'Neues Rezept',
-  '/rezepte/import': 'Rezept importieren',
+  '/vorlagen': 'Vorlagen',
+  '/vorlagen?tab=lebensmittel': 'Vorlagen',
   '/lebensmittel/neu': 'Eigenes Lebensmittel',
   '/fortschritt': 'Fortschritt',
   '/fortschritt/gewicht': 'Gewicht',
@@ -160,14 +157,13 @@ for (const scheme of ['light', 'dark'] as const) {
         test.setTimeout(90_000);
         const user = await createOnboardedUser({ name: 'Barrierefrei Bea', role: 'admin' });
         await assignHousehold(user);
-        const { foodId, recipeId } = await seedContent(user);
+        const { foodId } = await seedContent(user);
         await signIn(page, user);
         await page.goto('/');
         await waitForSyncReady(page, user.id);
         await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
         const titles: Record<string, string> = {
           ...APP_PAGE_TITLES,
-          [`/rezepte/${recipeId}`]: 'Rezept bearbeiten',
           [`/lebensmittel/${foodId}`]: 'Lebensmittel bearbeiten',
         };
         const pages = Object.entries(titles).filter((_, i) => i % PAGE_GROUPS === group);
@@ -331,7 +327,7 @@ test.describe('font scaling 200 %', () => {
 
     // at the default size every nav label stays on one line (no needless wrapping)
     const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
-    for (const name of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
+    for (const name of ['Heute', 'Vorlagen', 'Fortschritt', 'Einstellungen']) {
       const lines = await nav
         .getByRole('link', { name })
         .locator('span')
@@ -358,7 +354,7 @@ test.describe('font scaling 200 %', () => {
       await expectFullyShown(page, summary.getByText(macro, { exact: true }), macro);
     }
 
-    for (const name of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
+    for (const name of ['Heute', 'Vorlagen', 'Fortschritt', 'Einstellungen']) {
       const link = nav.getByRole('link', { name });
       await expectFullyShown(page, link, `nav ${name}`);
       await expectFullyShown(page, link.locator('span'), `nav label ${name}`);
@@ -402,11 +398,11 @@ test.describe('font scaling 200 %', () => {
     test.setTimeout(120_000);
     const user = await createOnboardedUser({ name: 'Große Schrift Gabi', role: 'admin' });
     await assignHousehold(user);
-    const { foodId, recipeId } = await seedContent(user);
+    const { foodId } = await seedContent(user);
     await signIn(page, user);
     await page.goto('/');
     await waitForSyncReady(page, user.id);
-    for (const path of [...APP_PAGES, `/rezepte/${recipeId}`, `/lebensmittel/${foodId}`]) {
+    for (const path of [...APP_PAGES, `/lebensmittel/${foodId}`]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 }).first(), path).toBeVisible();
       await scaleText(page);
