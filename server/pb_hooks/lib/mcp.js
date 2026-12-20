@@ -24,6 +24,8 @@ const MAX_TEMPLATES = 100;
 const MAX_PAST_DAYS = 366;
 const MAX_FUTURE_DAYS = 7;
 const MAX_ITEM_GRAMS = 5000;
+/** Portions per log_recipe call. */
+const MAX_PORTIONS = 20;
 
 const TOKEN_PREFIX = 'sl_pat_';
 const TOKEN_RANDOM_LENGTH = 48;
@@ -73,6 +75,8 @@ const INSTRUCTIONS = [
     "are in the user's time zone. Call get_profile first. To log food prefer search_foods and " +
     'log_entries with food_id; use free items (name + grams + nutrients_per_100) only when no ' +
     'food matches. Write tools need a token with write scope; deletes are soft deletes.',
+  'Rezepte kommen aus Mealie (falls eingerichtet): search_recipes, get_recipe, log_recipe. ' +
+    'Recipes come from Mealie when configured (search_recipes, get_recipe, log_recipe).',
 ].join('\n\n');
 
 // ---------------------------------------------------------------- small helpers
@@ -857,10 +861,189 @@ const TOOLS = [
       };
     },
   },
+  {
+    name: 'search_recipes',
+    title: 'Rezepte suchen (Mealie)',
+    description:
+      'Sucht Rezepte in Mealie (Name). Danach get_recipe für Zutaten und Nährwerte pro Portion ' +
+      'oder log_recipe zum Eintragen. Searches recipes in Mealie.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', maxLength: 100, description: 'Suchbegriff, leer = alle' },
+        page: { type: 'integer', minimum: 1, maximum: 1000 },
+        limit: { type: 'integer', minimum: 1, maximum: MAX_SEARCH_RESULTS },
+      },
+      additionalProperties: false,
+    },
+    annotations: READ,
+    requires: 'mealie',
+    run(args, ctx) {
+      const limit = args.limit === undefined ? 10 : args.limit;
+      if (typeof limit !== 'number' || !(limit >= 1 && limit <= MAX_SEARCH_RESULTS)) {
+        fail('limit muss zwischen 1 und ' + MAX_SEARCH_RESULTS + ' liegen.');
+      }
+      const result = mealieCall(ctx, (m) =>
+        m.search({
+          q: typeof args.query === 'string' ? args.query : '',
+          page: args.page === undefined ? 1 : args.page,
+          per_page: Math.floor(limit),
+        }),
+      );
+      return {
+        total: result.total,
+        page: result.page,
+        total_pages: result.total_pages,
+        recipes: result.items.map((r) => ({
+          slug: r.slug,
+          name: r.name,
+          description: r.description,
+          servings: r.servings,
+          yield: r.yield_text,
+          total_time: r.total_time,
+        })),
+      };
+    },
+  },
+  {
+    name: 'get_recipe',
+    title: 'Rezept ansehen (Mealie)',
+    description:
+      'Zutaten, Portionen und Nährwerte pro Portion eines Mealie-Rezepts (slug aus ' +
+      'search_recipes). Nährwerte aus Mealie oder, wenn Mealie keine hat, von der KI aus den ' +
+      'Zutaten geschätzt (nutrition_source). Recipe details with per-serving nutrients.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slug: { type: 'string', minLength: 1, maxLength: 200 },
+        servings: {
+          type: 'number',
+          exclusiveMinimum: 0,
+          maximum: 100,
+          description: 'Wie viele Portionen das Rezept ergibt (Standard: Angabe in Mealie)',
+        },
+      },
+      required: ['slug'],
+      additionalProperties: false,
+    },
+    annotations: READ,
+    requires: 'mealie',
+    run(args, ctx) {
+      return recipeOut(loadRecipe(args, ctx));
+    },
+  },
+  {
+    name: 'log_recipe',
+    title: 'Rezept eintragen (Mealie)',
+    description:
+      'Trägt Portionen eines Mealie-Rezepts ein (ein Eintrag, Einheit Portion, Nährwerte pro ' +
+      'Portion × portions). Logs portions of a Mealie recipe.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slug: { type: 'string', minLength: 1, maxLength: 200 },
+        portions: {
+          type: 'number',
+          exclusiveMinimum: 0,
+          maximum: MAX_PORTIONS,
+          description: 'Gegessene Portionen, Standard 1',
+        },
+        servings: {
+          type: 'number',
+          exclusiveMinimum: 0,
+          maximum: 100,
+          description: 'Wie viele Portionen das Rezept ergibt (Standard: Angabe in Mealie)',
+        },
+        date: DATE_PROP,
+        time: TIME_PROP,
+      },
+      required: ['slug'],
+      additionalProperties: false,
+    },
+    annotations: WRITE,
+    write: true,
+    requires: 'mealie',
+    run(args, ctx) {
+      const portions = args.portions === undefined ? 1 : args.portions;
+      positive(portions, MAX_PORTIONS, 'portions');
+      const when = whenArgs(args, ctx);
+      const recipe = loadRecipe(args, ctx);
+      if (!recipe.nutrients_per_serving) {
+        fail(recipe.estimate_error || 'Für dieses Rezept gibt es keine Nährwerte.');
+      }
+      const draft = portionEntry(
+        { name: recipe.name, nutrients_per_serving: recipe.nutrients_per_serving },
+        portions,
+        when,
+      );
+      const saved = ctx.transaction((w) => [w.saveEntry(newRecord(draft, ctx))]);
+      return Object.assign(writeResult(when, saved, ctx), {
+        recipe: {
+          slug: recipe.slug,
+          name: recipe.name,
+          servings: recipe.servings,
+          nutrition_source: recipe.nutrition_source,
+        },
+      });
+    },
+  },
 ];
 
 const TOOLS_BY_NAME = {};
 for (const t of TOOLS) TOOLS_BY_NAME[t.name] = t;
+
+/** Runs a Mealie call of the tool context; Mealie failures become tool errors. */
+function mealieCall(ctx, fn) {
+  if (!ctx.mealie || !ctx.mealie.enabled) fail('Mealie ist auf diesem Server nicht eingerichtet.');
+  try {
+    return fn(ctx.mealie);
+  } catch (err) {
+    if (err && err.mealieError) fail(String(err.message));
+    throw err;
+  }
+}
+
+function loadRecipe(args, ctx) {
+  const slug = typeof args.slug === 'string' ? args.slug.trim() : '';
+  if (!slug) fail('slug fehlt. Nutze einen slug aus search_recipes.');
+  const options = {};
+  if (args.servings !== undefined) options.servings = positive(args.servings, 100, 'servings');
+  return mealieCall(ctx, (m) => m.recipe(slug, options));
+}
+
+function recipeOut(r) {
+  return {
+    slug: r.slug,
+    name: r.name,
+    description: r.description,
+    servings: r.servings,
+    servings_source: r.servings_source,
+    ingredients: r.ingredients,
+    nutrients_per_serving: r.nutrients_per_serving,
+    nutrition_source: r.nutrition_source,
+    estimate_error: r.estimate_error,
+    mealie_url: r.mealie_url,
+  };
+}
+
+/**
+ * portionEntry (packages/shared templates.ts): `portions` servings of a dish with per-serving
+ * nutrients, unit "serving", input method "recipe" (ADR-0086/0088).
+ */
+function portionEntry(source, portions, target, inputMethod) {
+  const grams = source.grams_per_serving;
+  return {
+    date: target.date,
+    logged_at: target.logged_at,
+    food: '',
+    name: String(source.name).trim(),
+    quantity: portions,
+    unit: 'serving',
+    grams: grams && grams > 0 ? grams * portions : 0,
+    nutrients: multiplyNutrients(source.nutrients_per_serving, portions),
+    input_method: inputMethod || 'recipe',
+  };
+}
 
 /** Sync fields of a new record, as the web repository sets them (`put`). */
 function newRecord(fields, ctx) {
@@ -1006,15 +1189,20 @@ function negotiateVersion(requested) {
   return PROTOCOL_VERSIONS.indexOf(requested) >= 0 ? requested : LATEST_PROTOCOL_VERSION;
 }
 
-/** Tools visible to a token scope ("read" tokens never see write tools). */
-function toolsFor(scope) {
-  return TOOLS.filter((t) => scope === 'write' || !t.write).map((t) => ({
-    name: t.name,
-    title: t.title,
-    description: t.description,
-    inputSchema: t.inputSchema,
-    annotations: Object.assign({ title: t.title }, t.annotations),
-  }));
+/**
+ * Tools visible to a token scope ("read" tokens never see write tools). Tools that need an
+ * optional integration (`requires`, e.g. Mealie) are listed only when `features` has it on.
+ */
+function toolsFor(scope, features) {
+  return TOOLS.filter((t) => scope === 'write' || !t.write)
+    .filter((t) => !t.requires || !!(features && features[t.requires]))
+    .map((t) => ({
+      name: t.name,
+      title: t.title,
+      description: t.description,
+      inputSchema: t.inputSchema,
+      annotations: Object.assign({ title: t.title }, t.annotations),
+    }));
 }
 
 function toolResult(value, isError) {
@@ -1039,6 +1227,11 @@ function callTool(params, session) {
   const args = params.arguments === undefined || params.arguments === null ? {} : params.arguments;
   if (!isObject(args))
     return { result: toolResult({ error: 'arguments muss ein Objekt sein.' }, true) };
+  if (tool.requires && !(session.features && session.features[tool.requires])) {
+    return {
+      result: toolResult({ error: 'Mealie ist auf diesem Server nicht eingerichtet.' }, true),
+    };
+  }
   if (tool.write && session.scope !== 'write') {
     return {
       result: toolResult(
@@ -1090,7 +1283,7 @@ function handleMessage(msg, session) {
     case 'ping':
       return rpcResult(msg.id, {});
     case 'tools/list':
-      return rpcResult(msg.id, { tools: toolsFor(session.scope) });
+      return rpcResult(msg.id, { tools: toolsFor(session.scope, session.features) });
     case 'tools/call': {
       const out = callTool(params, session);
       return out.error
@@ -1220,6 +1413,7 @@ module.exports = {
   aiFoodFields,
   aiFoodKey,
   entriesFromTemplate,
+  portionEntry,
   roundNutrients,
   multiplyNutrients,
   nextModifiedAt,

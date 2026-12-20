@@ -206,6 +206,8 @@ function toolContext(app, tokenRecord, nowMs) {
     toMs: (date, time) => mcp.localToMs(date, time, tz, clock),
     newId: newId,
     load: loaders(app, userId),
+    // Mealie recipes (ADR-0088): search_recipes, get_recipe, log_recipe
+    mealie: lib('mealie.js').mcpAdapter(app, userId),
     transaction: (fn) => {
       let result;
       app.runInTransaction((tx) => {
@@ -288,6 +290,7 @@ function handleMcpPost(e) {
   let ctx = null;
   const session = {
     scope: token.getString('scope'),
+    features: { mealie: lib('mealie.js').mealieSettings().enabled },
     context: () => {
       if (!ctx) ctx = toolContext($app, token, nowMs);
       return ctx;

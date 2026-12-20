@@ -8,6 +8,7 @@ import {
 import {
   api,
   createOnboardedUser,
+  externalBaseUrl,
   seedFoods,
   signInContext,
   waitForSyncReady,
@@ -170,11 +171,16 @@ test.describe('Vorlagen', () => {
     await openApp(page, user);
     const today = await browserToday(page);
 
-    // the page has Vorlagen and own foods, no recipes any more (ADR-0086)
-    await expect(page.getByRole('heading', { level: 1, name: 'Vorlagen' })).toBeVisible();
-    await expect(page.getByRole('tab')).toHaveText(['Vorlagen', 'Lebensmittel']);
+    // the page has Vorlagen and own foods, no own recipes any more (ADR-0086); recipes come
+    // from Mealie (the e2e server has a mock Mealie, ADR-0088)
+    // a container under test (E2E_BASE_URL) has no Mealie configured
+    await expect(page.getByRole('tab')).toHaveText(
+      externalBaseUrl
+        ? ['Vorlagen', 'Lebensmittel']
+        : ['Vorlagen', 'Lebensmittel', 'Rezepte (Mealie)'],
+    );
     await expect(page.getByText('Noch keine Vorlagen')).toBeVisible();
-    await expect(page.getByText(/Rezept/)).toHaveCount(0);
+    await expect(page.getByRole('tabpanel').getByText(/Rezept/)).toHaveCount(0);
 
     // --- two entries today, then save both as a Vorlage
     const entry = (name: string, kcal: number, protein_g: number) =>

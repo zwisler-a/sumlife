@@ -218,6 +218,11 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | `PUSHY_URL` | empty | Base URL of a [Pushy](https://github.com/zwisler-a/pushy) server, e.g. `http://pushy:3000` on an internal Docker network. Set → users can opt in to reminders over Pushy (Einstellungen → Erinnerungen); empty → the Pushy channel is off. Plain http is allowed (admin-set; no auth header is sent). See "Pushy". |
 | `PUSH_ALLOW_HTTP` | unset | `1` accepts plain-http push endpoints on any host (tests with a mock push service only). Unset, only the browser push services' hosts are accepted (ADR-0043). |
 | `MCP_RATE_LIMIT_PER_MINUTE` | `120` | MCP requests per access token and minute (KI-Zugang, ADR-0087). |
+| `MEALIE_URL` | empty | Base URL of the owner's [Mealie](https://mealie.io) as the **server** reaches it, e.g. `http://mealie:9000` on the shared Docker network. Set → Vorlagen gets the tab „Rezepte (Mealie)“ and the MCP recipe tools; empty → the feature is off and hidden. See "Mealie". |
+| `MEALIE_API_TOKEN` | empty | Mealie API token (Mealie → Benutzerprofil → API-Tokens), sent as `Authorization: Bearer …`. Sumlife only reads. |
+| `MEALIE_PUBLIC_URL` | empty | https URL users open Mealie with, e.g. `https://mealie.example.org`; shows „In Mealie öffnen“ in the recipe dialog. Empty → no link. |
+| `MEALIE_GROUP_SLUG` | from Mealie | Group slug for the „In Mealie öffnen“ link (`/g/<slug>/r/<recipe>`); default: read once from `GET /api/groups/self`. |
+| `MEALIE_RATE_LIMIT_PER_MINUTE` | `240` | Mealie requests (list, recipe, image) per user and minute. AI estimates also count against `AI_RATE_LIMIT_PER_MINUTE`. |
 | `MCP_ALLOWED_ORIGINS` | empty | Extra browser origins (comma-separated) allowed to call `/api/sumlife/mcp`. Requests without `Origin` (agents) always pass; the Application URL and the request's own host are always allowed. |
 | `AI_RATE_LIMIT_PER_MINUTE` | `10` | AI requests (photo/label/text) per user and minute; protects the Gemini free tier. |
 | `GEMINI_API_BASE` | Google endpoint | Override the Gemini REST base URL (proxies, tests). |
@@ -289,7 +294,8 @@ Hermes Agent can read the diary and — with write permission — log food and w
 - Tools: read `get_profile`, `get_day`, `get_summary`, `list_entries`, `search_foods`,
   `list_templates`, `get_weights`, `get_activity`; write `log_entries`, `log_template`,
   `update_entry`, `delete_entries` (soft delete), `log_weight`. Written entries sync to all devices
-  like entries from the app.
+  like entries from the app. With Mealie configured also `search_recipes`, `get_recipe` (read) and
+  `log_recipe` (write), see "Mealie".
 - Limits: 120 requests per token and minute (`MCP_RATE_LIMIT_PER_MINUTE`) and 300 per IP and
   minute (PocketBase rate-limit rule `/api/sumlife/mcp`); ranges up to 92 days (weights 366).
 
@@ -314,6 +320,45 @@ npx -y @modelcontextprotocol/inspector --cli https://<host>/api/sumlife/mcp --tr
 Troubleshooting: `401` = token missing, mistyped or revoked; `403` = request came from a browser
 page on another origin; `429` = rate limit (see `Retry-After`). Behind a reverse proxy the path
 `/api/sumlife/mcp` must be passed through like the rest of `/api`.
+
+## Mealie
+
+Recipes live in the owner's [Mealie](https://mealie.io) (v3); Sumlife reads them, it never writes
+to Mealie (ADR-0088). Users search Mealie recipes on Vorlagen → „Rezepte (Mealie)“ (or + → Suche →
+„Rezept aus Mealie eintragen“), open one, set how many portions the recipe makes and how many they
+ate, and log it. The entry is a normal diary entry (unit Portion, input method „Rezept“) with the
+nutrients of the eaten portions.
+
+1. **API token:** in Mealie open Benutzerprofil (user menu) → API-Tokens → name e.g. `sumlife`
+   → „Erstellen“ and copy the token (it is shown once). A normal user's token is enough; Sumlife
+   sends only `GET` requests.
+2. **Network:** the server must reach Mealie directly — a public URL behind Authelia does not work.
+   Put both containers on a shared Docker network (here `proxy`) and use the internal URL:
+
+   ```env
+   MEALIE_URL=http://mealie:9000
+   MEALIE_API_TOKEN=<token from step 1>
+   MEALIE_PUBLIC_URL=https://mealie.example.org   # optional: „In Mealie öffnen“
+   ```
+
+   Restart. `GET /api/sumlife/mealie/config` (signed in) now answers `{"enabled": true}`; the
+   app shows the tab on its next start.
+3. **Images** are proxied by Sumlife (`/api/sumlife/mealie/images/<recipe id>?size=tiny|min`,
+   max 2 MB, only Mealie's recipe image paths, cached by the browser for a day).
+4. **Servings:** Mealie's servings number, else the number in the yield text („2 Portionen“),
+   else 1; users can change it in the dialog.
+5. **Nutrients:** from Mealie's nutrition fields when they are filled in (per serving; sodium in
+   mg). Otherwise the configured AI (`AI_PROVIDER`) estimates the whole recipe from its ingredient
+   list once per recipe version; the result is stored in the server-only collection
+   `mealie_estimates` (recipe id + Mealie `updatedAt`) and shown as „geschätzt (KI)“. Editing the
+   recipe in Mealie triggers a new estimate on the next open; to force one, delete the record in
+   the PocketBase dashboard. The first open of a recipe without nutrition takes as long as an AI
+   text request.
+
+Troubleshooting: „Mealie ist gerade nicht erreichbar“ = `MEALIE_URL` wrong or Mealie down (logs:
+"Mealie request failed"); „Mealie hat den Zugriff abgelehnt“ = token missing/revoked; „Die
+Nährwerte konnten nicht geschätzt werden“ = AI provider problem (see AI settings), the recipe can
+be retried. Mealie being down affects only the recipe tab.
 
 ## Android app (APK)
 

@@ -22,3 +22,4 @@ export * from './dayType';
 export * from './weightCsv';
 export * from './share';
 export * from './mcp';
+export * from './mealie';

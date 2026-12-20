@@ -9,24 +9,39 @@ import { byName } from './actions';
 import { templatesTabPath, type TemplatesTab } from './paths';
 import { LogTemplateDialog } from './LogTemplateDialog';
 import { useNumbersVisible } from '../numbers/useNumbersVisible';
+import {
+  MealieRecipeDialog,
+  MealieRecipesPanel,
+  useMealieEnabled,
+  type MealieRecipeRef,
+} from '../mealie';
 
-const TABS: readonly { id: TemplatesTab; label: () => string }[] = [
+const TABS: readonly { id: TemplatesTab; label: () => string; mealie?: boolean }[] = [
   { id: 'vorlagen', label: () => t('templates.tabs.templates') },
   { id: 'lebensmittel', label: () => t('templates.tabs.foods') },
+  // only when the server has Mealie set up (ADR-0088)
+  { id: 'rezepte', label: () => t('mealie.tab'), mealie: true },
 ];
 
 const linkButton =
   'inline-flex min-h-tap items-center justify-center rounded-xl bg-primary px-4 font-medium text-primary-fg hover:opacity-90';
 
-/** Vorlagen: saved food sets and own foods (DB-3, DB-5). */
+/** Vorlagen: saved food sets, own foods (DB-3, DB-5) and recipes from Mealie (ADR-0088). */
 export default function TemplatesPage() {
   const [params, setParams] = useSearchParams();
-  const tab: TemplatesTab = params.get('tab') === 'lebensmittel' ? 'lebensmittel' : 'vorlagen';
+  const mealie = useMealieEnabled();
+  const requested = params.get('tab');
+  const tab: TemplatesTab =
+    requested === 'lebensmittel'
+      ? 'lebensmittel'
+      : requested === 'rezepte' && mealie
+        ? 'rezepte'
+        : 'vorlagen';
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">{t('templates.title')}</h1>
       <div role="tablist" aria-label={t('templates.tabsLabel')} className="flex flex-wrap gap-1">
-        {TABS.map(({ id, label }) => (
+        {TABS.filter((x) => !x.mealie || mealie).map(({ id, label }) => (
           <button
             key={id}
             type="button"
@@ -47,8 +62,19 @@ export default function TemplatesPage() {
       <div role="tabpanel" id={`templates-panel-${tab}`} aria-labelledby={`templates-tab-${tab}`}>
         {tab === 'vorlagen' && <TemplateList />}
         {tab === 'lebensmittel' && <OwnFoodList />}
+        {tab === 'rezepte' && <MealieRecipes />}
       </div>
     </div>
+  );
+}
+
+function MealieRecipes() {
+  const [open, setOpen] = useState<MealieRecipeRef | null>(null);
+  return (
+    <>
+      <MealieRecipesPanel onOpen={(r) => setOpen({ slug: r.slug, name: r.name })} />
+      <MealieRecipeDialog recipe={open} onClose={() => setOpen(null)} />
+    </>
   );
 }
 

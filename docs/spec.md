@@ -13,7 +13,7 @@ A private, installable web app (PWA) for logging food in under 10 seconds per it
 - Private by default: data lives on the user's devices and a self-hosted server; only Gemini and Open Food Facts are called externally.
 - Run at €0/month (existing VPS, Gemini free tier).
 
-**Non-goals:** monetisation, native app-store apps, medical advice, social features, exercise tracking beyond importing data, meal categories (Frühstück/Mittagessen/…), water tracking (owner decision, ADR-0070), recipes (kept in Mealie, ADR-0086).
+**Non-goals:** monetisation, native app-store apps, medical advice, social features, exercise tracking beyond importing data, meal categories (Frühstück/Mittagessen/…), water tracking (owner decision, ADR-0070), recipes (kept in Mealie, ADR-0086; Sumlife reads and logs them from Mealie, ADR-0088).
 
 ## Users
 

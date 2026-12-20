@@ -403,6 +403,11 @@ const ROUTES: { method: string; path: string; body?: unknown; public?: boolean }
   // GET/DELETE on the MCP endpoint only answer 405 (no stream, no sessions)
   { method: 'GET', path: '/api/sumlife/mcp', public: true },
   { method: 'DELETE', path: '/api/sumlife/mcp', public: true },
+  // Mealie recipes (ADR-0088), read-only proxy
+  { method: 'GET', path: '/api/sumlife/mealie/config' },
+  { method: 'GET', path: '/api/sumlife/mealie/recipes?q=curry' },
+  { method: 'GET', path: '/api/sumlife/mealie/recipes/unbekannt' },
+  { method: 'GET', path: '/api/sumlife/mealie/images/aaaaaaaaaaaaaaa?size=min' },
   // public
   { method: 'POST', path: '/api/sumlife/register', body: {}, public: true },
   { method: 'GET', path: '/api/sumlife/share/unbekannt', public: true },

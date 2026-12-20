@@ -1589,3 +1589,40 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     TypeScript SDK client against a local PocketBase.
 - Known gaps: no OAuth (clients that insist on OAuth discovery need the header option); no
   marker that an entry came from an agent; profile/targets/own foods/templates are read-only.
+
+## Post-build change — recipes from Mealie (ADR-0088)
+- Status: done
+- Summary:
+  - Read-only Mealie proxy (`server/pb_hooks/mealie.pb.js`, `lib/mealie.js`): env `MEALIE_URL`
+    (unset → off and hidden), `MEALIE_API_TOKEN`, optional `MEALIE_PUBLIC_URL`,
+    `MEALIE_GROUP_SLUG`, `MEALIE_RATE_LIMIT_PER_MINUTE` (240/user). Routes (signed in):
+    `GET /api/sumlife/mealie/config`, `…/recipes?q=&page=&per_page=`, `…/recipes/{slug}?servings=`,
+    `…/images/{id}?size=tiny|min|original` (UUID + fixed sizes only, ≤ 2 MB, content type checked
+    against the bytes, `private, max-age=86400`). Only GETs to Mealie, 8 s timeout, German errors.
+  - Servings: `recipeServings` → `recipeYieldQuantity` → number in `recipeYield` (a number before
+    „Portion/Person“ wins) → 1; user override. Nutrients: Mealie's nutrition (German/English
+    strings, kJ, mg, sodium → salt) or an AI estimate of the ingredient list via the text-logging
+    path (`gemini.js` `aiDeps`, Gemini or Hermes), summed to a recipe total and cached in the new
+    server-only collection `mealie_estimates` (migration `1797500000_mealie_estimates.js`, unique
+    recipe id + `updatedAt`; mock estimates not reused by a real provider).
+  - Web (`apps/web/src/features/mealie`, strings `i18n/de/mealie.ts`): Vorlagen tab „Rezepte
+    (Mealie)“ (only when configured) with search, thumbnails, dialog (image, ingredients, „Ergibt
+    Portionen“, „Gegessene Portionen“, date/time, source „Nährwerte aus Mealie“ / „geschätzt (KI)“,
+    „In Mealie öffnen“), logging locally via `portionEntry` (`mealieRecipeEntry` in
+    `packages/shared/src/mealie.ts`, unit Portion, input method `recipe`, undo). Add sheet: Suche →
+    „Rezept aus Mealie eintragen“ (tab row unchanged).
+  - MCP: `search_recipes`, `get_recipe` (read), `log_recipe` (write), listed only with Mealie.
+  - Tests: `server/tests/mealie.test.ts` (settings, number/yield/nutrition parsing, requests vs a
+    fake Mealie, cache keyed by updatedAt, image path/size/type checks, handlers + rate limit),
+    MCP tools in `server/tests/mcp.test.ts`, `packages/shared/src/mealie.test.ts`,
+    `apps/web/src/features/mealie/mealie.test.tsx`, `e2e/mealie.spec.ts` against the mock Mealie
+    (`e2e/scripts/mock-mealie.mjs`, port base + 4, started by `start-pocketbase.mjs`; asserts it
+    only received GETs). `templates.spec`/`mcp.spec`/`full-security.spec` updated for the tab, the
+    new tools and the routes.
+  - Live check (dev container, local PocketBase → real Mealie, Hermes): list of 9 recipes 128 ms;
+    „Bún chay“ (yield „2 Portionen“, nutrition empty, 18 ingredients) first open 29.2 s incl. the
+    Hermes estimate → 1972 kcal total, 986 kcal / 44.9 g protein per portion; second open 84 ms
+    from the cache; image proxied (78 KB webp).
+- Known gaps: the chat assistant has no recipe tools (MCP agents do); entries keep no link back to
+  the Mealie recipe (no reference field on `log_entries`); recipes need a connection; AI estimates
+  are approximate (filling in nutrition in Mealie wins automatically).

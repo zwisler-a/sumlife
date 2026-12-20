@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateVapidKeys } from '../../scripts/vapid.mjs';
 import { startMockPushy } from './mock-pushy.mjs';
+import { startMockMealie } from './mock-mealie.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const serverDir = join(root, 'server');
@@ -60,6 +61,17 @@ let mockPushy = null;
 if (!env.PUSHY_URL) {
   mockPushy = await startMockPushy(port + 3);
   env.PUSHY_URL = mockPushy.url;
+}
+// Mealie recipes (ADR-0088): a local mock Mealie on SUMLIFE_PORT_BASE + 4
+// (e2e/scripts/mock-mealie.mjs) unless MEALIE_URL is given or E2E_MEALIE=off (isolated
+// PocketBases of single specs: their base + 4 may be another isolated instance's port). Tests read
+// what it received from GET /__requests (Sumlife must only send GETs).
+let mockMealie = null;
+if (!env.MEALIE_URL && process.env.E2E_MEALIE !== 'off') {
+  mockMealie = await startMockMealie(port + 4);
+  env.MEALIE_URL = mockMealie.url;
+  env.MEALIE_API_TOKEN = mockMealie.token;
+  env.MEALIE_PUBLIC_URL = 'https://mealie.e2e.invalid';
 }
 const quiet = process.env.E2E_PB_LOG === '1' ? 'inherit' : 'ignore';
 
@@ -119,5 +131,6 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => s
 child.on('exit', (code) => {
   cleanup();
   void mockPushy?.close();
+  void mockMealie?.close();
   process.exit(stopping ? 0 : (code ?? 1));
 });

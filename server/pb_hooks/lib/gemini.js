@@ -1303,7 +1303,6 @@ function handleAiRequest(e, kind) {
   const config = require(`${__hooks}/lib/config.js`);
   const settings = config.aiSettings();
   const mock = settings.mock;
-  const hermes = settings.provider === 'hermes' ? require(`${__hooks}/lib/hermes.js`) : null;
   if (settings.invalidProvider) {
     $app.logger().warn('Unknown AI_PROVIDER, using gemini', 'value', settings.invalidProvider);
   }
@@ -1333,48 +1332,10 @@ function handleAiRequest(e, kind) {
           fingerprint: fingerprint(input.bytes),
         };
 
-  let deps;
-  if (mock) {
-    const scenario = e.request.header.get('X-Sumlife-Mock-Scenario');
-    const fixtureName = e.request.header.get('X-Sumlife-Mock-Fixture');
-    const fixtures = loadFixturesFromDisk(config.aiFixturesDir());
-    const mockSend = createMockSend(kind, request, fixtures, scenario, fixtureName);
-    deps = {
-      apiKey: '',
-      // with hermes the same fixtures come back in chat-completion format
-      send: hermes ? hermes.createHermesMockSend(mockSend) : mockSend,
-      transport: hermes ? hermes.HERMES_TRANSPORT : undefined,
-      sleep: function () {},
-      retryBaseMs: 0,
-    };
-  } else if (hermes) {
-    deps = {
-      transport: hermes.HERMES_TRANSPORT,
-      apiKey: settings.apiKey,
-      apiUrl: settings.apiUrl,
-      model: settings.model,
-      timeoutSeconds: settings.timeoutSeconds,
-      send: function (req) {
-        return $http.send(req);
-      },
-      sleep: function (ms) {
-        sleep(ms);
-      },
-    };
-  } else {
-    deps = {
-      apiKey: $os.getenv('GEMINI_API_KEY'),
-      model: $os.getenv('GEMINI_MODEL') || DEFAULT_MODEL,
-      thinkingLevel: $os.getenv('GEMINI_THINKING_LEVEL') || DEFAULT_THINKING_LEVEL,
-      apiBase: $os.getenv('GEMINI_API_BASE') || DEFAULT_API_BASE,
-      send: function (req) {
-        return $http.send(req);
-      },
-      sleep: function (ms) {
-        sleep(ms);
-      },
-    };
-  }
+  const deps = aiDeps(settings, kind, request, {
+    scenario: e.request.header.get('X-Sumlife-Mock-Scenario'),
+    fixtureName: e.request.header.get('X-Sumlife-Mock-Fixture'),
+  });
 
   const started = Date.now();
   const result = runGemini(kind, request, deps);
@@ -1417,9 +1378,62 @@ function handleAiRequest(e, kind) {
   return e.json(200, result.value);
 }
 
+/**
+ * runGemini deps for the configured provider (JSVM only): mock fixtures, Hermes or Gemini.
+ * `mockOptions` ({ scenario, fixtureName }) only matter in mock mode. Also used by the Mealie
+ * nutrient estimate (lib/mealie.js), which runs the text path without an HTTP request of its own.
+ */
+function aiDeps(settings, kind, request, mockOptions) {
+  const config = require(`${__hooks}/lib/config.js`);
+  const hermes = settings.provider === 'hermes' ? require(`${__hooks}/lib/hermes.js`) : null;
+  const opts = mockOptions || {};
+  let deps;
+  if (settings.mock) {
+    const fixtures = loadFixturesFromDisk(config.aiFixturesDir());
+    const mockSend = createMockSend(kind, request, fixtures, opts.scenario, opts.fixtureName);
+    deps = {
+      apiKey: '',
+      // with hermes the same fixtures come back in chat-completion format
+      send: hermes ? hermes.createHermesMockSend(mockSend) : mockSend,
+      transport: hermes ? hermes.HERMES_TRANSPORT : undefined,
+      sleep: function () {},
+      retryBaseMs: 0,
+    };
+  } else if (hermes) {
+    deps = {
+      transport: hermes.HERMES_TRANSPORT,
+      apiKey: settings.apiKey,
+      apiUrl: settings.apiUrl,
+      model: settings.model,
+      timeoutSeconds: settings.timeoutSeconds,
+      send: function (req) {
+        return $http.send(req);
+      },
+      sleep: function (ms) {
+        sleep(ms);
+      },
+    };
+  } else {
+    deps = {
+      apiKey: $os.getenv('GEMINI_API_KEY'),
+      model: $os.getenv('GEMINI_MODEL') || DEFAULT_MODEL,
+      thinkingLevel: $os.getenv('GEMINI_THINKING_LEVEL') || DEFAULT_THINKING_LEVEL,
+      apiBase: $os.getenv('GEMINI_API_BASE') || DEFAULT_API_BASE,
+      send: function (req) {
+        return $http.send(req);
+      },
+      sleep: function (ms) {
+        sleep(ms);
+      },
+    };
+  }
+  return deps;
+}
+
 module.exports = {
   BODY_LIMIT_BYTES,
   handleAiRequest,
+  aiDeps,
   matchCatalog,
   MAX_IMAGE_EDGE_PX,
   MAX_IMAGE_BYTES,

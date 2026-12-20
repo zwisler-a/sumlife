@@ -10,6 +10,7 @@ import {
   aiFoodFields,
   buildAiEntry,
   buildFoodEntry,
+  portionEntry,
   completeEnergy,
   emptyNutrients,
   entriesFromTemplate,
@@ -22,12 +23,18 @@ import {
   type NutrientSet,
 } from '@sumlife/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fakeEstimate, fakeMealie, mealie, memoryCache, settingsFor } from './mealie-support';
 
 const require = createRequire(import.meta.url);
 const hooksDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../pb_hooks');
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-type Session = { scope: string; context: () => Ctx; log?: (tool: string, err: unknown) => void };
+type Session = {
+  scope: string;
+  context: () => Ctx;
+  log?: (tool: string, err: unknown) => void;
+  features?: Record<string, boolean>;
+};
 type McpLib = {
   PROTOCOL_VERSIONS: string[];
   LATEST_PROTOCOL_VERSION: string;
@@ -1125,5 +1132,159 @@ describe('read tools', () => {
       callTool(world, 'get_weights', { from_date: '2025-01-01', to_date: TODAY }).isError,
     ).toBe(true);
     expect(callTool(world, 'get_weights').value.measurements).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------- Mealie recipes (ADR-0088)
+
+describe('Mealie tools', () => {
+  /** A world whose context reaches a fake Mealie through the real lib/mealie.js flow. */
+  function mealieWorld(scope: 'read' | 'write' = 'write', enabled = true) {
+    const world = makeWorld(scope);
+    const fake = fakeMealie();
+    const ai = fakeEstimate();
+    const settings = settingsFor(enabled ? {} : { MEALIE_URL: '' });
+    (world.ctx as Json).mealie = mealie.mcpAdapterFor(settings, () => ({
+      send: fake.send,
+      estimate: ai.estimate,
+      cache: memoryCache(),
+    }));
+    const s: Session = {
+      scope,
+      context: () => world.ctx,
+      features: { mealie: settings.enabled },
+    };
+    const call = (name: string, args: Json = {}) => {
+      const res = mcp.handleMessage(
+        { jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name, arguments: args } },
+        s,
+      )!;
+      expect(res.error).toBeUndefined();
+      return {
+        isError: res.result.isError === true,
+        value: res.result.structuredContent as Json,
+      };
+    };
+    const list = () =>
+      (
+        mcp.handleMessage({ jsonrpc: '2.0', id: nextId++, method: 'tools/list' }, s)!.result
+          .tools as Json[]
+      ).map((t) => t.name);
+    return { world, fake, ai, call, list };
+  }
+
+  it('lists the recipe tools only when Mealie is configured (log_recipe needs write)', () => {
+    expect(mealieWorld('read').list()).toEqual(
+      expect.arrayContaining(['search_recipes', 'get_recipe']),
+    );
+    expect(mealieWorld('read').list()).not.toContain('log_recipe');
+    expect(mealieWorld('write').list().slice(-3)).toEqual([
+      'search_recipes',
+      'get_recipe',
+      'log_recipe',
+    ]);
+    const off = mealieWorld('write', false);
+    expect(off.list().some((n) => n.includes('recipe'))).toBe(false);
+    expect(off.call('search_recipes', { query: 'x' })).toEqual({
+      isError: true,
+      value: { error: 'Mealie ist auf diesem Server nicht eingerichtet.' },
+    });
+  });
+
+  it('search_recipes and get_recipe read Mealie', () => {
+    const m = mealieWorld('read');
+    const found = m.call('search_recipes', { query: 'curry', limit: 5 });
+    expect(found).toEqual({
+      isError: false,
+      value: {
+        total: 1,
+        page: 1,
+        total_pages: 1,
+        recipes: [
+          {
+            slug: 'linsen-curry',
+            name: 'Linsen-Curry',
+            description: '',
+            servings: 4,
+            yield: '',
+            total_time: '',
+          },
+        ],
+      },
+    });
+    expect(m.fake.sent.at(-1)!.url).toContain('perPage=5');
+    const r = m.call('get_recipe', { slug: 'airfryer-bruschetta' });
+    expect(r.value).toMatchObject({
+      name: 'Airfryer-Bruschetta',
+      servings: 2,
+      servings_source: 'yield',
+      nutrition_source: 'estimate',
+      nutrients_per_serving: { kcal: 238 },
+    });
+    expect(m.call('get_recipe', { slug: 'gibt-es-nicht' })).toEqual({
+      isError: true,
+      value: { error: 'Dieses Rezept gibt es in Mealie nicht (mehr).' },
+    });
+    expect(m.call('search_recipes', { limit: 500 }).isError).toBe(true);
+    expect(m.world.writes).toEqual([]);
+    expect(m.fake.sent.every((req) => req.method === 'GET')).toBe(true);
+  });
+
+  it('log_recipe writes the entry portionEntry would build in the app', () => {
+    const m = mealieWorld();
+    const r = m.call('log_recipe', {
+      slug: 'linsen-curry',
+      portions: 1.5,
+      date: '2026-12-06',
+      time: '19:30',
+    });
+    expect(r.isError).toBe(false);
+    expect(r.value).toMatchObject({
+      status: 'gespeichert',
+      date: '2026-12-06',
+      time: '19:30',
+      recipe: { slug: 'linsen-curry', servings: 4, nutrition_source: 'mealie' },
+    });
+    const saved = [...m.world.tables.log_entries!.values()];
+    expect(saved).toHaveLength(1);
+    const perServing = mealie.nutritionFromMealie(
+      fakeMealie().recipes.find((x) => x.slug === 'linsen-curry')!.nutrition,
+    ) as NutrientSet;
+    const expected = portionEntry(
+      { name: 'Linsen-Curry', nutrients_per_serving: perServing },
+      1.5,
+      {
+        date: '2026-12-06',
+        logged_at: Date.parse('2026-12-06T18:30:00Z'),
+      },
+    );
+    expect(saved[0]).toMatchObject({ ...expected, owner: USER, deleted: false, modified_at: NOW });
+    expect(saved[0]).toMatchObject({ unit: 'serving', quantity: 1.5, input_method: 'recipe' });
+    expect(saved[0]!.nutrients.kcal).toBe(675);
+    expect(logEntrySchema.parse(saved[0])).toBeTruthy();
+    expect(r.value.total.kcal).toBe(675);
+
+    // servings override: 2 servings from the pot → per serving doubles
+    const big = m.call('log_recipe', { slug: 'linsen-curry', servings: 2 });
+    expect(big.value.entries[0]).toMatchObject({ date: TODAY, time: '12:34', quantity: 1 });
+    expect(big.value.total.kcal).toBe(900);
+    // estimated recipe
+    expect(m.call('log_recipe', { slug: 'airfryer-bruschetta' }).value.total.kcal).toBe(238);
+  });
+
+  it('log_recipe refuses read tokens, bad portions and recipes without nutrients', () => {
+    const read = mealieWorld('read');
+    expect(read.call('log_recipe', { slug: 'linsen-curry' }).isError).toBe(true);
+    expect(read.world.writes).toEqual([]);
+    const m = mealieWorld();
+    expect(m.call('log_recipe', { slug: 'linsen-curry', portions: 0 }).isError).toBe(true);
+    expect(m.call('log_recipe', { slug: 'linsen-curry', portions: 21 }).isError).toBe(true);
+    expect(m.call('log_recipe', { slug: 'linsen-curry', date: '2020-01-01' }).isError).toBe(true);
+    m.fake.recipes[0]!.recipeIngredient = [];
+    expect(m.call('log_recipe', { slug: 'airfryer-bruschetta' })).toEqual({
+      isError: true,
+      value: { error: mealie.ESTIMATE_ERRORS.no_ingredients },
+    });
+    expect(m.world.writes).toEqual([]);
   });
 });

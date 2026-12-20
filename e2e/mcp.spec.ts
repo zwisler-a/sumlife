@@ -7,6 +7,7 @@ import {
   api,
   appUrl,
   createOnboardedUser,
+  externalBaseUrl,
   pocketbaseUrl,
   signIn,
   waitForSyncReady,
@@ -82,7 +83,14 @@ test.describe('KI-Zugang (MCP)', () => {
     const tools = await mcp(token, 'tools/list');
     const names = (tools.body!.result.tools as { name: string }[]).map((t) => t.name);
     expect(names).toEqual(expect.arrayContaining(['get_day', 'search_foods', 'log_entries']));
-    expect(names.some((n) => n.includes('recipe'))).toBe(false);
+    // Sumlife's own recipe tools are gone (ADR-0086); recipes come from Mealie (ADR-0088)
+    for (const old of ['list_recipes', 'propose_recipe', 'propose_recipe_portion']) {
+      expect(names).not.toContain(old);
+    }
+    // listed because the e2e server has a mock Mealie (a container under test has none)
+    if (!externalBaseUrl) {
+      expect(names).toEqual(expect.arrayContaining(['search_recipes', 'get_recipe', 'log_recipe']));
+    }
 
     // Heute is open while the agent writes: the entry arrives through sync
     await page.goto('/');
