@@ -378,6 +378,8 @@ const ROUTES: { method: string; path: string; body?: unknown; public?: boolean }
   { method: 'POST', path: '/api/sumlife/push/subscribe', body: {} },
   { method: 'POST', path: '/api/sumlife/push/unsubscribe', body: { endpoint: 'https://x/y' } },
   { method: 'POST', path: '/api/sumlife/push/test', body: {} },
+  { method: 'GET', path: '/api/sumlife/push/pushy' },
+  { method: 'POST', path: '/api/sumlife/push/pushy', body: { enabled: false } },
   {
     method: 'POST',
     path: '/api/sumlife/share-links',

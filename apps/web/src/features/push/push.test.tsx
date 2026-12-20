@@ -52,6 +52,9 @@ vi.mock('../../api/sumlife', async (importOriginal) => {
     savePushSubscription: vi.fn(),
     deletePushSubscription: vi.fn(),
     sendTestPush: vi.fn(),
+    // Pushy card (PushyCard.tsx, tested in pushy.test.tsx): unavailable here
+    fetchPushySettings: vi.fn(() => Promise.reject(new Error('offline'))),
+    savePushySettings: vi.fn(),
   };
 });
 

@@ -15,6 +15,7 @@ import {
   updateReminder,
 } from './reminders';
 import { usePushDevice, type PushDeviceStatus, type PushOutcome } from './usePushDevice';
+import { PushyCard } from './PushyCard';
 
 const STATUS_TEXT: Record<Exclude<PushDeviceStatus, 'loading'>, MessageKey> = {
   on: 'push.device.on',
@@ -37,7 +38,7 @@ const OUTCOME_TEXT: Record<PushOutcome, { key: MessageKey; ok: boolean }> = {
 };
 
 function DeviceCard() {
-  const { status, busy, run } = usePushDevice();
+  const { status, busy, run, pushy } = usePushDevice();
   const toast = useToast();
 
   const act = async (action: 'enable' | 'disable' | 'test') => {
@@ -59,7 +60,9 @@ function DeviceCard() {
             data-testid="push-status"
             data-status={status}
           >
-            {t(STATUS_TEXT[status])}
+            {status === 'not-configured' && pushy
+              ? t('pushy.deviceNotConfigured')
+              : t(STATUS_TEXT[status])}
           </p>
         )}
         {(status === 'off' || status === 'denied') && (
@@ -273,6 +276,7 @@ export default function RemindersPage() {
       </div>
       <h1 className="text-2xl font-bold">{t('push.title')}</h1>
       <DeviceCard />
+      <PushyCard />
       <IosNote highlight={platform.ios && !platform.standalone} />
       <RemindersCard />
       <Card title={t('push.weekly.title')}>

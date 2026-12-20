@@ -46,6 +46,10 @@ import {
   type PushConfigResponse,
   type PushSubscribeRequest,
   type PushTestResponse,
+  pushySettingsRequestSchema,
+  pushySettingsSchema,
+  type PushySettings,
+  type PushySettingsRequest,
 } from '@sumlife/shared';
 import {
   recipeUrlImportRequestSchema,
@@ -251,7 +255,7 @@ export function sendChat(request: ChatRequest, signal?: AbortSignal): Promise<Ch
 
 // ---------------------------------------------------------------- push (T13)
 
-/** GET /api/sumlife/push/config — `{ enabled, public_key }` (VAPID public key). */
+/** GET /api/sumlife/push/config — `{ enabled, public_key, pushy }` (VAPID public key). */
 export function fetchPushConfig(): Promise<PushConfigResponse> {
   return sumlifeRequest(apiPaths.pushConfig, pushConfigResponseSchema, { method: 'GET' });
 }
@@ -268,9 +272,20 @@ export async function deletePushSubscription(endpoint: string): Promise<void> {
   await pb.send(`${API_PREFIX}${apiPaths.pushUnsubscribe}`, { method: 'POST', body });
 }
 
-/** POST /api/sumlife/push/test — test notification to all own devices. */
+/** POST /api/sumlife/push/test — test notification to all own devices and the Pushy topic. */
 export function sendTestPush(): Promise<PushTestResponse> {
   return sumlifeRequest(apiPaths.pushTest, pushTestResponseSchema, { method: 'POST' });
+}
+
+/** GET /api/sumlife/push/pushy — own Pushy settings (availability, opt-in, topic). */
+export function fetchPushySettings(): Promise<PushySettings> {
+  return sumlifeRequest(apiPaths.pushy, pushySettingsSchema, { method: 'GET' });
+}
+
+/** POST /api/sumlife/push/pushy — saves the Pushy opt-in, topic and this device's time zone. */
+export function savePushySettings(body: PushySettingsRequest): Promise<PushySettings> {
+  const parsed = pushySettingsRequestSchema.parse(body);
+  return sumlifeRequest(apiPaths.pushy, pushySettingsSchema, { method: 'POST', body: parsed });
 }
 
 // ---------------------------------------------------------------- Release 3 (T16)

@@ -30,6 +30,8 @@ import { share } from './share';
 import { pwa } from './pwa';
 import { titles } from './titles';
 import { chat } from './chat';
+import { sso } from './sso';
+import { pushy } from './pushy';
 
 export const de = {
   common,
@@ -63,6 +65,8 @@ export const de = {
   pwa,
   titles,
   chat,
+  sso,
+  pushy,
 } as const;
 
 export type Messages = typeof de;

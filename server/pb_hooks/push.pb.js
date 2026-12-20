@@ -8,12 +8,20 @@
 cronAdd('sumlife_push', '* * * * *', () => {
   const push = require(`${__hooks}/lib/push.js`);
   const report = push.runSchedule($app, Date.now());
-  if (report.sent.length || report.failed.length || report.removed) {
+  const pushy = report.pushy || { sent: [], failed: [] };
+  if (
+    report.sent.length ||
+    report.failed.length ||
+    report.removed ||
+    pushy.sent.length ||
+    pushy.failed.length
+  ) {
     $app.logger().info('Push schedule run', 'report', JSON.stringify(report));
   }
 });
 
-// GET /api/sumlife/push/config → { enabled, public_key } (VAPID public key for subscribe()).
+// GET /api/sumlife/push/config → { enabled, public_key, pushy } (VAPID public key for subscribe();
+// `pushy`: the Pushy channel is available because PUSHY_URL is set).
 routerAdd(
   'GET',
   '/api/sumlife/push/config',
@@ -23,6 +31,7 @@ routerAdd(
     return e.json(200, {
       enabled: vapid.enabled,
       public_key: vapid.enabled ? vapid.publicKeyB64 : '',
+      pushy: require(`${__hooks}/lib/pushy.js`).pushyConfig().enabled,
     });
   },
   $apis.requireAuth('users'),
@@ -71,7 +80,8 @@ routerAdd(
   $apis.requireAuth('users'),
 );
 
-// POST /api/sumlife/push/test → { sent, failed }: test notification to all own devices.
+// POST /api/sumlife/push/test → { sent, failed, pushy }: test notification to all own devices
+// and, when enabled, to the own Pushy topic (`pushy`: 'sent' | 'failed' | 'off').
 routerAdd(
   'POST',
   '/api/sumlife/push/test',
@@ -84,6 +94,40 @@ routerAdd(
       });
     }
     return e.json(200, result);
+  },
+  $apis.requireAuth('users'),
+);
+
+// GET /api/sumlife/push/pushy → { available, enabled, topic, default_topic, tz }: own Pushy
+// settings.
+routerAdd(
+  'GET',
+  '/api/sumlife/push/pushy',
+  (e) => {
+    const pushy = require(`${__hooks}/lib/pushy.js`);
+    const user = $app.findRecordById('users', e.auth.id);
+    return e.json(200, pushy.userSettings(user));
+  },
+  $apis.requireAuth('users'),
+);
+
+// POST /api/sumlife/push/pushy { enabled, topic?, tz? } → same shape as GET. An empty topic means
+// the default (/sumlife/<name>); tz is the device's time zone (reminder times are local to it).
+routerAdd(
+  'POST',
+  '/api/sumlife/push/pushy',
+  (e) => {
+    const pushy = require(`${__hooks}/lib/pushy.js`);
+    const user = $app.findRecordById('users', e.auth.id);
+    const checked = pushy.validateSettings(e.requestInfo().body, user);
+    if (checked.error) {
+      const message = pushy.ERRORS[checked.error];
+      const data = { code: new ValidationError(checked.error, message) };
+      if (checked.error === 'not_configured') throw new ApiError(503, message, data);
+      throw new BadRequestError(message, data);
+    }
+    pushy.saveSettings($app, user, checked.value);
+    return e.json(200, pushy.userSettings(user));
   },
   $apis.requireAuth('users'),
 );

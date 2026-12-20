@@ -70,10 +70,21 @@ function findInvite(app, code) {
   }
 }
 
+/** The admin with the oldest account (or null); its household takes in auto-joined users. */
+function findOldestAdmin(app) {
+  try {
+    const admins = app.findRecordsByFilter('users', 'role = "admin"', 'created', 1, 0);
+    return admins.length > 0 ? admins[0] : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Creates the user inside a transaction. The very first user becomes admin of a new household;
  * every later user needs a valid, unexpired, unused invite and joins the inviter's household.
- * Returns the created user record.
+ * With `input.autoJoin` (OIDC sign-in with OIDC_AUTO_JOIN, no invite code given) a later user
+ * joins the household of the oldest admin instead. Returns the created user record.
  *
  * Order matters (ADR 0042): once users exist, the invite is checked first, and only then is the
  * email checked and the password hashed. Without a valid invite the answer is the same for known
@@ -91,7 +102,19 @@ function registerUser(app, input) {
     const isFirst = txApp.countRecords('users') === 0;
     let invite = null;
     let householdId = '';
-    if (!isFirst) {
+    if (!isFirst && !input.inviteCode && input.autoJoin) {
+      // SSO auto-join (OIDC_AUTO_JOIN): the identity provider decides who may sign in, so a
+      // new account joins the household of the oldest admin as a member, without an invite.
+      const admin = findOldestAdmin(txApp);
+      householdId = admin ? admin.getString('household') : '';
+      if (!householdId) {
+        return fail(
+          'form',
+          'no_household',
+          'Auf diesem Server gibt es keinen Haushalt zum Beitreten.',
+        );
+      }
+    } else if (!isFirst) {
       if (!input.inviteCode) {
         return fail(
           'invite_code',

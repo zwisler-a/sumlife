@@ -32,6 +32,7 @@ export const apiPaths = {
   pushConfig: '/push/config',
   pushUnsubscribe: '/push/unsubscribe',
   pushTest: '/push/test',
+  pushy: '/push/pushy',
 } as const;
 
 // ---------------------------------------------------------------- ping (T01 example route)
@@ -265,10 +266,14 @@ export const pushSubscribeRequestSchema = z.object({
 });
 export type PushSubscribeRequest = z.infer<typeof pushSubscribeRequestSchema>;
 
-/** GET /push/config — whether the server has VAPID keys, and the public key for subscribe(). */
+/**
+ * GET /push/config — whether the server has VAPID keys, and the public key for subscribe().
+ * `pushy`: the Pushy channel is available (PUSHY_URL set); missing on older servers.
+ */
 export const pushConfigResponseSchema = z.object({
   enabled: z.boolean(),
   public_key: z.string(),
+  pushy: z.boolean().optional(),
 });
 export type PushConfigResponse = z.infer<typeof pushConfigResponseSchema>;
 
@@ -279,8 +284,40 @@ export type PushUnsubscribeRequest = z.infer<typeof pushUnsubscribeRequestSchema
 export const pushTestResponseSchema = z.object({
   sent: z.number().int().nonnegative(),
   failed: z.number().int().nonnegative(),
+  /** Pushy channel result (counted in sent/failed as well); missing on older servers. */
+  pushy: z.enum(['sent', 'failed', 'off']).optional(),
 });
 export type PushTestResponse = z.infer<typeof pushTestResponseSchema>;
+
+// ---------------------------------------------------------------- Pushy channel
+
+/** Pushy topics: leading "/", segments of [A-Za-z0-9_.-], no wildcards, max 255 characters. */
+export const PUSHY_TOPIC_MAX = 255;
+export const PUSHY_TOPIC_PATTERN = /^\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*$/;
+
+export function isValidPushyTopic(topic: string): boolean {
+  return topic.length <= PUSHY_TOPIC_MAX && PUSHY_TOPIC_PATTERN.test(topic);
+}
+
+/** GET/POST /push/pushy — the user's Pushy settings. */
+export const pushySettingsSchema = z.object({
+  /** PUSHY_URL is set on the server. */
+  available: z.boolean(),
+  enabled: z.boolean(),
+  topic: z.string(),
+  default_topic: z.string(),
+  /** Time zone stored with the settings ('' when never saved). */
+  tz: z.string(),
+});
+export type PushySettings = z.infer<typeof pushySettingsSchema>;
+
+/** POST /push/pushy — an empty topic means the default; tz is the device's time zone. */
+export const pushySettingsRequestSchema = z.object({
+  enabled: z.boolean(),
+  topic: z.string().max(PUSHY_TOPIC_MAX),
+  tz: z.string().min(1),
+});
+export type PushySettingsRequest = z.infer<typeof pushySettingsRequestSchema>;
 
 /** Payload of every push message (read by the service worker, apps/web/public/push-sw.js). */
 export const pushPayloadSchema = z.object({
