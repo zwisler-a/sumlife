@@ -39,7 +39,7 @@ export function AddSheetProvider({ children }: { children: ReactNode }) {
   return <AddSheetContext.Provider value={value}>{children}</AddSheetContext.Provider>;
 }
 
-/** Opens the add sheet (Text · Foto · Suche · Zuletzt · Barcode), e.g. for a specific date. */
+/** Opens the add sheet (Text · Foto · Suche · Zuletzt with Vorlagen · Barcode), e.g. for a specific date. */
 export function useAddSheet(): AddSheetContextValue {
   const ctx = useContext(AddSheetContext);
   if (!ctx) throw new Error('useAddSheet must be used inside <AddSheetProvider>');

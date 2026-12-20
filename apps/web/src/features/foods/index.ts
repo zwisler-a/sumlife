@@ -2,6 +2,7 @@
 export { CustomFoodForm, type CustomFoodFormProps } from './CustomFoodForm';
 export {
   CUSTOM_FOOD_NEW_PATH,
+  OWN_FOODS_PATH,
   customFoodEditPath,
   customFoodFormLocation,
   saveCustomFood,

@@ -1,4 +1,5 @@
-// Rezepte aus Mealie (ADR-0088): the Vorlagen tab (only when Mealie is set up), search and list,
+// Rezepte aus Mealie (ADR-0088): the Rezepte page (ADR-0089: only Mealie recipes, a setup hint
+// without Mealie), search and list,
 // the recipe dialog (ingredients, servings editor, source of the nutrients) and logging a
 // portion as a local diary entry built by portionEntry.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,8 +36,11 @@ vi.mock('../profile/useProfile', async (importOriginal) => {
   const actual: Record<string, unknown> = await importOriginal();
   return { ...actual, useProfile: () => undefined };
 });
-const mealieState = vi.hoisted(() => ({ enabled: true }));
-vi.mock('./useMealieConfig', () => ({ useMealieEnabled: () => mealieState.enabled }));
+const mealieState = vi.hoisted(() => ({ enabled: true as boolean | undefined }));
+vi.mock('./useMealieConfig', () => ({
+  useMealieEnabled: () => mealieState.enabled === true,
+  useMealieStatus: () => mealieState.enabled,
+}));
 const api = vi.hoisted(() => ({
   getMealieConfig: vi.fn(),
   searchMealieRecipes: vi.fn(),
@@ -46,7 +50,7 @@ const api = vi.hoisted(() => ({
 vi.mock('./mealieApi', () => api);
 
 // imported after the mocks
-const { default: TemplatesPage } = await import('../templates/TemplatesPage');
+const { default: RecipesPage } = await import('./RecipesPage');
 
 const total = (kcal: number, protein: number): NutrientSet => ({
   ...emptyNutrients(),
@@ -126,39 +130,41 @@ afterEach(async () => {
   await deleteUserDb(USER);
 });
 
-function renderPage(path = '/vorlagen?tab=rezepte') {
+function renderPage(path = '/rezepte') {
   return render(
     <ToastProvider>
       <MemoryRouter initialEntries={[path]}>
-        <TemplatesPage />
+        <RecipesPage />
       </MemoryRouter>
     </ToastProvider>,
   );
 }
 
-describe('Rezepte (Mealie) on the Vorlagen page', () => {
-  it('shows the third tab only when the server has Mealie', async () => {
-    mealieState.enabled = false;
-    const { unmount } = renderPage();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
-      'Vorlagen',
-      'Lebensmittel',
-    ]);
-    // ?tab=rezepte without Mealie falls back to Vorlagen
-    expect(screen.getByRole('tab', { name: 'Vorlagen' })).toHaveAttribute('aria-selected', 'true');
-    expect(api.searchMealieRecipes).not.toHaveBeenCalled();
-    unmount();
-    mealieState.enabled = true;
+describe('Rezepte page (Mealie only, ADR-0089)', () => {
+  it('shows only Mealie recipes: no tabs, no Vorlagen, no own foods', async () => {
     renderPage();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
-      'Vorlagen',
-      'Lebensmittel',
-      'Rezepte (Mealie)',
-    ]);
-    expect(screen.getByRole('tab', { name: 'Rezepte (Mealie)' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Rezepte aus Mealie' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.queryByText(/Vorlage/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Lebensmittel/)).not.toBeInTheDocument();
+  });
+
+  it('explains that recipes come from Mealie when the server has no Mealie', () => {
+    mealieState.enabled = false;
+    renderPage();
+    expect(screen.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeInTheDocument();
+    expect(screen.getByText('Rezepte kommen aus Mealie')).toBeInTheDocument();
+    expect(screen.getByText(/MEALIE_URL/)).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Rezepte aus Mealie' })).not.toBeInTheDocument();
+    expect(api.searchMealieRecipes).not.toHaveBeenCalled();
+  });
+
+  it('waits for the server answer instead of flashing the hint', () => {
+    mealieState.enabled = undefined;
+    renderPage();
+    expect(screen.queryByText('Rezepte kommen aus Mealie')).not.toBeInTheDocument();
+    expect(api.searchMealieRecipes).not.toHaveBeenCalled();
   });
 
   it('lists and searches recipes with their images', async () => {

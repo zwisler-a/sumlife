@@ -1,14 +1,39 @@
 import { Navigate, useLocation } from 'react-router';
+import RecipesPage from '../features/mealie/RecipesPage';
+
+/** Own foods moved to Einstellungen (ADR-0089). */
+const OWN_FOODS = '/einstellungen/lebensmittel';
+const RECIPES = '/rezepte';
+
+function tabOf(search: string) {
+  return new URLSearchParams(search).get('tab');
+}
 
 /**
- * Old /rezepte URLs (bookmarks, notification links) after recipes were removed (ADR-0086): Vorlagen
- * and own foods used to be tabs of that page, so they land on Vorlagen (keeping the
- * Lebensmittel tab); the recipe editor and import pages are gone and land there too.
+ * Old deep links below /rezepte (own recipe editor, import, a recipe id; ADR-0086) land on the
+ * Rezepte page, which now shows the recipes from Mealie (ADR-0089).
  */
 export function LegacyRecipesRedirect() {
-  const { pathname, search } = useLocation();
-  const foodsTab =
-    pathname.replace(/\/+$/, '') === '/rezepte' &&
-    new URLSearchParams(search).get('tab') === 'lebensmittel';
-  return <Navigate to={foodsTab ? '/vorlagen?tab=lebensmittel' : '/vorlagen'} replace />;
+  return <Navigate to={RECIPES} replace />;
+}
+
+/**
+ * The former Vorlagen page (bookmarks, notification links, ADR-0089): its Lebensmittel tab moved
+ * to Einstellungen → Eigene Lebensmittel, everything else (Vorlagen tab, Rezepte tab) lands on
+ * Rezepte. Vorlagen themselves live in the add sheet now.
+ */
+export function LegacyTemplatesRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={tabOf(search) === 'lebensmittel' ? OWN_FOODS : RECIPES} replace />;
+}
+
+/**
+ * `/rezepte`: the Rezepte page. `?tab=…` links from before ADR-0086 (tabs of the old recipes page)
+ * redirect: the Lebensmittel tab to the own foods in Einstellungen, any other tab to plain /rezepte.
+ */
+export function RecipesRoute() {
+  const { search } = useLocation();
+  const tab = tabOf(search);
+  if (tab !== null) return <Navigate to={tab === 'lebensmittel' ? OWN_FOODS : RECIPES} replace />;
+  return <RecipesPage />;
 }

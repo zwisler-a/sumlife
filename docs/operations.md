@@ -84,7 +84,8 @@ database on the next start.
 
 Upgrading past migration `1797300000_remove_recipes` (ADR-0086) deletes all recipes (they live
 in Mealie now). Diary entries logged from a recipe stay with their name, amount and nutrients;
-Vorlagen and own foods are not touched and are found under **Vorlagen** in the bottom nav. Take
+Vorlagen and own foods are not touched (Vorlagen are in the add sheet's Zuletzt tab, own foods under
+Einstellungen → Eigene Lebensmittel, ADR-0089). Take
 a backup first if you want the recipes. Devices that still run the old app version keep syncing
 without errors until they load the new one.
 
@@ -218,7 +219,7 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | `PUSHY_URL` | empty | Base URL of a [Pushy](https://github.com/zwisler-a/pushy) server, e.g. `http://pushy:3000` on an internal Docker network. Set → users can opt in to reminders over Pushy (Einstellungen → Erinnerungen); empty → the Pushy channel is off. Plain http is allowed (admin-set; no auth header is sent). See "Pushy". |
 | `PUSH_ALLOW_HTTP` | unset | `1` accepts plain-http push endpoints on any host (tests with a mock push service only). Unset, only the browser push services' hosts are accepted (ADR-0043). |
 | `MCP_RATE_LIMIT_PER_MINUTE` | `120` | MCP requests per access token and minute (KI-Zugang, ADR-0087). |
-| `MEALIE_URL` | empty | Base URL of the owner's [Mealie](https://mealie.io) as the **server** reaches it, e.g. `http://mealie:9000` on the shared Docker network. Set → Vorlagen gets the tab „Rezepte (Mealie)“ and the MCP recipe tools; empty → the feature is off and hidden. See "Mealie". |
+| `MEALIE_URL` | empty | Base URL of the owner's [Mealie](https://mealie.io) as the **server** reaches it, e.g. `http://mealie:9000` on the shared Docker network. Set → the nav page „Rezepte“ lists the Mealie recipes and the MCP recipe tools are offered; empty → „Rezepte“ only shows a hint to set it up, the rest of the feature is off and hidden (ADR-0089). See "Mealie". |
 | `MEALIE_API_TOKEN` | empty | Mealie API token (Mealie → Benutzerprofil → API-Tokens), sent as `Authorization: Bearer …`. Sumlife only reads. |
 | `MEALIE_PUBLIC_URL` | empty | https URL users open Mealie with, e.g. `https://mealie.example.org`; shows „In Mealie öffnen“ in the recipe dialog. Empty → no link. |
 | `MEALIE_GROUP_SLUG` | from Mealie | Group slug for the „In Mealie öffnen“ link (`/g/<slug>/r/<recipe>`); default: read once from `GET /api/groups/self`. |
@@ -324,7 +325,7 @@ page on another origin; `429` = rate limit (see `Retry-After`). Behind a reverse
 ## Mealie
 
 Recipes live in the owner's [Mealie](https://mealie.io) (v3); Sumlife reads them, it never writes
-to Mealie (ADR-0088). Users search Mealie recipes on Vorlagen → „Rezepte (Mealie)“ (or + → Suche →
+to Mealie (ADR-0088). Users search Mealie recipes on „Rezepte“ in the bottom nav (ADR-0089; or + → Suche →
 „Rezept aus Mealie eintragen“), open one, set how many portions the recipe makes and how many they
 ate, and log it. The entry is a normal diary entry (unit Portion, input method „Rezept“) with the
 nutrients of the eaten portions.

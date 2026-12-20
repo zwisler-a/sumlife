@@ -18,7 +18,8 @@ import {
 /** Every page inside the layout, with its level-1 heading (static paths only). */
 const PAGES: [path: string, heading: string | RegExp][] = [
   ['/', 'Heute'],
-  ['/vorlagen', 'Vorlagen'],
+  ['/rezepte', 'Rezepte'],
+  ['/einstellungen/lebensmittel', 'Eigene Lebensmittel'],
   ['/lebensmittel/neu', 'Eigenes Lebensmittel'],
   ['/fortschritt', 'Fortschritt'],
   ['/fortschritt/gewicht', /Gewicht/],
@@ -70,7 +71,7 @@ test.describe('offline suite', () => {
       }
       // client-side navigation through the bottom nav
       const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
-      for (const label of ['Heute', 'Vorlagen', 'Fortschritt', 'Einstellungen']) {
+      for (const label of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
         await nav.getByRole('link', { name: label }).click();
         await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible();
       }
@@ -107,7 +108,7 @@ test.describe('offline suite', () => {
       await page.getByLabel('Kohlenhydrate').fill('18');
       await page.getByLabel('Fett', { exact: true }).fill('0,2');
       await page.getByRole('button', { name: 'Lebensmittel speichern' }).click();
-      await expect(page).toHaveURL(/\/vorlagen\?tab=lebensmittel$/);
+      await expect(page).toHaveURL(/\/einstellungen\/lebensmittel$/);
 
       // the offline food, found by the local search and logged once
       await page.goto('/');
@@ -205,8 +206,16 @@ test.describe('offline suite', () => {
       await expect(second.getByTestId('day-summary').getByTestId('kcal-eaten')).toContainText(
         '650 ',
       );
-      await second.goto('/vorlagen');
-      await expect(second.getByText('Offline-Teller')).toBeVisible();
+      // Vorlagen live in the add sheet's Zuletzt tab (ADR-0089)
+      await second
+        .getByTestId('day-entries')
+        .getByRole('button', { name: 'Eintragen', exact: true })
+        .click();
+      const sheet = second.getByRole('dialog', { name: 'Hinzufügen' });
+      await sheet.getByRole('tab', { name: 'Zuletzt' }).click();
+      await expect(
+        sheet.getByRole('button', { name: 'Vorlage Offline-Teller eintragen' }),
+      ).toBeVisible();
     } finally {
       await other.close();
     }

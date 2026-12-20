@@ -1,6 +1,5 @@
 import type { RouteObject } from 'react-router';
 import TodayPage from '../features/today/TodayPage';
-import TemplatesPage from '../features/templates/TemplatesPage';
 import ProgressPage from '../features/insights/ProgressPage';
 import SettingsPage from '../features/settings/SettingsPage';
 import LoginPage from '../features/auth/LoginPage';
@@ -21,7 +20,12 @@ import WeightImportPage from '../features/import/WeightImportPage';
 import ShareLinksPage from '../features/share/ShareLinksPage';
 import ShareReportPage from '../features/share/ShareReportPage';
 import ChatPage from '../features/chat/ChatPage';
-import { LegacyRecipesRedirect } from './LegacyRecipesRedirect';
+import {
+  LegacyRecipesRedirect,
+  LegacyTemplatesRedirect,
+  RecipesRoute,
+} from './LegacyRecipesRedirect';
+import OwnFoodsPage from '../features/foods/OwnFoodsPage';
 import McpAccessPage from '../features/mcp/McpAccessPage';
 import type { RouteHandle } from './DocumentTitle';
 import type { Messages } from '../i18n/de';
@@ -39,7 +43,8 @@ export function title(page: Exclude<keyof Messages['titles'], 'format'>): RouteH
 /** Pages inside the main layout (header + bottom nav). */
 export const appRoutes: RouteObject[] = [
   { index: true, element: <TodayPage />, handle: title('today') },
-  { path: 'vorlagen', element: <TemplatesPage />, handle: title('templates') },
+  // Rezepte from Mealie only (ADR-0089); old ?tab= links redirect inside RecipesRoute
+  { path: 'rezepte', element: <RecipesRoute />, handle: title('recipes') },
   { path: 'fortschritt', element: <ProgressPage />, handle: title('progress') },
   { path: 'einstellungen', element: <SettingsPage />, handle: title('settings') },
   { path: 'einstellungen/ziele', element: <TargetsPage />, handle: title('targets') },
@@ -77,13 +82,20 @@ export const appRoutes: RouteObject[] = [
   },
   { path: 'einstellungen/teilen', element: <ShareLinksPage />, handle: title('share') },
   { path: 'assistent', element: <ChatPage />, handle: title('chat') },
-  // recipes were removed (ADR-0086); old links land on Vorlagen
+  // own recipes were removed (ADR-0086); their deep links land on Rezepte (ADR-0089)
   {
     path: 'rezepte/*',
     element: <LegacyRecipesRedirect />,
-    handle: { ...title('templates'), redirect: true },
+    handle: { ...title('recipes'), redirect: true },
   },
   { path: 'einstellungen/ki-zugang', element: <McpAccessPage />, handle: title('mcp') },
+  // ADR-0089: own foods moved to Einstellungen; the former Vorlagen page redirects
+  { path: 'einstellungen/lebensmittel', element: <OwnFoodsPage />, handle: title('ownFoods') },
+  {
+    path: 'vorlagen',
+    element: <LegacyTemplatesRedirect />,
+    handle: { ...title('recipes'), redirect: true },
+  },
 ];
 
 /** Pages without navigation. */
@@ -98,7 +110,7 @@ export const bareRoutes: RouteObject[] = [
 export const paths = {
   today: '/',
   chat: '/assistent',
-  templates: '/vorlagen',
+  recipes: '/rezepte',
   progress: '/fortschritt',
   settings: '/einstellungen',
   login: '/login',
@@ -118,4 +130,5 @@ export const paths = {
   weightImport: '/fortschritt/gewicht/import',
   settingsShare: '/einstellungen/teilen',
   settingsMcp: '/einstellungen/ki-zugang',
+  settingsFoods: '/einstellungen/lebensmittel',
 } as const;

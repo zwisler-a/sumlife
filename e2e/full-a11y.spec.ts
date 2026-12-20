@@ -115,8 +115,8 @@ async function seedContent(user: TestUser) {
 // path → document title (WCAG 2.4.2 Page Titled, ADR-0056)
 const APP_PAGE_TITLES: Record<string, string> = {
   '/': 'Heute',
-  '/vorlagen': 'Vorlagen',
-  '/vorlagen?tab=lebensmittel': 'Vorlagen',
+  '/rezepte': 'Rezepte',
+  '/einstellungen/lebensmittel': 'Eigene Lebensmittel',
   '/lebensmittel/neu': 'Eigenes Lebensmittel',
   '/fortschritt': 'Fortschritt',
   '/fortschritt/gewicht': 'Gewicht',
@@ -327,7 +327,7 @@ test.describe('font scaling 200 %', () => {
 
     // at the default size every nav label stays on one line (no needless wrapping)
     const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
-    for (const name of ['Heute', 'Vorlagen', 'Fortschritt', 'Einstellungen']) {
+    for (const name of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
       const lines = await nav
         .getByRole('link', { name })
         .locator('span')
@@ -354,7 +354,7 @@ test.describe('font scaling 200 %', () => {
       await expectFullyShown(page, summary.getByText(macro, { exact: true }), macro);
     }
 
-    for (const name of ['Heute', 'Vorlagen', 'Fortschritt', 'Einstellungen']) {
+    for (const name of ['Heute', 'Rezepte', 'Fortschritt', 'Einstellungen']) {
       const link = nav.getByRole('link', { name });
       await expectFullyShown(page, link, `nav ${name}`);
       await expectFullyShown(page, link.locator('span'), `nav label ${name}`);

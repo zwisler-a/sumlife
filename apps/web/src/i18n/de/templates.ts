@@ -1,24 +1,11 @@
-// Vorlagen (templates) and own foods (T08, DB-3/DB-5). Recipes were removed (ADR-0086).
+// Vorlagen (saved food sets, T08/DB-5, ADR-0070). They live in the add sheet only (ADR-0089):
+// saved on Heute, logged and managed in the sheet's Zuletzt tab.
 export const templates = {
-  title: 'Vorlagen',
-  tabsLabel: 'Bereiche',
-  tabs: { templates: 'Vorlagen', foods: 'Lebensmittel' },
   list: {
     howTo: 'Wähle auf „Heute“ Einträge aus und tippe auf „Als Vorlage speichern“.',
-    emptyTitle: 'Noch keine Vorlagen',
-    emptyText:
-      'Speichere Lebensmittel, die du oft zusammen isst, als Vorlage und trage sie später mit einem Tipp wieder ein.',
     summary: '{count} Lebensmittel · {kcal} kcal',
     summaryNoNumbers: '{count} Lebensmittel',
-    log: 'Eintragen',
-    logLabel: '{name} eintragen',
-    logTitle: '{name} eintragen',
-    logSubmit: 'Eintragen',
-    date: 'Datum',
-    time: 'Uhrzeit',
     logged: '{name} eingetragen.',
-    deleteLabel: '{name} löschen',
-    deleted: 'Vorlage gelöscht.',
     saveTitle: 'Als Vorlage speichern',
     name: 'Name',
     defaultName: 'Vorlage vom {date}',
@@ -28,14 +15,18 @@ export const templates = {
     saved: 'Vorlage gespeichert.',
     nameRequired: 'Bitte gib einen Namen ein.',
   },
-  foods: {
-    newFood: 'Neues Lebensmittel',
-    emptyTitle: 'Noch keine eigenen Lebensmittel',
-    emptyText:
-      'Lege Lebensmittel mit den Werten vom Etikett an. Sie erscheinen in der Suche ganz oben.',
-    summary: '{kcal} kcal / 100 {unit}',
-    summaryNoNumbers: 'Werte pro 100 {unit}',
-    editLabel: '{name} bearbeiten',
+  // section and edit step in the add sheet (ADR-0089)
+  sheet: {
+    title: 'Vorlagen',
+    logLabel: 'Vorlage {name} eintragen',
+    editLabel: 'Vorlage {name} bearbeiten',
+    editTitle: 'Vorlage bearbeiten',
+    items: 'Enthaltene Lebensmittel',
+    save: 'Speichern',
+    renamed: 'Vorlage umbenannt.',
+    delete: 'Vorlage löschen',
+    deleted: 'Vorlage gelöscht.',
+    notFound: 'Diese Vorlage gibt es nicht mehr.',
   },
   entry: '{name} · {kcal} kcal',
 } as const;

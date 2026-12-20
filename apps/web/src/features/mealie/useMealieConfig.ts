@@ -46,9 +46,14 @@ export function resetMealieConfigCache() {
   pending = null;
 }
 
-/** true when the Rezepte (Mealie) UI should be shown. */
-export function useMealieEnabled(): boolean {
-  const [enabled, setEnabled] = useState(remembered);
+/**
+ * Like `useMealieEnabled`, but `undefined` until the server answered when nothing is remembered
+ * yet, so the Rezepte page does not flash its "not set up" hint (ADR-0089).
+ */
+export function useMealieStatus(): boolean | undefined {
+  const [enabled, setEnabled] = useState<boolean | undefined>(() =>
+    remembered() ? true : undefined,
+  );
   useEffect(() => {
     let alive = true;
     void loadMealieEnabled().then((value) => {
@@ -59,4 +64,9 @@ export function useMealieEnabled(): boolean {
     };
   }, []);
   return enabled;
+}
+
+/** true when the Rezepte (Mealie) UI should be shown. */
+export function useMealieEnabled(): boolean {
+  return useMealieStatus() ?? false;
 }

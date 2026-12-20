@@ -12,6 +12,8 @@ import type { RepoFactory, Repository } from '../../data';
 /** Route of the custom food form (new). Edit: `customFoodEditPath(id)`. */
 export const CUSTOM_FOOD_NEW_PATH = '/lebensmittel/neu';
 export const customFoodEditPath = (id: string) => `/lebensmittel/${id}`;
+/** List of own foods in Einstellungen (ADR-0089); the form returns here by default. */
+export const OWN_FOODS_PATH = '/einstellungen/lebensmittel';
 
 /** Navigation state understood by the custom food page. */
 export type CustomFoodLocationState = {

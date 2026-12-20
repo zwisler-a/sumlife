@@ -114,32 +114,35 @@ export function MealieRecipesPanel({ onOpen }: { onOpen: (recipe: MealieRecipeSu
         <>
           <ul className="flex flex-col gap-2" aria-label={t('mealie.listLabel')}>
             {state.items.map((r) => (
-              <li key={r.id}>
-                <button
-                  type="button"
-                  onClick={() => onOpen(r)}
-                  aria-label={t('mealie.openLabel', { name: r.name })}
-                  className="flex min-h-tap w-full items-center gap-3 rounded-card border border-border bg-surface p-2 text-left hover:bg-surface-2"
-                >
-                  <MealieImage
-                    id={r.id}
-                    hasImage={r.image}
-                    size="tiny"
-                    className="size-14 shrink-0"
-                  />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="font-medium break-words">{r.name}</span>
-                    <span className="text-sm text-muted">
-                      {[
-                        r.yield_text ||
-                          t('mealie.servingsShort', { servings: formatNumber(r.servings) }),
-                        r.total_time,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
+              <li
+                key={r.id}
+                className="relative flex min-h-tap items-center gap-3 rounded-card border border-border bg-surface p-2 hover:bg-surface-2"
+              >
+                <MealieImage
+                  id={r.id}
+                  hasImage={r.image}
+                  size="tiny"
+                  className="size-14 shrink-0"
+                />
+                <div className="flex min-w-0 flex-col">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(r)}
+                    aria-label={t('mealie.openLabel', { name: r.name })}
+                    className="text-left font-medium break-words after:absolute after:inset-0"
+                  >
+                    {r.name}
+                  </button>
+                  <span className="text-sm text-muted">
+                    {[
+                      r.yield_text ||
+                        t('mealie.servingsShort', { servings: formatNumber(r.servings) }),
+                      r.total_time,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </span>
-                </button>
+                </div>
               </li>
             ))}
           </ul>

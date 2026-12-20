@@ -118,7 +118,7 @@ Gemini: REST `generateContent` with a Flash model (configurable via `GEMINI_MODE
 
 ## UI conventions
 
-- Mobile-first, works on desktop (max content width ~640 px, centred). Bottom nav: **Heute**, **Vorlagen** (Vorlagen and own foods; recipes removed, ADR-0086), **Fortschritt**, **Einstellungen**, plus a central **+** button opening the add sheet (Zuletzt · Suche · Barcode · Foto · Text).
+- Mobile-first, works on desktop (max content width ~640 px, centred). Bottom nav: **Heute**, **Rezepte** (recipes from Mealie only, ADR-0088/0089), **Fortschritt**, **Einstellungen** (incl. Eigene Lebensmittel), plus a central **+** button opening the add sheet (Text · Foto · Suche · Zuletzt · Barcode; Vorlagen are logged and managed in Zuletzt, ADR-0089).
 - Tailwind with design tokens in `apps/web/src/app/theme.css` (CSS variables, light + dark via `prefers-color-scheme`). Use the UI kit; don't create new base components in feature folders.
 - Numbers via `Intl.NumberFormat('de-DE')`; dates via `Intl.DateTimeFormat('de-DE')`.
 - Accessibility: every control labelled; focus visible; tap targets ≥ 44 px; charts have a text summary.

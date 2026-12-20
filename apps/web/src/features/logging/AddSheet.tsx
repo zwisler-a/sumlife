@@ -39,6 +39,7 @@ import {
 import { PhotoPanel } from '../photo';
 import { TextPanel } from '../text-logging';
 import { MealieRecipeForm, MealieRecipesPanel, useMealieEnabled } from '../mealie';
+import { EditTemplateForm, TemplatesSection } from '../templates';
 
 /**
  * ARIA tabs keyboard pattern with manual activation (ADR-0057): Arrow keys, Home and End move
@@ -102,7 +103,9 @@ type Step =
   | { kind: 'quickAdd' }
   /** Mealie recipes (ADR-0088): the list, opened from the Suche tab, and one picked recipe. */
   | { kind: 'recipes' }
-  | { kind: 'recipe'; slug: string; name: string };
+  | { kind: 'recipe'; slug: string; name: string }
+  /** Rename or delete a Vorlage (ADR-0089), opened from the Zuletzt tab. */
+  | { kind: 'template'; id: string };
 
 function AddSheetContent({
   initialTab,
@@ -133,7 +136,7 @@ function AddSheetContent({
   const quickAddRef = useRef<HTMLDivElement>(null);
   const recipeHeadingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (step.kind === 'recipe' || step.kind === 'recipes') {
+    if (step.kind === 'recipe' || step.kind === 'recipes' || step.kind === 'template') {
       recipeHeadingRef.current?.focus();
       return;
     }
@@ -236,14 +239,12 @@ function AddSheetContent({
     finish(name);
   };
 
+  const backToTabs = () => {
+    returnedToTabs.current = true;
+    setStep({ kind: 'tabs' });
+  };
   const back = (
-    <Button
-      variant="ghost"
-      onClick={() => {
-        returnedToTabs.current = true;
-        setStep({ kind: 'tabs' });
-      }}
-    >
+    <Button variant="ghost" onClick={backToTabs}>
       {t('logging.quantity.back')}
     </Button>
   );
@@ -296,6 +297,17 @@ function AddSheetContent({
           onOpen={(r) => setStep({ kind: 'recipe', slug: r.slug, name: r.name })}
         />
         <div>{back}</div>
+      </div>
+    );
+  }
+
+  if (step.kind === 'template') {
+    return (
+      <div className="flex flex-col gap-3">
+        <h3 ref={recipeHeadingRef} tabIndex={-1} className="text-lg font-semibold">
+          {t('templates.sheet.editTitle')}
+        </h3>
+        <EditTemplateForm templateId={step.id} onBack={backToTabs} />
       </div>
     );
   }
@@ -374,6 +386,14 @@ function AddSheetContent({
             onRelog={(e) => void relog(e)}
             onAdjust={(e) => void adjust(e)}
             onQuickAdd={() => setStep({ kind: 'quickAdd' })}
+            templates={
+              <TemplatesSection
+                date={date}
+                time={time}
+                onLogged={onDone}
+                onEdit={(tpl) => setStep({ kind: 'template', id: tpl.id })}
+              />
+            }
           />
         ) : tab === 'search' ? (
           <>

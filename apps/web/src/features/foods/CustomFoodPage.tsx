@@ -4,10 +4,11 @@ import { customFoodDraftFromFood } from '@sumlife/shared';
 import { Button, Dialog, EmptyState, Spinner, useToast } from '../../components/ui';
 import { useDataSession, useLiveRecords } from '../../data';
 import { t } from '../../i18n';
-import { saveCustomFood, type CustomFoodLocationState } from './actions';
+import { OWN_FOODS_PATH, saveCustomFood, type CustomFoodLocationState } from './actions';
 import { CustomFoodForm } from './CustomFoodForm';
 
-const DEFAULT_RETURN = '/vorlagen?tab=lebensmittel';
+// back to Einstellungen → Eigene Lebensmittel unless the caller says otherwise (ADR-0089)
+const DEFAULT_RETURN = OWN_FOODS_PATH;
 
 /** `/lebensmittel/neu` (optionally prefilled via location state) and `/lebensmittel/:id`. */
 export default function CustomFoodPage() {

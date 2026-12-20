@@ -95,7 +95,7 @@ Garmin writes after each watch sync: steps, active/total calories, heart rate, s
 
 **Log a food (< 10 s known food):** tap + (time defaults to now, editable) → recent list (default) / search / barcode / photo → select (last quantity pre-filled) → confirm; totals update instantly, offline too. Unknown barcode → photograph the nutrition label → Gemini pre-fills a custom food.
 
-**Copy or reuse entries:** Heute → Auswählen → tick entries → Kopieren (pick a date; times kept) or Als Vorlage speichern (name it). "Tag kopieren" copies the whole day. A Vorlage is logged from Vorlagen → Eintragen at a chosen date and time.
+**Copy or reuse entries:** Heute → Auswählen → tick entries → Kopieren (pick a date; times kept) or Als Vorlage speichern (name it). "Tag kopieren" copies the whole day. A Vorlage is logged from the add sheet (+ → Zuletzt → Vorlagen, one tap, at the sheet's date and time) and renamed or deleted there via its pencil (ADR-0089).
 
 **Photo logging:** photo → server hook sends to Gemini with structured output → list of foods with grams, nutrition, confidence → user corrects, low-confidence flagged → confirmed items logged at the chosen time; image discarded. Offline: photo queued, analysed on reconnect.
 
