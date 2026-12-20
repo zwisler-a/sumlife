@@ -65,7 +65,7 @@ export function LabelPhotoFlow({ barcode, onCreated, onCancel }: UnknownBarcodeF
     if (!file) return;
     setPreparing(true);
     try {
-      const image = await prepareImage(file);
+      const image = await prepareImage(file, 'label');
       const id = await enqueueAiRequest(session, 'label', { image, barcode }, { date: '' });
       setState({ step: 'waiting', id });
     } catch {

@@ -1656,3 +1656,8 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `full-a11y`, `full-offline`, `full-journey`, `push-notification`.
 - Known gaps: logging a Vorlage on another day needs the sheet opened for that day (Heute's date
   navigation) — there is no separate date picker any more; Vorlagen are not reachable from the nav.
+
+## Meal photo size (ADR-0090)
+
+- Resize meals before queueing; both label entry points keep the server limit.
+- `e2e/ai-logging.spec.ts` checks uploaded JPEG dimensions. Live token savings and recognition accuracy are not measured by mock tests.

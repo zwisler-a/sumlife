@@ -244,11 +244,11 @@ describe('image preparation', () => {
   it('falls back to the original file only when the server accepts it', async () => {
     const fail = () => Promise.reject(new Error('cannot decode'));
     const heic = new Blob(['x'], { type: 'image/heic' });
-    await expect(prepareImage(heic, fail)).resolves.toBe(heic);
+    await expect(prepareImage(heic, 'photo', fail)).resolves.toBe(heic);
     const pdf = new Blob(['x'], { type: 'application/pdf' });
-    await expect(prepareImage(pdf, fail)).rejects.toThrow('cannot decode');
+    await expect(prepareImage(pdf, 'photo', fail)).rejects.toThrow('cannot decode');
     const ok = new Blob(['y'], { type: 'image/jpeg' });
-    await expect(prepareImage(heic, () => Promise.resolve(ok))).resolves.toBe(ok);
+    await expect(prepareImage(heic, 'label', () => Promise.resolve(ok))).resolves.toBe(ok);
   });
 });
 
