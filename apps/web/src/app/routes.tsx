@@ -22,6 +22,7 @@ import ShareLinksPage from '../features/share/ShareLinksPage';
 import ShareReportPage from '../features/share/ShareReportPage';
 import ChatPage from '../features/chat/ChatPage';
 import { LegacyRecipesRedirect } from './LegacyRecipesRedirect';
+import McpAccessPage from '../features/mcp/McpAccessPage';
 import type { RouteHandle } from './DocumentTitle';
 import type { Messages } from '../i18n/de';
 
@@ -82,6 +83,7 @@ export const appRoutes: RouteObject[] = [
     element: <LegacyRecipesRedirect />,
     handle: { ...title('templates'), redirect: true },
   },
+  { path: 'einstellungen/ki-zugang', element: <McpAccessPage />, handle: title('mcp') },
 ];
 
 /** Pages without navigation. */
@@ -115,4 +117,5 @@ export const paths = {
   settingsTrainingDays: '/einstellungen/trainingstage',
   weightImport: '/fortschritt/gewicht/import',
   settingsShare: '/einstellungen/teilen',
+  settingsMcp: '/einstellungen/ki-zugang',
 } as const;

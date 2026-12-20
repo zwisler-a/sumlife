@@ -395,6 +395,14 @@ const ROUTES: { method: string; path: string; body?: unknown; public?: boolean }
   },
   { method: 'POST', path: '/api/sumlife/admin/purge-deleted', body: {} },
   { method: 'POST', path: '/api/sumlife/admin/push/run', body: {} },
+  // KI-Zugang (MCP, ADR-0087): the MCP endpoint takes access tokens only (anonymous → 401)
+  { method: 'POST', path: '/api/sumlife/mcp', body: { jsonrpc: '2.0', id: 1, method: 'ping' } },
+  { method: 'GET', path: '/api/sumlife/mcp-tokens' },
+  { method: 'POST', path: '/api/sumlife/mcp-tokens', body: { name: 'x', scope: 'read' } },
+  { method: 'DELETE', path: '/api/sumlife/mcp-tokens/aaaaaaaaaaaaaaa' },
+  // GET/DELETE on the MCP endpoint only answer 405 (no stream, no sessions)
+  { method: 'GET', path: '/api/sumlife/mcp', public: true },
+  { method: 'DELETE', path: '/api/sumlife/mcp', public: true },
   // public
   { method: 'POST', path: '/api/sumlife/register', body: {}, public: true },
   { method: 'GET', path: '/api/sumlife/share/unbekannt', public: true },

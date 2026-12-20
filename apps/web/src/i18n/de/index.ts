@@ -32,6 +32,7 @@ import { titles } from './titles';
 import { chat } from './chat';
 import { sso } from './sso';
 import { pushy } from './pushy';
+import { mcp } from './mcp';
 
 export const de = {
   common,
@@ -67,6 +68,7 @@ export const de = {
   chat,
   sso,
   pushy,
+  mcp,
 } as const;
 
 export type Messages = typeof de;

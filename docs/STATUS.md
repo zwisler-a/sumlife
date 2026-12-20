@@ -1563,3 +1563,29 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
     `push-notification` click (all known or unrelated to this change).
 - Known gaps: the upgrade deletes existing recipes (backup first, docs/operations.md).
   `legacy_recipes.pb.js` can go once no pre-ADR-0086 client is left.
+
+## Post-build change — KI-Zugang: built-in MCP server (ADR-0087)
+- Status: done
+- Summary:
+  - `POST /api/sumlife/mcp`: MCP over Streamable HTTP with single JSON responses (stateless,
+    `GET`/`DELETE` → 405), protocol 2025-11-25/2025-06-18/2025-03-26, `initialize` (German +
+    English instructions), `ping`, `tools/list`, `tools/call`; Origin check; per-token rate limit
+    (`MCP_RATE_LIMIT_PER_MINUTE`, 120) plus a per-IP PocketBase rule.
+  - Auth only via personal access tokens (`sl_pat_…`): collection `api_tokens` (migration
+    `1797400000_mcp_api_tokens.js`, SHA-256 hash, all rules null, not synced), routes
+    `GET/POST /api/sumlife/mcp-tokens`, `DELETE /api/sumlife/mcp-tokens/{id}`, scope read/write,
+    `last_used`. UI: Einstellungen → KI-Zugang (MCP) (`apps/web/src/features/mcp`, strings in
+    `i18n/de/mcp.ts`).
+  - Tools: read `get_profile`, `get_day`, `get_summary`, `list_entries`, `search_foods`,
+    `list_templates`, `get_weights`, `get_activity`; write (scope `write`) `log_entries`,
+    `log_template`, `update_entry`, `delete_entries`, `log_weight`. No recipe tools. Read tools
+    reuse `lib/chat.js` (only change there: `pocketbaseLoaders` exported). Writes use ports of the
+    app's builders, so records sync like app writes.
+  - Tests: `server/tests/mcp.test.ts` (JSON-RPC, tokens/auth incl. PocketBase token rejected,
+    revoked, read-only, origin, rate limit, every tool, parity with `@sumlife/shared` builders and
+    zod schemas), `apps/web/src/features/mcp/mcp.test.tsx`, `e2e/mcp.spec.ts` (token in the UI →
+    initialize/tools/list/log_entries over HTTP → sync pull returns the records → entry on Heute
+    via realtime → delete → revoke). Interop checked with the MCP Inspector CLI and the official
+    TypeScript SDK client against a local PocketBase.
+- Known gaps: no OAuth (clients that insist on OAuth discovery need the header option); no
+  marker that an entry came from an agent; profile/targets/own foods/templates are read-only.

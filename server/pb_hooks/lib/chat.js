@@ -1762,4 +1762,5 @@ module.exports = {
   runHermesChat,
   createHermesChatMockSend,
   handleChatRequest,
+  pocketbaseLoaders,
 };

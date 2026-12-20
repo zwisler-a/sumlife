@@ -45,7 +45,7 @@ describe('document title per route', () => {
   const leaves = leafRoutes(routeTree);
 
   it('gives every route a title key, and no two pages the same title', () => {
-    expect(leaves).toHaveLength(25);
+    expect(leaves).toHaveLength(26);
     const titles = leaves.flatMap(({ path, route }) => {
       const handle = route.handle as RouteHandle | undefined;
       expect(handle?.title, path).toMatch(/^titles\./);
@@ -75,6 +75,7 @@ describe('document title per route', () => {
     ['/einstellungen/aktivitaet', 'Aktivität – Sumlife'],
     ['/einstellungen/trainingstage', 'Trainings- & Ruhetage – Sumlife'],
     ['/einstellungen/teilen', 'Bericht teilen – Sumlife'],
+    ['/einstellungen/ki-zugang', 'KI-Zugang (MCP) – Sumlife'],
     ['/assistent', 'Assistent – Sumlife'],
     ['/login', 'Anmelden – Sumlife'],
     ['/registrieren', 'Registrieren – Sumlife'],

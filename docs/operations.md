@@ -217,6 +217,8 @@ Set them in `.env` (read by `docker compose` via `env_file`). Never commit `.env
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | empty | Web Push keys (T13). Generate with `pnpm vapid`; empty → reminders off. See "Push notifications". |
 | `PUSHY_URL` | empty | Base URL of a [Pushy](https://github.com/zwisler-a/pushy) server, e.g. `http://pushy:3000` on an internal Docker network. Set → users can opt in to reminders over Pushy (Einstellungen → Erinnerungen); empty → the Pushy channel is off. Plain http is allowed (admin-set; no auth header is sent). See "Pushy". |
 | `PUSH_ALLOW_HTTP` | unset | `1` accepts plain-http push endpoints on any host (tests with a mock push service only). Unset, only the browser push services' hosts are accepted (ADR-0043). |
+| `MCP_RATE_LIMIT_PER_MINUTE` | `120` | MCP requests per access token and minute (KI-Zugang, ADR-0087). |
+| `MCP_ALLOWED_ORIGINS` | empty | Extra browser origins (comma-separated) allowed to call `/api/sumlife/mcp`. Requests without `Origin` (agents) always pass; the Application URL and the request's own host are always allowed. |
 | `AI_RATE_LIMIT_PER_MINUTE` | `10` | AI requests (photo/label/text) per user and minute; protects the Gemini free tier. |
 | `GEMINI_API_BASE` | Google endpoint | Override the Gemini REST base URL (proxies, tests). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Google OAuth client. Both set → "Mit Google anmelden" is offered; empty → off. See "Google sign-in". |
@@ -270,6 +272,48 @@ Reminders, "Deine Woche" and the test message can also go through the owner's
 
 Development only: `SUMLIFE_PORT_BASE` (PocketBase = base, Vite = base+1, preview = base+2) and
 `SUMLIFE_ENV_FILE` (path to the `.env` file).
+
+## KI-Zugang (MCP)
+
+Sumlife has a built-in [MCP](https://modelcontextprotocol.io) server, so an LLM agent such as
+Hermes Agent can read the diary and — with write permission — log food and weight (ADR-0087).
+
+- Endpoint: `https://<host>/api/sumlife/mcp` (Streamable HTTP; every POST gets one JSON
+  response, no SSE, stateless). Nothing to configure on the server.
+- Each user creates their own token: Einstellungen → KI-Zugang (MCP) → name + "Nur lesen" or
+  "Lesen und schreiben" → "Token erstellen". The token (`sl_pat_…`) is shown once; only its hash is
+  stored. The list shows when each token was last used; "Widerrufen" locks it out immediately.
+  Dates in the tools use the time zone of the device that created the token.
+- The client sends `Authorization: Bearer <token>`. PocketBase session tokens are not accepted.
+  Browser requests from other origins are refused (`MCP_ALLOWED_ORIGINS` to allow more).
+- Tools: read `get_profile`, `get_day`, `get_summary`, `list_entries`, `search_foods`,
+  `list_templates`, `get_weights`, `get_activity`; write `log_entries`, `log_template`,
+  `update_entry`, `delete_entries` (soft delete), `log_weight`. Written entries sync to all devices
+  like entries from the app.
+- Limits: 120 requests per token and minute (`MCP_RATE_LIMIT_PER_MINUTE`) and 300 per IP and
+  minute (PocketBase rate-limit rule `/api/sumlife/mcp`); ranges up to 92 days (weights 366).
+
+Hermes Agent (`~/.hermes/config.yaml`, or `hermes mcp add`):
+
+```yaml
+mcp_servers:
+  sumlife:
+    url: 'https://<host>/api/sumlife/mcp'
+    headers:
+      Authorization: 'Bearer sl_pat_…'
+```
+
+Other clients: any MCP client with Streamable HTTP and custom headers, e.g. a quick check with
+the MCP Inspector:
+
+```sh
+npx -y @modelcontextprotocol/inspector --cli https://<host>/api/sumlife/mcp --transport http \
+  --method tools/list --header "Authorization: Bearer sl_pat_…"
+```
+
+Troubleshooting: `401` = token missing, mistyped or revoked; `403` = request came from a browser
+page on another origin; `429` = rate limit (see `Retry-After`). Behind a reverse proxy the path
+`/api/sumlife/mcp` must be passed through like the rest of `/api`.
 
 ## Android app (APK)
 
