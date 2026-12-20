@@ -22,3 +22,4 @@ export * from './dayType';
 export * from './weightCsv';
 export * from './recipeImport';
 export * from './share';
+export * from './mcp';

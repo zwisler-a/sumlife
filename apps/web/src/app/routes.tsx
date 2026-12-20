@@ -23,6 +23,7 @@ import RecipeImportPage from '../features/import/RecipeImportPage';
 import ShareLinksPage from '../features/share/ShareLinksPage';
 import ShareReportPage from '../features/share/ShareReportPage';
 import ChatPage from '../features/chat/ChatPage';
+import McpAccessPage from '../features/mcp/McpAccessPage';
 import type { RouteHandle } from './DocumentTitle';
 import type { Messages } from '../i18n/de';
 
@@ -80,6 +81,7 @@ export const appRoutes: RouteObject[] = [
   { path: 'rezepte/import', element: <RecipeImportPage />, handle: title('recipeImport') },
   { path: 'einstellungen/teilen', element: <ShareLinksPage />, handle: title('share') },
   { path: 'assistent', element: <ChatPage />, handle: title('chat') },
+  { path: 'einstellungen/ki-zugang', element: <McpAccessPage />, handle: title('mcp') },
 ];
 
 /** Pages without navigation. */
@@ -115,4 +117,5 @@ export const paths = {
   weightImport: '/fortschritt/gewicht/import',
   recipeImport: '/rezepte/import',
   settingsShare: '/einstellungen/teilen',
+  settingsMcp: '/einstellungen/ki-zugang',
 } as const;

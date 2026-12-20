@@ -64,6 +64,11 @@ const SETTINGS_LINKS: {
     label: () => t('share.settingsLink'),
     hint: () => t('share.settingsLinkHint'),
   },
+  {
+    to: '/einstellungen/ki-zugang',
+    label: () => t('mcp.settingsLink'),
+    hint: () => t('mcp.settingsLinkHint'),
+  },
 ];
 
 export default function SettingsPage() {

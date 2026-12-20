@@ -28,4 +28,5 @@ export const titles = {
   shareReport: 'Ernährungsbericht',
   notFound: 'Seite nicht gefunden',
   chat: 'Assistent',
+  mcp: 'KI-Zugang (MCP)',
 } as const;
