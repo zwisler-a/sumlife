@@ -212,4 +212,37 @@ test.describe('KI-Zugang (MCP)', () => {
     const res = await fetch(MCP_URL);
     expect(res.status).toBe(405);
   });
+
+  test('set_targets writes a new target version and the profile through PocketBase', async () => {
+    const user = await createOnboardedUser();
+    const created = await api<{ token: string }>('/api/sumlife/mcp-tokens', {
+      token: user.token,
+      body: { name: 'Agent', scope: 'write', tz: 'Europe/Berlin' },
+    });
+    const call = await mcp(created.body.token, 'tools/call', {
+      name: 'set_targets',
+      arguments: { goal: 'lose', kcal: 1800, protein_g: 140 },
+    });
+    expect(call.body!.result.isError).toBeFalsy();
+    expect(call.body!.result.structuredContent).toMatchObject({
+      status: 'gespeichert',
+      changed: { goal: 'lose', pace_kg_week: 0.5, kcal: 1800, protein_g: 140 },
+    });
+    const targets = await api<ListResult<{ valid_from: string; kcal: number; protein_g: number }>>(
+      '/api/collections/targets/records?sort=modified_at',
+      { token: user.token },
+    );
+    expect(targets.body.items).toHaveLength(2);
+    expect(targets.body.items[1]).toMatchObject({
+      valid_from: toLocalDateInZone(Date.now(), 'Europe/Berlin'),
+      kcal: 1800,
+      protein_g: 140,
+      carbs_g: 230,
+    });
+    const profiles = await api<ListResult<{ goal: string; pace_kg_week: number }>>(
+      '/api/collections/profiles/records',
+      { token: user.token },
+    );
+    expect(profiles.body.items).toMatchObject([{ goal: 'lose', pace_kg_week: 0.5, sex: 'female' }]);
+  });
 });

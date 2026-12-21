@@ -74,7 +74,8 @@ const INSTRUCTIONS = [
     'nutrients are per 100 g/ml, entries store the eaten amount. Dates YYYY-MM-DD and times HH:MM ' +
     "are in the user's time zone. Call get_profile first. To log food prefer search_foods and " +
     'log_entries with food_id; use free items (name + grams + nutrients_per_100) only when no ' +
-    'food matches. Write tools need a token with write scope; deletes are soft deletes.',
+    'food matches. set_targets changes goal settings and daily targets (new version from ' +
+    'today). Write tools need a token with write scope; deletes are soft deletes.',
   'Rezepte kommen aus Mealie (falls eingerichtet): search_recipes, get_recipe, log_recipe. ' +
     'Recipes come from Mealie when configured (search_recipes, get_recipe, log_recipe).',
 ].join('\n\n');
@@ -862,6 +863,45 @@ const TOOLS = [
     },
   },
   {
+    name: 'set_targets',
+    title: 'Ziele ändern',
+    description:
+      'Ändert Ziel, Tempo, Zielgewicht, Aktivität und/oder die allgemeinen Tagesziele (neue ' +
+      'Version ab heute, wie in Einstellungen → Ziele). Nur angegebene Werte ändern sich. ' +
+      'Changes goal settings and daily targets.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        goal: { type: 'string', enum: ['lose', 'maintain', 'gain', 'balanced'] },
+        pace_kg_week: {
+          type: 'number',
+          minimum: 0.25,
+          maximum: 1,
+          description: 'kg pro Woche, nur bei goal lose/gain',
+        },
+        target_weight_kg: {
+          type: 'number',
+          minimum: 0,
+          maximum: 350,
+          description: 'Zielgewicht in kg (30–350), 0 = keins',
+        },
+        activity_level: {
+          type: 'string',
+          enum: ['sedentary', 'light', 'moderate', 'active', 'very_active'],
+        },
+        kcal: { type: 'number', minimum: 800, maximum: 6000 },
+        protein_g: { type: 'number', minimum: 0, maximum: 1000 },
+        carbs_g: { type: 'number', minimum: 0, maximum: 1000 },
+        fat_g: { type: 'number', minimum: 0, maximum: 1000 },
+        fibre_g: { type: 'number', minimum: 0, maximum: 200 },
+      },
+      additionalProperties: false,
+    },
+    annotations: WRITE,
+    write: true,
+    run: setTargets,
+  },
+  {
     name: 'search_recipes',
     title: 'Rezepte suchen (Mealie)',
     description:
@@ -1175,6 +1215,85 @@ function updateEntry(args, ctx) {
   patch.modified_at = nextModifiedAt(entry.modified_at, ctx.nowMs);
   const saved = ctx.transaction((w) => w.saveEntry(Object.assign({}, entry, patch)));
   return { status: 'gespeichert', entry: entryOut(saved, ctx) };
+}
+
+const TARGET_KEYS = ['kcal', 'protein_g', 'carbs_g', 'fat_g', 'fibre_g'];
+
+/**
+ * set_targets: the same checks as the chat's propose_targets, written like the app does it
+ * (new general `targets` version valid from today, profile fields updated, ADR-NNNN).
+ */
+function setTargets(args, ctx) {
+  for (const k of Object.keys(args)) {
+    const v = args[k];
+    if (
+      v !== null &&
+      v !== undefined &&
+      TARGET_KEYS.concat(['pace_kg_week', 'target_weight_kg']).indexOf(k) >= 0
+    ) {
+      if (typeof v !== 'number' || !isFinite(v)) fail(k + ' muss eine Zahl sein.');
+    }
+  }
+  const checked = lib('chat.js').checkTargetsChange(args, ctx);
+  if (checked.error) fail(checked.error + '.');
+  const profile = ctx.load.profile();
+  const profilePatch = checked.profile;
+  const changesProfile = Object.keys(profilePatch).length > 0;
+  if (changesProfile && !(profile && profile.id)) {
+    fail('Kein Profil gefunden. Richte Sumlife zuerst in der App ein.');
+  }
+  const before = checked.before;
+  const values = {};
+  for (const k of TARGET_KEYS) {
+    values[k] = checked.targets[k] !== undefined ? checked.targets[k] : before[k];
+  }
+  const changesTargets = Object.keys(checked.targets).length > 0;
+  const saved = ctx.transaction((w) => {
+    const out = {};
+    if (changesTargets) {
+      out.target = w.saveTarget(
+        newRecord(
+          {
+            valid_from: ctx.today,
+            kcal: values.kcal,
+            protein_g: values.protein_g,
+            carbs_g: values.carbs_g,
+            fat_g: values.fat_g,
+            fibre_g: values.fibre_g,
+            day_type: 'all',
+          },
+          ctx,
+        ),
+      );
+    }
+    if (changesProfile) {
+      out.profile = w.saveProfile(
+        Object.assign({}, profile, profilePatch, {
+          modified_at: nextModifiedAt(profile.modified_at, ctx.nowMs),
+        }),
+      );
+    }
+    return out;
+  });
+  // reported with the tool's argument names (activity_level, like get_profile)
+  const changed = Object.assign({}, profilePatch, checked.targets);
+  const shownBefore = Object.assign({}, before, { activity_level: before.activity || null });
+  if (changed.activity !== undefined) changed.activity_level = changed.activity;
+  delete changed.activity;
+  delete shownBefore.activity;
+  const result = { status: 'gespeichert', changed: changed, before: shownBefore };
+  if (saved.profile) {
+    result.profile = {
+      goal: saved.profile.goal || '',
+      pace_kg_week: num(saved.profile.pace_kg_week),
+      target_weight_kg: num(saved.profile.target_weight_kg) || null,
+      activity_level: saved.profile.activity || null,
+    };
+  }
+  if (saved.target) {
+    result.targets = { all: Object.assign({ valid_from: saved.target.valid_from }, values) };
+  }
+  return result;
 }
 
 // ---------------------------------------------------------------- JSON-RPC

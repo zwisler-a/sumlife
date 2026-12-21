@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createOnboardedUser, signIn, waitForSyncReady, type TestUser } from './fixtures';
+import { toLocalDate } from '@sumlife/shared';
+import {
+  api,
+  createOnboardedUser,
+  signIn,
+  waitForSyncReady,
+  type ListResult,
+  type TestUser,
+} from './fixtures';
 import { dayList, kcalNutrients, seedLogEntry, serverEntries } from './fixtures/logging';
 
 // Chat assistant (ADR-0076) against the Gemini mock (GEMINI_MOCK=1): the mock picks a tool by
@@ -126,4 +134,43 @@ test('enters a weight and deletes an entry after confirmation', async ({ page })
 
   await weight.getByRole('link', { name: 'Gewicht ansehen' }).click();
   await expect(page.getByText('81,4 kg').first()).toBeVisible();
+});
+
+test('changes goal and daily targets after confirmation', async ({ page }) => {
+  const user = await createOnboardedUser();
+  const targets = async () =>
+    (
+      await api<ListResult<{ valid_from: string; kcal: number; protein_g: number }>>(
+        '/api/collections/targets/records?sort=modified_at&perPage=50',
+        { token: user.token },
+      )
+    ).body.items;
+  const goal = async () =>
+    (
+      await api<ListResult<{ goal: string; pace_kg_week: number }>>(
+        '/api/collections/profiles/records',
+        { token: user.token },
+      )
+    ).body.items.map((p) => [p.goal, p.pace_kg_week]);
+  await openChat(page, user);
+
+  await ask(page, 'Stell mein Ziel auf abnehmen, 1800 kcal und 140 g Eiweiß');
+  const card = page.getByTestId('chat-targets-proposal');
+  await expect(card).toContainText('Ziel: Gewicht halten → Abnehmen');
+  await expect(card).toContainText('Kalorien: 2.000 kcal → 1.800 kcal');
+  await expect(card).toContainText('Eiweiß: 120 g → 140 g');
+  expect(await targets()).toHaveLength(1);
+
+  await card.getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(card).toContainText('Ziele gespeichert.');
+  await expect.poll(async () => (await targets()).length).toBe(2);
+  expect((await targets())[1]).toMatchObject({
+    valid_from: toLocalDate(),
+    kcal: 1800,
+    protein_g: 140,
+  });
+  await expect.poll(goal).toEqual([['lose', 0.5]]);
+
+  await card.getByRole('link', { name: 'Ziele ansehen' }).click();
+  await expect(page.getByLabel('Kalorien pro Tag')).toHaveValue('1800');
 });

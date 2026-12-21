@@ -3,7 +3,15 @@
  * (docs/architecture.md → "Custom routes"). The web wrapper is apps/web/src/api/sumlife.ts.
  */
 import { z } from 'zod';
-import { foodSchema, localDateSchema, nutrientSetSchema, servingSchema } from './schemas';
+import {
+  activityLevelSchema,
+  foodSchema,
+  goalSchema,
+  localDateSchema,
+  nutrientSetSchema,
+  servingSchema,
+} from './schemas';
+import { BODY_LIMITS, PACE_MAX_KG_WEEK, PACE_MIN_KG_WEEK, TARGET_LIMITS } from './targets';
 
 export const API_PREFIX = '/api/sumlife';
 
@@ -150,17 +158,57 @@ export const chatUpdateProposalSchema = z.object({
     )
     .min(1),
 });
+const targetValue = (key: keyof typeof TARGET_LIMITS) =>
+  z.number().int().min(TARGET_LIMITS[key].min).max(TARGET_LIMITS[key].max);
+/**
+ * New goal settings and daily targets (propose_targets). `profile` and `targets` hold only the
+ * values that change; `before` is what the server saw (targets null without a target yet).
+ * Accepting writes a new general target version valid from today and patches the profile.
+ */
+export const chatTargetsProposalSchema = z.object({
+  type: z.literal('targets'),
+  before: z.object({
+    goal: goalSchema.or(z.literal('')),
+    pace_kg_week: z.number().nonnegative(),
+    target_weight_kg: z.number().nonnegative(),
+    activity: activityLevelSchema.or(z.literal('')),
+    kcal: z.number().nonnegative().nullable(),
+    protein_g: z.number().nonnegative().nullable(),
+    carbs_g: z.number().nonnegative().nullable(),
+    fat_g: z.number().nonnegative().nullable(),
+    fibre_g: z.number().nonnegative().nullable(),
+  }),
+  profile: z.object({
+    goal: goalSchema.optional(),
+    pace_kg_week: z
+      .union([z.literal(0), z.number().min(PACE_MIN_KG_WEEK).max(PACE_MAX_KG_WEEK)])
+      .optional(),
+    target_weight_kg: z
+      .union([z.literal(0), z.number().min(BODY_LIMITS.weightKg.min).max(BODY_LIMITS.weightKg.max)])
+      .optional(),
+    activity: activityLevelSchema.optional(),
+  }),
+  targets: z.object({
+    kcal: targetValue('kcal').optional(),
+    protein_g: targetValue('protein_g').optional(),
+    carbs_g: targetValue('carbs_g').optional(),
+    fat_g: targetValue('fat_g').optional(),
+    fibre_g: targetValue('fibre_g').optional(),
+  }),
+});
 export const chatProposalSchema = z.discriminatedUnion('type', [
   chatLogProposalSchema,
   chatWeightProposalSchema,
   chatDeleteProposalSchema,
   chatUpdateProposalSchema,
+  chatTargetsProposalSchema,
 ]);
 export type ChatProposal = z.infer<typeof chatProposalSchema>;
 export type ChatLogProposal = z.infer<typeof chatLogProposalSchema>;
 export type ChatWeightProposal = z.infer<typeof chatWeightProposalSchema>;
 export type ChatDeleteProposal = z.infer<typeof chatDeleteProposalSchema>;
 export type ChatUpdateProposal = z.infer<typeof chatUpdateProposalSchema>;
+export type ChatTargetsProposal = z.infer<typeof chatTargetsProposalSchema>;
 
 export const chatResponseSchema = z.object({
   reply: z.string(),

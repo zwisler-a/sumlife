@@ -134,6 +134,8 @@ function writer(app) {
     saveEntry: (obj) => saveRecord(app, 'log_entries', obj),
     saveFood: (obj) => saveRecord(app, 'foods', obj),
     saveWeight: (obj) => saveRecord(app, 'weight_entries', obj),
+    saveTarget: (obj) => saveRecord(app, 'targets', obj),
+    saveProfile: (obj) => saveRecord(app, 'profiles', obj),
   };
 }
 

@@ -9,7 +9,7 @@ type Json = Record<string, unknown>;
 type Req = { url: string; body: string; headers: Record<string, string> };
 type Res = { statusCode: number; headers: Record<string, string[]>; json: unknown };
 type Proposal = {
-  type: 'log' | 'weight' | 'delete' | 'update';
+  type: 'log' | 'weight' | 'delete' | 'update' | 'targets';
   date?: string;
   time?: string;
   name?: string;
@@ -264,6 +264,7 @@ describe('prompt and tools', () => {
       'propose_weight',
       'propose_delete_entries',
       'propose_update_entries',
+      'propose_targets',
     ]);
     for (const removed of ['list_recipes', 'propose_recipe', 'propose_recipe_portion']) {
       expect(chat.executeTool(removed, {}, makeCtx())).toEqual({
@@ -472,6 +473,86 @@ describe('proposal tools for weight and corrections', () => {
     for (let i = 0; i < 5; i++) chat.executeTool('propose_weight', { weight_kg: 80 + i }, ctx);
     expect(chat.executeTool('propose_weight', { weight_kg: 90 }, ctx)).toHaveProperty('error');
     expect(ctx.proposals).toHaveLength(5);
+  });
+});
+
+describe('propose_targets (goal settings and daily targets)', () => {
+  it('proposes only the changed values with the current ones, without writing', () => {
+    const ctx = makeCtx({
+      profile: [{ goal: 'maintain', pace_kg_week: 0, target_weight_kg: 0, activity: 'light' }],
+    });
+    const r = chat.executeTool(
+      'propose_targets',
+      { goal: 'lose', kcal: 1800, protein_g: '140', carbs_g: 230, activity_level: 'light' },
+      ctx,
+    );
+    expect(String(r.status)).toMatch(/NICHT gespeichert/);
+    // lose needs a pace: the onboarding default 0.5; unchanged values (carbs, activity) drop out
+    expect(r.changes).toEqual({ goal: 'lose', pace_kg_week: 0.5, kcal: 1800, protein_g: 140 });
+    expect(ctx.proposals).toEqual([
+      {
+        type: 'targets',
+        before: {
+          goal: 'maintain',
+          pace_kg_week: 0,
+          target_weight_kg: 0,
+          activity: 'light',
+          kcal: 2000,
+          protein_g: 120,
+          carbs_g: 230,
+          fat_g: 67,
+          fibre_g: 30,
+        },
+        profile: { goal: 'lose', pace_kg_week: 0.5 },
+        targets: { kcal: 1800, protein_g: 140 },
+      },
+    ]);
+  });
+
+  it('sets the pace to 0 for goals without one and takes pace and target weight', () => {
+    const ctx = makeCtx({ profile: [{ goal: 'lose', pace_kg_week: 0.75, target_weight_kg: 75 }] });
+    chat.executeTool('propose_targets', { goal: 'maintain', target_weight_kg: 0 }, ctx);
+    chat.executeTool('propose_targets', { pace_kg_week: 0.25, target_weight_kg: 72.46 }, ctx);
+    expect(ctx.proposals.map((p) => p.profile)).toEqual([
+      { goal: 'maintain', pace_kg_week: 0, target_weight_kg: 0 },
+      { pace_kg_week: 0.25, target_weight_kg: 72.5 },
+    ]);
+  });
+
+  it('rejects values out of range, unknown enums, no-ops and partial first targets', () => {
+    const ctx = makeCtx();
+    const err = (args: Json, c = ctx) =>
+      String((chat.executeTool('propose_targets', args, c) as { error?: string }).error);
+    expect(err({ goal: 'bulk' })).toMatch(/goal/);
+    expect(err({ activity_level: 'lazy' })).toMatch(/activity_level/);
+    expect(err({ kcal: 500 })).toMatch(/kcal muss zwischen 800 und 6000/);
+    expect(err({ kcal: 6500 })).toMatch(/kcal/);
+    expect(err({ protein_g: -1 })).toMatch(/protein_g/);
+    expect(err({ fibre_g: 300 })).toMatch(/fibre_g/);
+    expect(err({ pace_kg_week: 2 })).toMatch(/pace_kg_week/);
+    expect(err({ goal: 'maintain', pace_kg_week: 0.5 })).toMatch(/Tempo/);
+    expect(err({ target_weight_kg: 10 })).toMatch(/target_weight_kg/);
+    expect(err({ kcal: 2000, goal: 'lose' })).toMatch(/Nichts zu ändern/);
+    expect(err({})).toMatch(/Nichts zu ändern/);
+    const empty = makeCtx({ targets: [] });
+    expect(err({ kcal: 2000 }, empty)).toMatch(/protein_g, carbs_g, fat_g, fibre_g/);
+    const full = { kcal: 2000, protein_g: 100, carbs_g: 250, fat_g: 67, fibre_g: 30 };
+    expect(chat.executeTool('propose_targets', full, empty)).not.toHaveProperty('error');
+    expect(ctx.proposals).toEqual([]);
+  });
+
+  it('is announced in the prompt and answered without numbers in no-numbers mode', () => {
+    expect(chat.buildSystemPrompt({ today: TODAY })).toContain('propose_targets');
+    const proposal = {
+      type: 'targets',
+      before: {},
+      profile: { goal: 'lose' },
+      targets: { kcal: 1800 },
+    } as never;
+    expect(chat.proposalReply([proposal], false)).toBe(
+      'Ich habe deine neuen Ziele mit 1800 kcal vorbereitet. Bestätige unten.',
+    );
+    expect(chat.proposalReply([proposal], true)).not.toMatch(/\d/);
   });
 });
 
@@ -838,6 +919,24 @@ describe('mock transport (GEMINI_MOCK)', () => {
       ok: true,
       proposals: [{ type: 'update', changes: [{ id: 'e-quark', new_grams: 125 }] }],
     });
+  });
+
+  it('proposes new goals and targets', () => {
+    const r = run(
+      'Stell mein Ziel auf abnehmen, 1800 kcal und 140 g Eiweiß',
+      makeCtx({ profile: [{ goal: 'maintain' }] }),
+    );
+    expect(r).toMatchObject({
+      ok: true,
+      proposals: [
+        {
+          type: 'targets',
+          profile: { goal: 'lose', pace_kg_week: 0.5 },
+          targets: { kcal: 1800, protein_g: 140 },
+        },
+      ],
+    });
+    expect(r.ok && r.reply).toMatch(/Ziele/);
   });
 
   it('simulates errors via the scenario header', () => {

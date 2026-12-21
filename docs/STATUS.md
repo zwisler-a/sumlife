@@ -3,6 +3,13 @@
 One section per task (`docs/plan/tasks.md`). Each task updates only its own section: status
 (todo / in progress / done / partial / blocked), summary, known gaps.
 
+## Goals and targets from chat and MCP
+
+- Done: chat proposal `propose_targets` (card with old → new values, saved like Einstellungen →
+  Ziele as a new version from today) and MCP write tool `set_targets`.
+- Tests: server validation and mocks, Hermes JSON, MCP writes vs shared schemas, web card/apply and
+  e2e `chat.spec`. Training/rest-day targets are not changed by either tool.
+
 ## Mealie estimates on demand
 
 - Done: recipe previews use Mealie or cache only. The recipe page and add sheet offer an explicit

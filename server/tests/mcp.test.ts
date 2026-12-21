@@ -17,7 +17,10 @@ import {
   foodSchema,
   logEntrySchema,
   multiplyNutrients,
+  profileSchema,
   roundNutrients,
+  targetForDate,
+  targetSchema,
   weightEntrySchema,
   type FoodRecord,
   type NutrientSet,
@@ -122,6 +125,29 @@ const MILCH = food('milch0000000001', 'Milch 1,5 %', {
 });
 const OWN = food('ownfood00000001', 'Omas Kuchen', { owner: USER, source: 'user' });
 const FOREIGN = food('foreign00000001', 'Fremdes Essen', { owner: OTHER, source: 'user' });
+/** A complete profile record as the app syncs it. */
+const PROFILE = {
+  id: 'profile00000001',
+  owner: USER,
+  modified_at: 5,
+  deleted: false,
+  birth_year: 1990,
+  sex: 'female',
+  height_cm: 170,
+  activity: 'light',
+  goal: 'lose',
+  pace_kg_week: 0.5,
+  show_calories: true,
+  no_numbers: false,
+  activity_adjust: 'off',
+  macro_mode: 'grams',
+  sources: null,
+  onboarded: true,
+  target_weight_kg: 75,
+  diet_prefs: null,
+  training_days: false,
+  day_type_overrides: null,
+};
 
 type Ctx = ReturnType<typeof makeWorld>['ctx'];
 
@@ -133,6 +159,25 @@ function makeWorld(scope: 'read' | 'write' = 'write') {
     foods: new Map([APFEL, MILCH, OWN, FOREIGN].map((f) => [f.id, { ...f }])),
     weight_entries: new Map(),
     meal_templates: new Map(),
+    targets: new Map([
+      [
+        'target000000001',
+        {
+          id: 'target000000001',
+          owner: USER,
+          modified_at: 1,
+          deleted: false,
+          valid_from: '2026-01-01',
+          day_type: 'all',
+          kcal: 2000,
+          protein_g: 120,
+          carbs_g: 230,
+          fat_g: 67,
+          fibre_g: 30,
+        },
+      ],
+    ]),
+    profiles: new Map([['profile00000001', { ...PROFILE }]]),
   };
   let seq = 0;
   let tick = 0;
@@ -148,6 +193,8 @@ function makeWorld(scope: 'read' | 'write' = 'write') {
     saveEntry: (o: Json) => (writes.push('log_entries'), save('log_entries')(o)),
     saveFood: (o: Json) => (writes.push('foods'), save('foods')(o)),
     saveWeight: (o: Json) => (writes.push('weight_entries'), save('weight_entries')(o)),
+    saveTarget: (o: Json) => (writes.push('targets'), save('targets')(o)),
+    saveProfile: (o: Json) => (writes.push('profiles'), save('profiles')(o)),
   };
   const rows = (table: string) => [...tables[table]!.values()].map((r) => ({ ...r }));
   const mine = (table: string) => rows(table).filter((r) => r.owner === USER);
@@ -169,18 +216,8 @@ function makeWorld(scope: 'read' | 'write' = 'write') {
     load: {
       entries: (from: string, to: string) =>
         mine('log_entries').filter((e) => !e.deleted && e.date >= from && e.date <= to),
-      targets: () => [
-        {
-          valid_from: '2026-01-01',
-          day_type: 'all',
-          kcal: 2000,
-          protein_g: 120,
-          carbs_g: 230,
-          fat_g: 67,
-          fibre_g: 30,
-        },
-      ],
-      profile: () => ({ goal: 'lose', activity_adjust: 'off', target_weight_kg: 75 }),
+      targets: (to: string) => mine('targets').filter((t) => !t.deleted && t.valid_from <= to),
+      profile: () => mine('profiles')[0] ?? null,
       weights: (a: number, b: number) =>
         mine('weight_entries').filter(
           (w) => !w.deleted && w.measured_at >= a && w.measured_at <= b,
@@ -333,6 +370,7 @@ describe('JSON-RPC handling', () => {
       'update_entry',
       'delete_entries',
       'log_weight',
+      'set_targets',
     ]);
     for (const t of write) {
       expect(t.name).not.toMatch(/recipe/);
@@ -1000,6 +1038,108 @@ describe('write tools produce the records the app would create', () => {
     expect(callTool(world, 'get_weights', { from_date: '2026-12-01' }).value.measurements).toEqual([
       { date: '2026-12-06', weight_kg: 79.5, body_fat_pct: 21 },
     ]);
+  });
+});
+
+describe('set_targets', () => {
+  it('writes a new general target version from today and patches the profile like the app', () => {
+    const world = makeWorld();
+    const r = callTool(world, 'set_targets', {
+      goal: 'maintain',
+      activity_level: 'moderate',
+      kcal: 2200,
+      protein_g: 140,
+      carbs_g: 230,
+    });
+    expect(r.isError).toBe(false);
+    expect(r.value).toMatchObject({
+      status: 'gespeichert',
+      changed: {
+        goal: 'maintain',
+        pace_kg_week: 0,
+        activity_level: 'moderate',
+        kcal: 2200,
+        protein_g: 140,
+      },
+      before: { goal: 'lose', activity_level: 'light', kcal: 2000, protein_g: 120 },
+      profile: { goal: 'maintain', pace_kg_week: 0, activity_level: 'moderate' },
+      targets: {
+        all: {
+          valid_from: TODAY,
+          kcal: 2200,
+          protein_g: 140,
+          carbs_g: 230,
+          fat_g: 67,
+          fibre_g: 30,
+        },
+      },
+    });
+    expect(world.writes).toEqual(['targets', 'profiles']);
+    // the old version stays, the new one wins from today (versioned targets, NUT-1)
+    const targets = [...world.tables.targets!.values()];
+    expect(targets).toHaveLength(2);
+    const created = targets.find((t) => t.id !== 'target000000001')!;
+    expect(created).toMatchObject({
+      owner: USER,
+      deleted: false,
+      modified_at: NOW,
+      day_type: 'all',
+    });
+    expect(targetSchema.parse(created)).toBeTruthy();
+    expect(
+      targetForDate(
+        targets.map((t) => targetSchema.parse(t)),
+        TODAY,
+      )!.kcal,
+    ).toBe(2200);
+    const profile = world.tables.profiles!.get('profile00000001')!;
+    expect(profile).toMatchObject({
+      goal: 'maintain',
+      pace_kg_week: 0,
+      activity: 'moderate',
+      target_weight_kg: 75,
+      modified_at: NOW,
+    });
+    expect(profileSchema.parse(profile)).toBeTruthy();
+    // get_profile reads the new values
+    expect(callTool(world, 'get_profile').value).toMatchObject({
+      goal: 'maintain',
+      activity_level: 'moderate',
+      targets: { all: { valid_from: TODAY, kcal: 2200, protein_g: 140 } },
+    });
+  });
+
+  it('changes only the profile when no target is given and vice versa', () => {
+    const world = makeWorld();
+    callTool(world, 'set_targets', { target_weight_kg: 70, pace_kg_week: 0.25 });
+    expect(world.writes).toEqual(['profiles']);
+    callTool(world, 'set_targets', { fibre_g: 35 });
+    expect(world.writes).toEqual(['profiles', 'targets']);
+    expect(world.tables.profiles!.get('profile00000001')).toMatchObject({
+      target_weight_kg: 70,
+      pace_kg_week: 0.25,
+      goal: 'lose',
+    });
+  });
+
+  it('refuses invalid values, no-ops and read tokens without writing', () => {
+    const world = makeWorld();
+    for (const args of [
+      { kcal: 500 },
+      { kcal: '2000' },
+      { goal: 'bulk' },
+      { pace_kg_week: 3 },
+      { target_weight_kg: 5 },
+      { kcal: 2000 },
+      {},
+    ]) {
+      expect(callTool(world, 'set_targets', args).isError).toBe(true);
+    }
+    expect(callTool(world, 'set_targets', { kcal: 500 }).value.error).toContain('kcal');
+    const read = makeWorld('read');
+    expect(callTool(read, 'set_targets', { kcal: 1900 }).value.error).toContain('nur lesen');
+    expect(world.writes).toEqual([]);
+    expect(read.writes).toEqual([]);
   });
 });
 

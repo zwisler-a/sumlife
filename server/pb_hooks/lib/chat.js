@@ -133,9 +133,17 @@ function introLines(context) {
 }
 
 const SETTINGS_LINE =
-  'Einstellungen (Ziele, Erinnerungen, Konto) änderst du nicht selbst. Sag, wo sie in der App ' +
-  'zu finden sind (Einstellungen → Ziele usw.). Trainings trägst du nicht ein; sie kommen aus ' +
-  'Health Connect.';
+  'Andere Einstellungen (Erinnerungen, Anzeige, Konto) änderst du nicht selbst. Sag, wo sie in ' +
+  'der App zu finden sind (Einstellungen → Erinnerungen usw.). Trainings trägst du nicht ein; ' +
+  'sie kommen aus Health Connect.';
+/** How to change goal settings and daily targets (both providers; tool/JSON name appended). */
+const TARGETS_LINE =
+  'Ziele: Will die Person ihr Ziel (abnehmen/halten/zunehmen/ausgewogener essen), das Tempo, ' +
+  'das Zielgewicht, ihre Aktivität oder ihre Tagesziele (kcal, Eiweiß, Kohlenhydrate, Fett, ' +
+  'Ballaststoffe) ändern, schlag genau die genannten Änderungen vor; alles andere bleibt. ' +
+  'Ändern sich nur die kcal, passe Eiweiß, Kohlenhydrate und Fett so an, dass sie zusammen ' +
+  'etwa die kcal ergeben (4/4/9 kcal pro g), außer die Person nennt eigene Werte. Rate von ' +
+  'weniger als 1200 kcal (Frauen) bzw. 1500 kcal (Männer) ab.';
 const HEALTH_LINE =
   'Du stellst keine Diagnosen. Bei Beschwerden, Essstörungen oder Krankheiten empfiehl ' +
   'ärztlichen Rat oder eine Ernährungsfachkraft.';
@@ -162,6 +170,7 @@ function buildSystemPrompt(context) {
     'Gewicht: Nennt die Person ihr Gewicht („ich wiege heute 81,5“), rufe propose_weight auf.',
     'Korrekturen: Will die Person Einträge löschen oder eine Menge ändern, hol die ids mit ' +
       'get_day und rufe propose_delete_entries bzw. propose_update_entries auf.',
+    TARGETS_LINE + ' Rufe dafür propose_targets auf.',
     'Arbeite zügig: Rufe alle Werkzeuge, die du brauchst, möglichst gleichzeitig in einem ' +
       'Schritt auf. Frag nur nach, wenn eine Angabe wirklich fehlt.',
     SETTINGS_LINE,
@@ -334,6 +343,30 @@ function toolDeclarations() {
           },
         },
         required: ['date', 'changes'],
+      },
+    },
+    {
+      name: 'propose_targets',
+      description:
+        'Schlägt neue Ziel-Einstellungen vor: Ziel, Tempo, Zielgewicht, Aktivität und/oder ' +
+        'allgemeine Tagesziele (gelten ab heute). Nur angegebene Werte ändern sich. Speichert ' +
+        'NICHT: die Person bestätigt selbst.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          goal: { type: 'STRING', enum: GOALS, description: 'balanced = ausgewogener essen' },
+          pace_kg_week: {
+            type: 'NUMBER',
+            description: 'kg pro Woche (0,25–1), nur bei lose/gain',
+          },
+          target_weight_kg: { type: 'NUMBER', description: 'Zielgewicht in kg, 0 = keins' },
+          activity_level: { type: 'STRING', enum: ACTIVITY_LEVELS },
+          kcal: { type: 'NUMBER', description: 'kcal pro Tag (800–6000)' },
+          protein_g: { type: 'NUMBER', description: 'Eiweiß in g pro Tag' },
+          carbs_g: { type: 'NUMBER', description: 'Kohlenhydrate in g pro Tag' },
+          fat_g: { type: 'NUMBER', description: 'Fett in g pro Tag' },
+          fibre_g: { type: 'NUMBER', description: 'Ballaststoffe in g pro Tag' },
+        },
       },
     },
   ];
@@ -719,6 +752,130 @@ TOOLS.propose_update_entries = function (args, ctx) {
   };
 };
 
+// ---------------------------------------------------------------- goal settings and targets
+
+/** Same values as goalSchema / activityLevelSchema in @sumlife/shared. */
+const GOALS = ['lose', 'maintain', 'gain', 'balanced'];
+const ACTIVITY_LEVELS = ['sedentary', 'light', 'moderate', 'active', 'very_active'];
+/** Same ranges as the targets screen and onboarding (PACE_*, BODY_LIMITS.weightKg). */
+const TARGET_LIMITS = {
+  kcal: [800, 6000],
+  protein_g: [0, 1000],
+  carbs_g: [0, 1000],
+  fat_g: [0, 1000],
+  fibre_g: [0, 200],
+};
+const TARGET_KEYS = ['kcal', 'protein_g', 'carbs_g', 'fat_g', 'fibre_g'];
+const PACE_MIN_KG_WEEK = 0.25;
+const PACE_MAX_KG_WEEK = 1;
+const DEFAULT_PACE_KG_WEEK = 0.5;
+const TARGET_WEIGHT_MIN_KG = 30;
+const TARGET_WEIGHT_MAX_KG = 350;
+
+function goalUsesPace(goal) {
+  return goal === 'lose' || goal === 'gain';
+}
+
+function given(v) {
+  return v !== undefined && v !== null && v !== '';
+}
+
+/** Goal settings of the profile and the general target valid today (null without one). */
+function currentGoalSettings(ctx) {
+  const share = lib('share.js');
+  const p = ctx.load.profile() || {};
+  const t = share.targetForDate(ctx.load.targets(ctx.today), ctx.today, 'all');
+  const out = {
+    goal: GOALS.indexOf(p.goal) >= 0 ? p.goal : '',
+    pace_kg_week: num(p.pace_kg_week),
+    target_weight_kg: num(p.target_weight_kg),
+    activity: ACTIVITY_LEVELS.indexOf(p.activity) >= 0 ? p.activity : '',
+  };
+  for (const k of TARGET_KEYS) out[k] = t ? Math.round(num(t[k])) : null;
+  return out;
+}
+
+/**
+ * Checks a change of goal settings and daily targets (propose_targets, MCP set_targets).
+ * args: goal, pace_kg_week, target_weight_kg, activity_level, kcal, protein_g, carbs_g, fat_g,
+ * fibre_g – all optional, only given values change. Returns { error } or
+ * { before, profile, targets }: profile and targets hold only the values that really change
+ * (profile field names; targets as a new general version valid from today).
+ */
+function checkTargetsChange(args, ctx) {
+  const a = args || {};
+  const before = currentGoalSettings(ctx);
+  const profile = {};
+  const targets = {};
+  if (given(a.goal)) {
+    if (GOALS.indexOf(a.goal) < 0)
+      return { error: 'goal muss lose, maintain, gain oder balanced sein' };
+    if (a.goal !== before.goal) profile.goal = a.goal;
+  }
+  const goal = profile.goal !== undefined ? profile.goal : before.goal;
+  if (given(a.pace_kg_week)) {
+    const pace = Math.round(Number(a.pace_kg_week) * 100) / 100;
+    if (!goalUsesPace(goal)) return { error: 'Ein Tempo gibt es nur bei goal lose oder gain' };
+    if (!(pace >= PACE_MIN_KG_WEEK && pace <= PACE_MAX_KG_WEEK)) {
+      return { error: 'pace_kg_week muss zwischen 0,25 und 1 kg pro Woche liegen' };
+    }
+    if (pace !== before.pace_kg_week) profile.pace_kg_week = pace;
+  } else if (profile.goal !== undefined) {
+    // like onboarding: lose/gain need a pace, the other goals store 0
+    if (goalUsesPace(goal) && !(before.pace_kg_week > 0))
+      profile.pace_kg_week = DEFAULT_PACE_KG_WEEK;
+    if (!goalUsesPace(goal) && before.pace_kg_week > 0) profile.pace_kg_week = 0;
+  }
+  if (given(a.target_weight_kg)) {
+    const kg = Math.round(Number(a.target_weight_kg) * 10) / 10;
+    if (!(kg === 0 || (kg >= TARGET_WEIGHT_MIN_KG && kg <= TARGET_WEIGHT_MAX_KG))) {
+      return { error: 'target_weight_kg muss zwischen 30 und 350 liegen (0 = kein Zielgewicht)' };
+    }
+    if (kg !== before.target_weight_kg) profile.target_weight_kg = kg;
+  }
+  if (given(a.activity_level)) {
+    if (ACTIVITY_LEVELS.indexOf(a.activity_level) < 0) {
+      return { error: 'activity_level muss ' + ACTIVITY_LEVELS.join(', ') + ' sein' };
+    }
+    if (a.activity_level !== before.activity) profile.activity = a.activity_level;
+  }
+  for (const k of TARGET_KEYS) {
+    if (!given(a[k])) continue;
+    const v = Math.round(Number(a[k]));
+    const range = TARGET_LIMITS[k];
+    if (!(v >= range[0] && v <= range[1])) {
+      return { error: k + ' muss zwischen ' + range[0] + ' und ' + range[1] + ' liegen' };
+    }
+    if (v !== before[k]) targets[k] = v;
+  }
+  if (before.kcal === null && Object.keys(targets).length > 0) {
+    const missing = TARGET_KEYS.filter((k) => targets[k] === undefined);
+    if (missing.length > 0) {
+      return { error: 'Es gibt noch keine Tagesziele. Nenne auch ' + missing.join(', ') };
+    }
+  }
+  if (Object.keys(profile).length === 0 && Object.keys(targets).length === 0) {
+    return { error: 'Nichts zu ändern: Die Werte entsprechen schon den aktuellen Einstellungen' };
+  }
+  return { before: before, profile: profile, targets: targets };
+}
+
+TOOLS.propose_targets = function (args, ctx) {
+  if (ctx.proposals.length >= MAX_PROPOSALS) return { error: 'Zu viele Vorschläge auf einmal.' };
+  const checked = checkTargetsChange(args, ctx);
+  if (checked.error) return checked;
+  ctx.proposals.push({
+    type: 'targets',
+    before: checked.before,
+    profile: checked.profile,
+    targets: checked.targets,
+  });
+  return {
+    status: PREVIEW_STATUS,
+    changes: Object.assign({}, checked.profile, checked.targets),
+  };
+};
+
 /** Runs one tool call; errors become a tool result the model can react to. */
 function executeTool(name, args, ctx) {
   const tool = Object.prototype.hasOwnProperty.call(TOOLS, name) ? TOOLS[name] : null;
@@ -759,6 +916,10 @@ function proposalReply(proposals, noNumbers) {
         return 'Soll ich ' + p.entries.map((e) => e.name).join(', ') + ' löschen?';
       case 'update':
         return 'Ich habe die neuen Mengen vorbereitet.';
+      case 'targets':
+        return noNumbers || p.targets.kcal === undefined
+          ? 'Ich habe deine neuen Ziele vorbereitet.'
+          : 'Ich habe deine neuen Ziele mit ' + fmtDe(p.targets.kcal) + ' kcal vorbereitet.';
       default:
         return FALLBACK_REPLY;
     }
@@ -1072,6 +1233,8 @@ function mockAnswer(name, result) {
       return 'Soll ich ' + result.entries.join(', ') + ' löschen? Bestätige unten.';
     case 'propose_update_entries':
       return 'Ich habe die neue Menge vorbereitet. Bestätige unten.';
+    case 'propose_targets':
+      return 'Ich habe deine neuen Ziele vorbereitet. Bestätige unten, dann gelten sie ab heute.';
     case 'propose_log_entries':
       return (
         'Ich habe ' +
@@ -1114,8 +1277,31 @@ function mockAnswer(name, result) {
 }
 
 /**
+ * propose_targets arguments from a message like „Stell mein Ziel auf abnehmen, 2000 kcal und
+ * 140 g Eiweiß“ (mock only); null when it is not about goals or targets.
+ */
+function mockTargetsArgs(text) {
+  if (!/\bziel|kalorienziel|tagesziel/.test(text)) return null;
+  const args = {};
+  if (/abnehm/.test(text)) args.goal = 'lose';
+  else if (/zunehm/.test(text)) args.goal = 'gain';
+  else if (/halten/.test(text)) args.goal = 'maintain';
+  else if (/ausgewogen/.test(text)) args.goal = 'balanced';
+  const kcal = /(\d{3,4})\s*kcal/.exec(text);
+  if (kcal) args.kcal = Number(kcal[1]);
+  const macros = { protein_g: 'eiweiß', carbs_g: 'kohlenhydrate', fat_g: 'fett' };
+  for (const k of Object.keys(macros)) {
+    const m = new RegExp('(\\d{1,3})\\s*g\\s*' + macros[k]).exec(text);
+    if (m) args[k] = Number(m[1]);
+  }
+  const weight = /zielgewicht\D{0,10}(\d{2,3}(?:[.,]\d)?)/.exec(text);
+  if (weight) args.target_weight_kg = Number(weight[1].replace(',', '.'));
+  return Object.keys(args).length > 0 ? args : null;
+}
+
+/**
  * Scripted transport for GEMINI_MOCK: the last user message picks one tool by keyword
- * (gegessen/hatte/eintragen → propose_log_entries,
+ * (Ziel/Tagesziel → propose_targets, gegessen/hatte/eintragen → propose_log_entries,
  * Training/Sport → get_activity, otherwise get_nutrition_summary for the last 7 days);
  * the tool result is turned into a German answer. Scenario header: rate_limited | unavailable.
  */
@@ -1156,6 +1342,8 @@ function createChatMockSend(today, scenario) {
     }
     const text = asked;
     const week = { from_date: addDays(today, -6), to_date: today };
+    const targetsArgs = mockTargetsArgs(text);
+    if (targetsArgs) return mockCall('propose_targets', targetsArgs);
     const kg = /(\d{2,3}(?:[.,]\d)?)\s*kg/.exec(text);
     if (/wiege/.test(text) && kg) {
       return mockCall('propose_weight', { weight_kg: Number(kg[1].replace(',', '.')) });
@@ -1198,6 +1386,7 @@ const PROPOSAL_TOOLS = {
   weight: 'propose_weight',
   delete: 'propose_delete_entries',
   update: 'propose_update_entries',
+  targets: 'propose_targets',
 };
 
 /**
@@ -1302,6 +1491,10 @@ const HERMES_PROTOCOL_LINES = [
     '{"type": "delete", "date": "JJJJ-MM-TT", "entry_ids": ["…"]}',
   '- Mengen ändern (ids wie beim Löschen; Nährwerte werden anteilig angepasst):\n' +
     '{"type": "update", "date": "JJJJ-MM-TT", "changes": [{"entry_id": "…", "grams": 150}]}',
+  '- Ziele ändern (nur die Felder, die sich ändern sollen; Tagesziele gelten ab heute):\n' +
+    '{"type": "targets", "goal": "lose|maintain|gain|balanced", "pace_kg_week": 0.5, ' +
+    '"target_weight_kg": 75, "activity_level": "sedentary|light|moderate|active|very_active", ' +
+    '"kcal": 2000, "protein_g": 140, "carbs_g": 200, "fat_g": 70, "fibre_g": 30}',
   'Nutze nur ids, die in den Daten stehen. Frag nur nach, wenn eine Angabe wirklich fehlt.',
 ];
 
@@ -1312,6 +1505,7 @@ function buildHermesSystemPrompt(context) {
       'Einträge, Werte oder Trainings. Wenn Daten fehlen, sag das.',
     'Bewertungen: Vergleiche mit den Zielen der Person (profil), nenne Durchschnitte und ' +
       'Auffälligkeiten und gib ein bis drei konkrete, alltagstaugliche Tipps.',
+    TARGETS_LINE + ' Das ist der Vorschlag „targets“ (siehe unten).',
     SETTINGS_LINE,
     HEALTH_LINE,
     FORMAT_LINE + ' Das gilt für den Text in "reply".',
@@ -1463,6 +1657,10 @@ function createHermesChatMockSend(today, scenario) {
         reply: '',
         proposals: [{ type: 'weight', weight_kg: Number(kg[1].replace(',', '.')) }],
       });
+    }
+    const targetsArgs = mockTargetsArgs(asked);
+    if (targetsArgs) {
+      return answer({ reply: '', proposals: [Object.assign({ type: 'targets' }, targetsArgs)] });
     }
     if (/lösch/.test(asked) && last) {
       return answer({
@@ -1751,6 +1949,7 @@ module.exports = {
   toolDeclarations,
   rangeArgs,
   executeTool,
+  checkTargetsChange,
   buildChatRequestBody,
   runChat,
   createChatMockSend,
