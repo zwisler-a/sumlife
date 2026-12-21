@@ -85,6 +85,9 @@ async function seedDay() {
     logEntryInput({
       date: toLocalDate(),
       name: 'Brokkoli',
+      // 250 g = 2.5 portions of vegetables → veg level 'ok'
+      quantity: 250,
+      grams: 250,
       nutrients: n({ kcal: 340, protein_g: 28, fibre_g: 26, micros: { vitamin_c_mg: 89 } }),
     }),
   );
