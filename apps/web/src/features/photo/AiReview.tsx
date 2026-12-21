@@ -96,6 +96,8 @@ export type AiReviewProps = {
 /**
  * Review list for AI results (LOG-9/LOG-10): edit names and amounts, remove or add items, see
  * confidence (low highlighted) and totals, then confirm to log everything at once.
+ * One primary action (ADR pending-simpler-ai-review): the time sits at the top, „Eintragen“ stays
+ * in a sticky footer with „Verwerfen“, and adding a further food is a quiet link under the list.
  */
 export function AiReview({
   initialItems,
@@ -183,6 +185,13 @@ export function AiReview({
           </p>
         )}
       </div>
+      <Input
+        label={t('logging.quantity.time')}
+        type="time"
+        value={time}
+        required
+        onChange={(e) => setTime(e.target.value || initialTime)}
+      />
       {image && <ImagePreview image={image} />}
       {notes && (
         <p className="rounded-xl bg-surface-2 p-3 text-sm">
@@ -269,23 +278,14 @@ export function AiReview({
           );
         })}
       </ul>
-      <Button variant="secondary" onClick={() => setAdding(true)} className="self-start">
-        {t('aiLogging.review.add')}
+      <Button
+        variant="ghost"
+        onClick={() => setAdding(true)}
+        className="self-start text-primary"
+        data-testid="ai-review-add"
+      >
+        <span aria-hidden="true">+</span> {t('aiLogging.review.add')}
       </Button>
-      {numbers && (
-        <p className="text-base font-semibold" data-testid="ai-review-total">
-          {t('aiLogging.review.total')}: {formatKcal(totals.kcal)} ·{' '}
-          {formatNumber(totals.protein_g, { maximumFractionDigits: 1 })} g{' '}
-          {t('aiLogging.review.protein')}
-        </p>
-      )}
-      <Input
-        label={t('logging.quantity.time')}
-        type="time"
-        value={time}
-        required
-        onChange={(e) => setTime(e.target.value || initialTime)}
-      />
       {showErrors && issues.some((i) => i.issue === 'empty') && (
         <p role="alert" className="text-sm text-danger">
           {t('aiLogging.review.errorEmpty')}
@@ -296,15 +296,28 @@ export function AiReview({
           {t('aiLogging.review.errorSave')}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={() => void confirm()} loading={saving}>
-          {items.length > 1
-            ? t('aiLogging.review.confirmCount', { count: items.length })
-            : t('aiLogging.review.confirm')}
-        </Button>
-        <Button variant="secondary" onClick={onDiscard} disabled={saving}>
-          {t('aiLogging.review.discard')}
-        </Button>
+      {/* the one action that logs: always in view at the bottom of the sheet */}
+      <div
+        data-testid="ai-review-actions"
+        className="sticky -bottom-4 -mx-4 -mb-4 flex flex-col gap-2 border-t border-border bg-surface px-4 pt-3 pb-4"
+      >
+        {numbers && (
+          <p className="text-sm font-semibold" data-testid="ai-review-total">
+            {t('aiLogging.review.total')}: {formatKcal(totals.kcal)} ·{' '}
+            {formatNumber(totals.protein_g, { maximumFractionDigits: 1 })} g{' '}
+            {t('aiLogging.review.protein')}
+          </p>
+        )}
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" onClick={onDiscard} disabled={saving}>
+            {t('aiLogging.review.discard')}
+          </Button>
+          <Button className="flex-1" onClick={() => void confirm()} loading={saving}>
+            {items.length > 1
+              ? t('aiLogging.review.confirmCount', { count: items.length })
+              : t('aiLogging.review.confirm')}
+          </Button>
+        </div>
       </div>
     </div>
   );

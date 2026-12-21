@@ -84,7 +84,6 @@ export function PhotoPanel({
         fallbackTime={time}
         onLogged={onLogged}
         onClose={() => setActiveId(null)}
-        onLater={onClose}
         onLabel={(label, barcode, item) => {
           const target = customFoodFormLocation({
             label,

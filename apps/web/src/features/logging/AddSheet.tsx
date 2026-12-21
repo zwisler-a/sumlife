@@ -347,7 +347,9 @@ function AddSheetContent({
         </div>
       )}
       {dateLine && <div className="mb-3">{dateLine}</div>}
+      {/* an open AI result shows only itself: no tab chips next to its one action */}
       <div
+        hidden={aiDetail}
         ref={tablistRef}
         role="tablist"
         aria-label={t('addSheet.tabsLabel')}

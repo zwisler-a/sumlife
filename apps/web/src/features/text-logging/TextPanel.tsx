@@ -15,14 +15,7 @@ export const MAX_TEXT_LENGTH = 2000;
  * T16 (LOG-12): a microphone button (only where the Web Speech API exists) fills the text;
  * entries from dictated text are logged with input method "voice".
  */
-export function TextPanel({
-  date,
-  time,
-  initialItemId,
-  onLogged,
-  onClose,
-  onDetailChange,
-}: AiPanelProps) {
+export function TextPanel({ date, time, initialItemId, onLogged, onDetailChange }: AiPanelProps) {
   const session = useDataSession();
   const id = useId();
   const [text, setText] = useState('');
@@ -67,7 +60,6 @@ export function TextPanel({
         fallbackTime={time}
         onLogged={onLogged}
         onClose={() => setActiveId(null)}
-        onLater={onClose}
       />
     );
   }

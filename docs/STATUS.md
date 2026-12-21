@@ -1687,3 +1687,15 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
   fruit sugar), `apps/web/src/features/numbers/nutritionExtras.test.tsx` (seed with 250 g).
 - Known gaps: names are German keywords; mixed dishes are a fixed third; food categories from
   OFF/USDA are not used yet.
+
+## One clear action on the AI review (ADR pending-simpler-ai-review)
+
+- Status: done (post-build change requested by the owner).
+- `features/photo/AiReview.tsx`: time field at the top, sticky footer with total, „Verwerfen“
+  (ghost) and the single primary „Eintragen“; „+ Weiteres Lebensmittel“ under the list.
+  `features/logging/AddSheet.tsx`: tab chips hidden while an AI request is open.
+  `AiQueueViews.tsx`: the waiting card has no „Fertig“ any more (the sheet's ✕ closes it).
+- Tests: `features/photo/photo.test.tsx` (footer holds only Verwerfen + Eintragen, time before the
+  list), `e2e/ai-logging.spec.ts` (no tabs on the review, logging button in view without
+  scrolling, ✕ while waiting).
+- Known gaps: checked at Pixel-like 412×915 in headless Chromium, not on the phone.
