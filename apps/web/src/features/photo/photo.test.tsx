@@ -378,6 +378,24 @@ describe('AiReview', () => {
     expect(onConfirmed).not.toHaveBeenCalled();
   });
 
+  it('has one action that logs, kept in a footer apart from „Weiteres Lebensmittel“', () => {
+    renderReview();
+    const actions = screen.getByTestId('ai-review-actions');
+    expect(actions).toHaveClass('sticky');
+    expect(
+      within(actions)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Verwerfen', '2 Lebensmittel eintragen']);
+    // adding a further food sits under the list, not next to the logging action
+    const add = screen.getByRole('button', { name: 'Weiteres Lebensmittel' });
+    expect(actions).not.toContainElement(add);
+    // the time comes before the list, so the bottom only holds the actions
+    const time = screen.getByLabelText('Uhrzeit');
+    const firstItem = screen.getAllByTestId('ai-review-item')[0]!;
+    expect(time.compareDocumentPosition(firstItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('discards', async () => {
     const user = userEvent.setup();
     const { onDiscard } = renderReview();

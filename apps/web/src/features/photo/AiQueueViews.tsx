@@ -60,16 +60,11 @@ function statusText(item: AiQueueItem, online: boolean): string {
   return t('aiLogging.status.pending');
 }
 
-/** Status card for a request that is not ready yet (waiting, analysing, failed). */
-export function AiStatusCard({
-  item,
-  onDiscard,
-  onLater,
-}: {
-  item: AiQueueItem;
-  onDiscard: () => void;
-  onLater?: () => void;
-}) {
+/**
+ * Status card for a request that is not ready yet (waiting, analysing, failed). While waiting the
+ * sheet's ✕ closes it (the badge reports the result); the card only offers „Verwerfen“.
+ */
+export function AiStatusCard({ item, onDiscard }: { item: AiQueueItem; onDiscard: () => void }) {
   const session = useDataSession();
   const online = useOnline();
   const failure = itemFailure(item);
@@ -102,7 +97,6 @@ export function AiStatusCard({
             {t('aiLogging.queue.retry')}
           </Button>
         )}
-        {waiting && onLater && <Button onClick={onLater}>{t('common.done')}</Button>}
         <Button variant="secondary" onClick={onDiscard}>
           {t('aiLogging.queue.discard')}
         </Button>
@@ -120,19 +114,10 @@ export type AiItemViewProps = {
   onLabel?: (label: AiLabelResult, barcode: string | undefined, item: AiQueueItem) => void;
   /** The item was discarded or no longer exists. */
   onClose: () => void;
-  /** "Fertig" while waiting: close the sheet, the badge reports the result. */
-  onLater?: () => void;
 };
 
 /** One queued request: status while waiting, then the review (foods) or the label handler. */
-export function AiItemView({
-  id,
-  fallbackTime,
-  onLogged,
-  onLabel,
-  onClose,
-  onLater,
-}: AiItemViewProps) {
+export function AiItemView({ id, fallbackTime, onLogged, onLabel, onClose }: AiItemViewProps) {
   const session = useDataSession();
   const item = useAiItem(id);
   const handledLabel = useRef(false);
@@ -154,7 +139,7 @@ export function AiItemView({
   if (item === null) return null;
 
   if (!isReady(item)) {
-    return <AiStatusCard item={item} onDiscard={() => void discard()} onLater={onLater} />;
+    return <AiStatusCard item={item} onDiscard={() => void discard()} />;
   }
   if (item.kind === 'label') return <Spinner />;
 

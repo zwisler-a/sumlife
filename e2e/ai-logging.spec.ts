@@ -132,6 +132,10 @@ test.describe('AI logging', () => {
     expect(body.includes(Buffer.from('Content-Type: image/jpeg'))).toBe(true);
     expect(jpegSize(body)).toEqual({ width: 1024, height: 683 });
 
+    // only the review is shown: no tab chips, and the one logging action is in view right away
+    await expect(s.getByRole('tab')).toHaveCount(0);
+    await expect(s.getByRole('button', { name: '4 Lebensmittel eintragen' })).toBeInViewport();
+
     // 4 items with confidence badges; the low-confidence one is highlighted
     const items = reviewItems(s);
     await expect(items).toHaveCount(4);
@@ -147,7 +151,7 @@ test.describe('AI logging', () => {
     await s.getByLabel('Name von Eintrag 4').fill('Rapsöl');
     await s.getByRole('button', { name: 'Brokkoli, gedünstet entfernen' }).click();
     await expect(items).toHaveCount(3);
-    await s.getByRole('button', { name: 'Lebensmittel hinzufügen' }).click();
+    await s.getByRole('button', { name: 'Weiteres Lebensmittel' }).click();
     await s.getByLabel('Lebensmittel suchen').fill('Magerquark');
     await s
       .getByRole('button', { name: /^Magerquark/ })
@@ -283,7 +287,9 @@ test.describe('AI logging', () => {
     await expect(
       s.getByText('Offline – wird analysiert, sobald du wieder online bist.'),
     ).toBeVisible();
-    await s.getByRole('button', { name: 'Fertig' }).click();
+    // while waiting the card offers only „Verwerfen“; the sheet's ✕ closes it
+    await expect(s.getByRole('button', { name: 'Fertig' })).toHaveCount(0);
+    await s.getByRole('button', { name: 'Schließen' }).click();
     await expect(s).toBeHidden();
     await expect(page.getByTestId('ai-done-badge')).toHaveCount(0);
     const queued = (await page.evaluate(() => window.__sumlife!.aiQueue())) as { status: string }[];
