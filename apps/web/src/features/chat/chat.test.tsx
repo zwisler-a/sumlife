@@ -6,6 +6,9 @@ import { ClientResponseError } from 'pocketbase';
 import {
   chatResponseSchema,
   emptyNutrients,
+  targetForDate,
+  toLocalDate,
+  type ChatTargetsProposal,
   type ChatRequest,
   type ChatResponse,
 } from '@sumlife/shared';
@@ -48,7 +51,7 @@ vi.mock('../../api/sumlife', async (importOriginal) => {
 // imported after the mocks
 const { default: ChatPage, MessageText } = await import('./ChatPage');
 const { loadChat, requestMessages } = await import('./useChat');
-const { saveWeightProposal, deleteEntriesProposal, applyUpdateProposal } =
+const { saveWeightProposal, deleteEntriesProposal, applyUpdateProposal, applyTargetsProposal } =
   await import('./actions');
 const { logEntryInput } = await import('../../data/testing');
 
@@ -373,6 +376,145 @@ describe('applying the new proposals', () => {
       ],
     });
     expect(parsed.proposals.map((p) => p.type)).toEqual(['weight']);
+  });
+});
+
+describe('targets proposals', () => {
+  const before = {
+    goal: 'maintain' as const,
+    pace_kg_week: 0,
+    target_weight_kg: 0,
+    activity: 'light' as const,
+    kcal: 2000,
+    protein_g: 120,
+    carbs_g: 230,
+    fat_g: 67,
+    fibre_g: 30,
+  };
+  const proposal: ChatTargetsProposal = {
+    type: 'targets',
+    before,
+    profile: { goal: 'lose', pace_kg_week: 0.5, target_weight_kg: 72 },
+    targets: { kcal: 1800, protein_g: 140 },
+  };
+
+  function seedProfile() {
+    return session.repo('profiles').put({
+      birth_year: 1990,
+      sex: 'female',
+      height_cm: 170,
+      activity: 'light',
+      goal: 'maintain',
+      pace_kg_week: 0,
+      show_calories: true,
+      no_numbers: false,
+      activity_adjust: 'off',
+      macro_mode: 'grams',
+      sources: null,
+      onboarded: true,
+      target_weight_kg: 0,
+      diet_prefs: null,
+      training_days: false,
+      day_type_overrides: null,
+    });
+  }
+
+  async function seedTarget(validFrom: string, kcal: number) {
+    return session.repo('targets').put({
+      valid_from: validFrom,
+      kcal,
+      protein_g: 110,
+      carbs_g: 240,
+      fat_g: 70,
+      fibre_g: 32,
+      day_type: 'all',
+    });
+  }
+
+  it('parses as a proposal; out-of-range values are dropped', () => {
+    const parsed = chatResponseSchema.parse({
+      reply: 'x',
+      proposals: [proposal, { ...proposal, targets: { kcal: 100 } }],
+    });
+    expect(parsed.proposals).toEqual([proposal]);
+  });
+
+  it('shows old → new values and saves like Einstellungen → Ziele after confirmation', async () => {
+    const profile = await seedProfile();
+    const old = await seedTarget('2020-01-01', 2000);
+    sendChat.mockResolvedValueOnce({
+      reply: 'Hier sind deine neuen Ziele.',
+      proposals: [proposal],
+    });
+    renderChat();
+    const user = await ask('Stell mein Ziel auf abnehmen, 1800 kcal und 140 g Eiweiß');
+    const card = await screen.findByTestId('chat-targets-proposal');
+    const lines = within(card)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(lines).toEqual([
+      'Ziel: Gewicht halten → Abnehmen',
+      'Tempo: – → 0,5 kg pro Woche',
+      'Zielgewicht: keins → 72 kg',
+      'Kalorien: 2.000 kcal → 1.800 kcal',
+      'Eiweiß: 120 g → 140 g',
+    ]);
+    expect(await session.repo('targets').query()).toHaveLength(1);
+
+    await user.click(within(card).getByRole('button', { name: 'Übernehmen' }));
+    await within(card).findByText('Ziele gespeichert. Die Tagesziele gelten ab heute.');
+    expect(within(card).getByRole('link', { name: 'Ziele ansehen' }).getAttribute('href')).toBe(
+      '/einstellungen/ziele',
+    );
+    // a new version from today; values not in the proposal come from the local current target
+    const targets = await session.repo('targets').query();
+    expect(targets).toHaveLength(2);
+    const current = targetForDate(targets, toLocalDate())!;
+    expect(current.id).not.toBe(old.id);
+    expect(current).toMatchObject({
+      valid_from: toLocalDate(),
+      day_type: 'all',
+      kcal: 1800,
+      protein_g: 140,
+      carbs_g: 240,
+      fat_g: 70,
+      fibre_g: 32,
+    });
+    expect(await session.repo('profiles').get(profile.id)).toMatchObject({
+      goal: 'lose',
+      pace_kg_week: 0.5,
+      target_weight_kg: 72,
+      activity: 'light',
+      sex: 'female',
+    });
+  });
+
+  it('hides nutrient numbers in no-numbers mode', async () => {
+    profileState.current = { no_numbers: true, show_calories: false };
+    sendChat.mockResolvedValueOnce({ reply: 'Vorschlag unten.', proposals: [proposal] });
+    renderChat();
+    await ask('Neue Ziele bitte');
+    const card = await screen.findByTestId('chat-targets-proposal');
+    expect(card.textContent).toContain('Ziel: Gewicht halten → Abnehmen');
+    expect(card.textContent).toContain('Kalorien: wird geändert');
+    expect(card.textContent).not.toContain('kcal');
+    expect(card.textContent).not.toContain('140');
+  });
+
+  it('refuses without a profile or without any target, before writing anything', async () => {
+    expect(await applyTargetsProposal(session.repo, proposal)).toBe('no_profile');
+    expect(await session.repo('targets').query()).toHaveLength(0);
+    const noTargets: ChatTargetsProposal = {
+      ...proposal,
+      before: { ...before, kcal: null, protein_g: null, carbs_g: null, fat_g: null, fibre_g: null },
+      profile: {},
+    };
+    expect(await applyTargetsProposal(session.repo, noTargets)).toBe('no_targets');
+    // without a local target the values the server saw are used
+    expect(await applyTargetsProposal(session.repo, { ...proposal, profile: {} })).toBe('saved');
+    expect(await session.repo('targets').query()).toEqual([
+      expect.objectContaining({ kcal: 1800, protein_g: 140, carbs_g: 230, fat_g: 67, fibre_g: 30 }),
+    ]);
   });
 });
 

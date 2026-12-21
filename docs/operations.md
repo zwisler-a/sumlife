@@ -294,7 +294,8 @@ Hermes Agent can read the diary and — with write permission — log food and w
   Browser requests from other origins are refused (`MCP_ALLOWED_ORIGINS` to allow more).
 - Tools: read `get_profile`, `get_day`, `get_summary`, `list_entries`, `search_foods`,
   `list_templates`, `get_weights`, `get_activity`; write `log_entries`, `log_template`,
-  `update_entry`, `delete_entries` (soft delete), `log_weight`. Written entries sync to all devices
+  `update_entry`, `delete_entries` (soft delete), `log_weight`, `set_targets` (goal settings and a
+  new general target version from today). Written entries sync to all devices
   like entries from the app. With Mealie configured also `search_recipes`, `get_recipe` (read) and
   `log_recipe` (write), see "Mealie".
 - Limits: 120 requests per token and minute (`MCP_RATE_LIMIT_PER_MINUTE`) and 300 per IP and

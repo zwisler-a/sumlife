@@ -285,6 +285,28 @@ describe('runChat with the Hermes transport', () => {
     });
   });
 
+  it('validates a targets proposal like propose_targets and explains it in the prompt', () => {
+    const ctx = makeCtx();
+    expect(chat.buildHermesSystemPrompt({ today: TODAY })).toContain('"type": "targets"');
+    const t = scripted([
+      answer({
+        reply: '',
+        proposals: [
+          { type: 'targets', kcal: 1900, protein_g: 140 },
+          { type: 'targets', kcal: 100 },
+        ],
+      }),
+    ]);
+    const r = chat.runChat(input('Setz mein Kalorienziel auf 1900', ctx), t.deps, ctx);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.proposals).toMatchObject([
+      { type: 'targets', profile: {}, targets: { kcal: 1900, protein_g: 140 } },
+    ]);
+    expect(r.reply).toContain('neuen Ziele');
+    expect(r.detail).toBe('rejected proposals: 1');
+  });
+
   it('drops invalid proposals with a note and writes a reply when the model wrote none', () => {
     const ctx = makeCtx();
     const t = scripted([
@@ -386,6 +408,10 @@ describe('Hermes chat mock', () => {
     expect(run('Schlag mir ein Rezept zum Kochen vor')).toMatchObject({ ok: true, proposals: [] });
     expect(run('Lösch den Quark')).toMatchObject({ ok: true, proposals: [{ type: 'delete' }] });
     expect(run('Ich wiege 81,4 kg')).toMatchObject({ ok: true, proposals: [{ weight_kg: 81.4 }] });
+    expect(run('Stell mein Kalorienziel auf 1800 kcal')).toMatchObject({
+      ok: true,
+      proposals: [{ type: 'targets', targets: { kcal: 1800 } }],
+    });
   });
 
   it('supports the error scenarios', () => {

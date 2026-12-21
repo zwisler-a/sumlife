@@ -16,6 +16,7 @@ import { VoiceButton, appendTranscript } from '../voice';
 import {
   DeleteProposalCard,
   LogProposalCard,
+  TargetsProposalCard,
   UpdateProposalCard,
   WeightProposalCard,
 } from './ProposalCards';
@@ -97,6 +98,8 @@ function ProposalCard({
       return <DeleteProposalCard proposal={proposal} {...props} />;
     case 'update':
       return <UpdateProposalCard proposal={proposal} {...props} />;
+    case 'targets':
+      return <TargetsProposalCard proposal={proposal} {...props} />;
   }
 }
 

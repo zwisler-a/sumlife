@@ -45,6 +45,18 @@ export const KCAL_PER_G_FAT = 9;
 export const DEFAULT_FAT_SHARE = 0.3;
 export const DEFAULT_FIBRE_G = 30;
 
+/**
+ * Allowed daily target values (targets screen, chat proposals, MCP set_targets; the server
+ * keeps a copy in pb_hooks/lib/chat.js).
+ */
+export const TARGET_LIMITS = {
+  kcal: { min: 800, max: 6000 },
+  protein_g: { min: 0, max: 1000 },
+  carbs_g: { min: 0, max: 1000 },
+  fat_g: { min: 0, max: 1000 },
+  fibre_g: { min: 0, max: 200 },
+} as const;
+
 /** Plausible input ranges (validated in the UI and by `validateBodyData`). */
 export const BODY_LIMITS = {
   age: { min: 14, max: 110 },

@@ -6,16 +6,22 @@ import {
   toLocalDate,
   type ChatDeleteProposal,
   type ChatLogProposal,
+  type ChatTargetsProposal,
   type ChatUpdateProposal,
   type ChatWeightProposal,
 } from '@sumlife/shared';
 import { Button, Card } from '../../components/ui';
 import { useDataSession } from '../../data';
-import { formatNumber, t } from '../../i18n';
+import { formatNumber, t, type MessageKey } from '../../i18n';
 import { AiReview } from '../photo/AiReview';
 import { useNumbersVisible } from '../numbers/useNumbersVisible';
 import type { ProposalState } from './useChat';
-import { applyUpdateProposal, deleteEntriesProposal, saveWeightProposal } from './actions';
+import {
+  applyTargetsProposal,
+  applyUpdateProposal,
+  deleteEntriesProposal,
+  saveWeightProposal,
+} from './actions';
 
 function dayLink(date: string) {
   return date === toLocalDate() ? '/' : `/?datum=${date}`;
@@ -294,6 +300,101 @@ export function UpdateProposalCard({ proposal, state, onChange }: CardProps<Chat
           ))}
         </ul>
       </div>
+    </ActionProposalCard>
+  );
+}
+
+type TargetsField = keyof ChatTargetsProposal['before'];
+const NUTRIENT_FIELDS = ['kcal', 'protein_g', 'carbs_g', 'fat_g', 'fibre_g'] as const;
+const PROFILE_FIELDS = ['goal', 'pace_kg_week', 'target_weight_kg', 'activity'] as const;
+
+/** A goal setting or target value as text ('' / null → dash). */
+function targetsValue(field: TargetsField, value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return t('chat.proposal.none');
+  switch (field) {
+    case 'goal':
+      return t(`chat.proposal.goals.${value}` as MessageKey);
+    case 'activity':
+      return t(`chat.proposal.activities.${value}` as MessageKey);
+    case 'pace_kg_week':
+      return value === 0
+        ? t('chat.proposal.none')
+        : t('chat.proposal.paceValue', { pace: formatNumber(Number(value)) });
+    case 'target_weight_kg':
+      return value === 0
+        ? t('chat.proposal.noTargetWeight')
+        : t('chat.proposal.kgValue', { kg: formatNumber(Number(value)) });
+    case 'kcal':
+      return t('chat.proposal.kcalValue', { kcal: formatNumber(Number(value)) });
+    default:
+      return t('chat.proposal.gramsValue', { grams: formatNumber(Number(value)) });
+  }
+}
+
+/**
+ * New goal settings and daily targets: old → new for every changed value. In "Keine Zahlen"
+ * mode nutrient rows only say that they change. Saved like Einstellungen → Ziele.
+ */
+export function TargetsProposalCard({ proposal, state, onChange }: CardProps<ChatTargetsProposal>) {
+  const session = useDataSession();
+  const numbers = useNumbersVisible();
+  const rows: { field: TargetsField; text: string }[] = [];
+  for (const field of PROFILE_FIELDS) {
+    const next = proposal.profile[field];
+    if (next === undefined) continue;
+    rows.push({
+      field,
+      text: t('chat.proposal.targetsLine', {
+        label: t(`chat.proposal.labels.${field}`),
+        from: targetsValue(field, proposal.before[field]),
+        to: targetsValue(field, next),
+      }),
+    });
+  }
+  for (const field of NUTRIENT_FIELDS) {
+    const next = proposal.targets[field];
+    if (next === undefined) continue;
+    const label = t(`chat.proposal.labels.${field}`);
+    rows.push({
+      field,
+      text: numbers
+        ? t('chat.proposal.targetsLine', {
+            label,
+            from: targetsValue(field, proposal.before[field]),
+            to: targetsValue(field, next),
+          })
+        : t('chat.proposal.targetsHidden', { label }),
+    });
+  }
+  return (
+    <ActionProposalCard
+      title={t('chat.proposal.targetsTitle')}
+      testId="chat-targets-proposal"
+      state={state}
+      onChange={onChange}
+      confirmLabel={t('chat.proposal.targetsConfirm')}
+      apply={async () => {
+        const result = await applyTargetsProposal(session!.repo, proposal);
+        if (result === 'no_profile') throw new ProposalError(t('chat.proposal.targetsNoProfile'));
+        if (result === 'no_targets') throw new ProposalError(t('chat.proposal.targetsNoTargets'));
+        return { status: 'saved' };
+      }}
+      done={() => (
+        <>
+          {t('chat.proposal.targetsSaved')}
+          <Link to="/einstellungen/ziele" className="font-medium text-primary underline">
+            {t('chat.proposal.openTargets')}
+          </Link>
+        </>
+      )}
+    >
+      <ul className="flex flex-col gap-0.5">
+        {rows.map((r) => (
+          <li key={r.field} className="break-words">
+            {r.text}
+          </li>
+        ))}
+      </ul>
     </ActionProposalCard>
   );
 }
