@@ -2,7 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import { flagConflicts, foodFlags, normalizeDietPrefs, normalizeFoodFlags } from './flags';
 import { mainMicros, microRows, parseMicroKey, weeklyMicros } from './micros';
-import { dayQuality, isVegOrFruit, periodQuality, rateQuality } from './quality';
+import {
+  dayQuality,
+  isVegOrFruit,
+  periodQuality,
+  rateQuality,
+  vegKind,
+  vegPortions,
+} from './quality';
 import { emptyNutrients } from './nutrition';
 import { profileSchema } from './schemas';
 import type { NutrientSet } from './types';
@@ -163,6 +170,112 @@ describe('quality', () => {
     expect(isVegOrFruit('Magerquark')).toBe(false);
   });
 
+  it('does not let „eis“ or „limo“ hide rice, meat, lettuce, berries or limes', () => {
+    for (const name of ['Eisbergsalat', 'Preiselbeeren', 'Limone']) {
+      expect(vegKind(name), name).toBe('veg');
+    }
+    for (const name of [
+      'Reis mit Gemüse',
+      'Hähnchen mit Brokkoli und Reis',
+      'Gemüse-Fleisch-Pfanne',
+      'Gemüsereis',
+    ]) {
+      expect(vegKind(name), name).toBe('mixed');
+    }
+    expect(vegKind('Erdbeereis')).toBe('none');
+    expect(vegKind('Vanilleeis')).toBe('none');
+    expect(vegKind('Milchreis')).toBe('none');
+  });
+
+  it('knows more vegetables and fruit and no longer mistakes mangold for mango', () => {
+    for (const name of [
+      'Mais',
+      'Zitrone',
+      'Süßkartoffel',
+      'Mangold',
+      'Aprikose',
+      'Rote Beete',
+      'Pak Choi',
+      'Wirsing',
+      'Ratatouille',
+    ]) {
+      expect(vegKind(name), name).toBe('veg');
+    }
+    expect(vegKind('Kartoffeln')).toBe('none');
+  });
+
+  it('treats products made from vegetables or fruit as no portion', () => {
+    for (const name of [
+      'Traubenzucker',
+      'Tomatenmark',
+      'Gemüsebrühe',
+      'Apfelessig',
+      'Olivenöl',
+      'Kürbiskerne',
+      'Maisstärke',
+      'Apfelsaft trübe',
+      'Erdbeer Joghurt',
+      'Nudelsalat',
+      'Wurstsalat',
+      'Kartoffelsalat',
+      'Thunfischsalat',
+    ]) {
+      expect(vegKind(name), name).toBe('none');
+    }
+  });
+
+  it('marks dishes with a main component as mixed', () => {
+    for (const name of [
+      'Chili con Carne',
+      'Spaghetti Bolognese',
+      'Joghurt mit Erdbeeren',
+      'Rührei mit Tomaten',
+      'Schweinebraten mit Rotkohl',
+      'Erbsensuppe mit Würstchen',
+    ]) {
+      expect(vegKind(name), name).toBe('mixed');
+    }
+  });
+
+  it('counts portions by amount: 100 g each, a third of mixed dishes, drinks at most one', () => {
+    expect(vegPortions({ name: 'Brokkoli', grams: 250, unit: 'g' })).toBe(2.5);
+    expect(vegPortions({ name: 'Zwiebel', grams: 10, unit: 'g' })).toBeCloseTo(0.1);
+    expect(vegPortions({ name: 'Hähnchen mit Brokkoli und Reis', grams: 450 })).toBeCloseTo(1.5);
+    expect(vegPortions({ name: 'Mango Smoothie', grams: 300, unit: 'ml' })).toBe(1);
+    expect(vegPortions({ name: 'Cola', grams: 330, unit: 'ml' })).toBe(0);
+    // unknown amount (Schnell-Eintrag): one portion
+    expect(vegPortions({ name: 'Salat', grams: 0, unit: 'serving' })).toBe(1);
+    expect(vegPortions({ name: 'Salat' })).toBe(1);
+  });
+
+  it('rates the amount instead of the number of entries', () => {
+    const veg = (entries: { name: string; grams: number }[]) =>
+      dayQuality(entries.map((e) => ({ ...e, unit: 'g' as const, nutrients: n({}) }))).find(
+        (i) => i.kind === 'veg',
+      )?.level;
+    // one big salad is plenty
+    expect(veg([{ name: 'Großer gemischter Salat', grams: 450 }])).toBe('good');
+    // three pinches of onion, garlic paste and stock are not
+    expect(
+      veg([
+        { name: 'Zwiebel', grams: 10 },
+        { name: 'Tomatenmark', grams: 20 },
+        { name: 'Gemüsebrühe', grams: 250 },
+      ]),
+    ).toBe('improve');
+    expect(veg([{ name: 'Apfel', grams: 200 }])).toBe('ok');
+  });
+
+  it('leaves the sugar of whole fruit out of the sugar rule, but not juice', () => {
+    const sugar = (entries: { name: string; unit: 'g' | 'ml'; sugar_g: number }[]) =>
+      dayQuality(
+        entries.map((e) => ({ name: e.name, unit: e.unit, grams: 300, nutrients: n(e) })),
+      ).find((i) => i.kind === 'sugar')?.level;
+    expect(sugar([{ name: 'Äpfel und Bananen', unit: 'g', sugar_g: 90 }])).toBe('good');
+    expect(sugar([{ name: 'Apfelsaft', unit: 'ml', sugar_g: 90 }])).toBe('improve');
+    expect(sugar([{ name: 'Mango Smoothie', unit: 'ml', sugar_g: 90 }])).toBe('improve');
+  });
+
   it('rates days with simple rules', () => {
     const good = rateQuality(
       n({ kcal: 2000, protein_g: 110, fibre_g: 30, sugar_g: 30, salt_g: 5 }),
@@ -183,7 +296,7 @@ describe('quality', () => {
     ]);
     const ok = rateQuality(
       n({ kcal: 1000, protein_g: 35, fibre_g: 18, sugar_g: 60, salt_g: 7 }),
-      1,
+      2,
     );
     expect(ok.map((i) => i.level)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok']);
   });
@@ -191,7 +304,7 @@ describe('quality', () => {
   it('rates entries of a day and of a period', () => {
     expect(dayQuality([])).toEqual([]);
     const day = dayQuality([
-      { name: 'Apfel', nutrients: n({ kcal: 100, fibre_g: 4 }) },
+      { name: 'Apfel', grams: 200, nutrients: n({ kcal: 100, fibre_g: 4 }) },
       { name: 'Cola', nutrients: n({ kcal: 400, sugar_g: 100 }) },
       { name: 'Banane', nutrients: n({}), deleted: true },
     ]);

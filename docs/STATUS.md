@@ -1674,3 +1674,16 @@ One section per task (`docs/plan/tasks.md`). Each task updates only its own sect
 
 - Resize meals before queueing; both label entry points keep the server limit.
 - `e2e/ai-logging.spec.ts` checks uploaded JPEG dimensions. Live token savings and recognition accuracy are not measured by mock tests.
+
+## Vegetable tip by amount (ADR pending-veg-portions)
+
+- Status: done (post-build change requested by the owner).
+- `packages/shared/src/quality.ts`: `vegKind` (veg / mixed / none per name: word-based product
+  endings, main components, more vegetables and fruit; fixes „Reis“, „Fleisch“, „Eisbergsalat“,
+  „Nudelsalat“, „Traubenzucker“, „Mangold“) and `vegPortions` (100 g = one portion, a third for
+  mixed dishes, drinks at most one, unknown weight = one). Good from 4 portions a day, OK from 2.
+  The sugar rule leaves out the sugar of whole fruit and vegetables.
+- Tests: `packages/shared/src/extras.test.ts` (classification, portions, amount vs. entry count,
+  fruit sugar), `apps/web/src/features/numbers/nutritionExtras.test.tsx` (seed with 250 g).
+- Known gaps: names are German keywords; mixed dishes are a fixed third; food categories from
+  OFF/USDA are not used yet.
